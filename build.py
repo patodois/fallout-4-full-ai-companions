@@ -18,7 +18,7 @@ MOD = "F4SE/Plugins/FullAICompanions/"
 files[here / "build" / "FullAICompanions.dll"] = "F4SE/Plugins/FullAICompanions.dll"
 for n in ("THIRD-PARTY-NOTICES.txt", "LICENSE", "EXCEPTIONS.md"):
     files[here / n] = MOD + n
-for f in (framework / "build" / "account" / "AICompanionFramework.exe", framework / "package" / "AICompanionFramework.ini", framework / "docs" / "PROTOCOL.md", framework / "LICENSE"):
+for f in (framework / "build" / "AICompanionFramework.exe", framework / "package" / "AICompanionFramework.ini", framework / "docs" / "PROTOCOL.md", framework / "LICENSE"):
     files[f] = MOD + "framework/" + f.name
 if len(sys.argv) == 4:
     engine, model = map(pathlib.Path, sys.argv[2:])

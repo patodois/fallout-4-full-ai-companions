@@ -11,7 +11,7 @@ The patch is one line: without it a reference count in CommonLibF4 is not atomic
 
 Then, in a *x64 Native Tools Command Prompt for VS 2022*, with `VCPKG_ROOT` set:
 
-    ..\ai-companion-framework\build.bat account    the program beside the game, with the account option of the menu
+    ..\ai-companion-framework\build.bat    the program beside the game
     build.bat                              the plugin
     test.bat                               the tests that need neither the game nor a model
     python build.py <output folder>        the mod, ready to install, without the voice

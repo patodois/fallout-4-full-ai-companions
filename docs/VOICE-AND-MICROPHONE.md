@@ -1,0 +1,57 @@
+# Voice and microphone
+
+Both are optional. Without them, companions answer in subtitles and you type.
+
+## The voice
+
+A line starts to play while the rest of it is still being made, so the wait is shorter. If your PC is slow at it, the start waits just long enough to avoid gaps. To always hear whole sentences instead, turn off **Start Speaking Sooner** in the menu.
+
+There are two downloads of the mod, with voice and without, and you need only one. With the first, there is nothing else to install.
+
+**The companion's own voice comes from your game.** The first time you load a save, the mod copies the few recordings it needs out of your own Fallout 4, a matter of seconds, and keeps them in the `voices` folder on your PC. There is nothing to prepare. It only happens once, and **Take Voices From My Game** in the menu turns it off. If you put recordings of your own there, they are left alone: see [Voice](../package/F4SE/Plugins/FullAICompanions/HOW-TO-ADD-A-COMPANION.md#voice).
+
+**By hand:** you can also add the voice to the version without it, in two downloads. In the menu, **Open Folder** opens `Documents\My Games\Fallout4\FullAICompanions`. Inside it, make a folder called `engine`. Unzip all of the engine into it, then put the model there too and rename it to `voice.gguf`.
+
+This is the approved model, the one the mod was tuned and tested with. It was only tested in English:
+
+| | |
+|---|---|
+| Model | [Audio8 TTS Realistic 0.6B](https://huggingface.co/audio-cpp/Audio8-TTS-Realistic-0.6b-GGUF), made by [Edge0](https://huggingface.co/Edge0/Audio8-TTS-Realistic-0.6b) |
+| File | [`audio8-tts-realistic-0.6b-q8_0.gguf`](https://huggingface.co/audio-cpp/Audio8-TTS-Realistic-0.6b-GGUF/blob/main/audio8-tts-realistic-0.6b-q8_0.gguf), 1.4 GB |
+| License | Apache 2.0 |
+| SHA-256 | `e8a2402b50341b12316f94e78afd8b69d38010c5d3ba3878d64ca8f9ea90a930` |
+| Engine | [audio.cpp 0.9.9](https://github.com/0xShug0/audio.cpp/releases/tag/v0.9.9), the Windows `vulkan` zip |
+
+## The microphone
+
+It uses the same engine as the voice. The version with voice already has it; for the other one, add only the engine by hand, as above. The model that understands speech is a separate download.
+
+In `Documents\My Games\Fallout4\FullAICompanions`, make a folder `engine\speech` and put in it one or more of these, from [this page](https://huggingface.co/audio-cpp/audio.cpp-gguf/tree/main):
+- `cohere-transcribe-2.0-nano-q8_0.gguf` (0.5 GB): the most accurate, ten languages.
+- `parakeet-tdt-0.6b-v3-q8_0.gguf` (0.9 GB): eight languages, Russian among them.
+
+Then turn on **Speak with the Microphone** in the menu. From there, the talk button opens the text box already listening, and the microphone drawn in it shows what is going on: dim is closed, moving bars are your voice, running dots mean it is writing. Start typing and it closes. To press another button before speaking, turn off **Talk Button Also Opens the Microphone**.
+
+There are two ways to talk without any button. Both are off until you turn them on, and both keep the microphone open while you play:
+- **Answer When Called by Name:** say a line with the companion's name in it, such as "Codsworth, what do you make of this?". Everything else is thrown away on your PC. If you say only the name, the text box opens and listens.
+- **Listen to Everything:** everything you say near a companion who travels with you is heard. **Answers Without Being Called** says how often a line with no name in it goes to the AI model, 50% to begin with; the rest is only remembered, at no cost.
+
+A dim microphone stays on screen while it is open. It closes in menus, in the game's own conversations and when you leave the game's window, and it ignores what it hears while the companion speaks. Use headphones: other voices from your speakers can be taken for yours.
+
+Names such as Mirelurk or MacCready are often misheard, so the mod corrects them from a list, `speech-names.txt`, in `F4SE\Plugins\FullAICompanions`. You can add names from your other mods to it.
+
+## Changing the models
+
+**The microphone's:** choose it in the menu, under **Speech Recognition**. **Best Available** takes the most accurate one you have.
+
+**A different voice, or a speech model that is not in the menu:** write it in `settings.ini`, in that same folder, and start the game again:
+
+    [Voice]
+    model=C:\path\to\another-voice.gguf
+    family=longcat_audiodit2
+
+    [Microphone]
+    model=C:\path\to\another-model.gguf
+    family=granite5asr
+
+`family` is the kind of model: the name of its file in the engine's `model_specs` folder, without `.json`. The voice has to be one that can copy a recording. The microphone's window says when the model did not start. Take the lines out to go back.
