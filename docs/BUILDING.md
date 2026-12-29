@@ -16,6 +16,10 @@ Then, in a *x64 Native Tools Command Prompt for VS 2022*, with `VCPKG_ROOT` set:
     test.bat                               the tests that need neither the game nor a model
     python build.py <output folder>        the mod, ready to install
 
+The voice is a second download, made from [audio.cpp 0.9.9](https://github.com/0xShug0/audio.cpp/releases/tag/v0.9.9) and the approved model (see the README):
+
+    python build_voice.py <engine folder> <model.gguf> <output.zip>
+
 If the framework is somewhere else, set `FRAMEWORK_DIR` to its folder.
 
 `test.bat` also reads song names from the game's files when `Fallout4Path` points to the game folder.

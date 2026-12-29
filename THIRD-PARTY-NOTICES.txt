@@ -2,7 +2,7 @@ THIRD-PARTY NOTICES
 
 FullAICompanions.dll contains code from the libraries below. Each keeps its own license.
 AICompanionFramework.exe, the separate program that comes with the mod, uses none of them, only Windows and the C++ runtime.
-The voice engine and the models are not included: the player downloads them, each under its own license.
+The voice engine and the models are not included here. The separate voice file has its own notices (voice/THIRD-PARTY-NOTICES.txt in the source).
 
 ==============================================================================
 CommonLibF4

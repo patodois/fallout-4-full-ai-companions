@@ -16,7 +16,7 @@ Codsworth and Curie are ready to play, Curie both as a robot and as a synth. Dog
 - **Ask what they see.** They look at you, ahead, at the sky or behind you, and tell you about it.
 - **Be remembered.** Each playthrough has its own memory. Load an older save and they only know what they knew then.
 - **Travel with someone who notices.** Fights, places, the weather, your wounds, a stolen teddy bear. Now and then they speak up on their own, and when you do something they like or dislike, they tell you why.
-- **Hear them.** An optional voice runs on your PC, with gestures and expressions to go with the words. No voice recordings come with the mod.
+- **Hear them.** An optional voice runs on your PC, with gestures and expressions to go with the words. It is a separate download, and no voice recordings come with it.
 
 Everything has a switch in the Mod Configuration Menu. Turn a companion off there and you get the original one back.
 
@@ -29,7 +29,7 @@ Everything has a switch in the Mod Configuration Menu. Turn a companion off ther
   - **Online, with your ChatGPT plan:** you sign in on OpenAI's page, and lines count towards the usage of your plan.
   - **On your PC:** Ollama or LM Studio. No key and no bill, but it shares your graphics card or processor with the game.
 
-The voice and the microphone are optional. Neither comes with the mod: see [Voice and microphone](#voice-and-microphone).
+The voice and the microphone are optional, and are not in the main file: see [Voice and microphone](#voice-and-microphone).
 
 ## First steps
 
@@ -42,18 +42,40 @@ You can change the key and the button in the same menu.
 
 ## Voice and microphone
 
-Without these, companions answer in subtitles and you type. In the menu, **Open Folder** opens `Documents\My Games\Fallout4\FullAICompanions`. Inside it, make a folder called `engine`.
+Without these, companions answer in subtitles and you type.
 
-1. **The engine, for both.** Download the Windows `vulkan` zip of [audio.cpp](https://github.com/0xShug0/audio.cpp/releases) and unzip all of it into `engine`.
-2. **The voice.** Download the `q8_0` file of [Audio8 TTS Realistic](https://huggingface.co/audio-cpp/Audio8-TTS-Realistic-0.6b-GGUF) (1.4 GB) into `engine` and rename it to `voice.gguf`. It is only good in English.
-3. **The microphone.** Make a folder `engine\speech` and put in it one or more of these, from [this page](https://huggingface.co/audio-cpp/audio.cpp-gguf/tree/main):
-   - `cohere-transcribe-2.0-nano-q8_0.gguf` (0.5 GB): the most accurate, ten languages.
-   - `parakeet-tdt-0.6b-v3-q8_0.gguf` (0.9 GB): eight languages, Russian among them.
-   - `moonshine-streaming-small-q8_0.gguf` (0.3 GB): the lightest, English only.
+### The voice
 
-**Changing the microphone's model:** choose it in the menu, under **Speech Recognition**. **Best Available** takes the most accurate one you have.
+**From Nexus Mods:** the mod will have a second file there, **Full AI Companions - Voice** (about 1.5 GB). Install it like any other mod, beside the main one. It brings the engine and the model below, already in place.
 
-**Using a different voice, or a speech model that is not in the menu:** write it in `settings.ini`, in that same folder, and start the game again:
+**Either way, the companion's own voice comes from you:** a few recordings from your copy of the game, in the `voices` folder. [How to add them](pacote/F4SE/Plugins/FullAICompanions/HOW-TO-ADD-A-COMPANION.md) says which names they need. Without them, that companion keeps speaking in subtitles.
+
+**By hand:** it is the same thing, in two downloads. In the menu, **Open Folder** opens `Documents\My Games\Fallout4\FullAICompanions`. Inside it, make a folder called `engine`. Unzip all of the engine into it, then put the model there too and rename it to `voice.gguf`.
+
+This is the approved model, the one the mod was tuned and tested with. It is only good in English:
+
+| | |
+|---|---|
+| Model | [Audio8 TTS Realistic 0.6B](https://huggingface.co/audio-cpp/Audio8-TTS-Realistic-0.6b-GGUF), made by [Edge0](https://huggingface.co/Edge0/Audio8-TTS-Realistic-0.6b) |
+| File | [`audio8-tts-realistic-0.6b-q8_0.gguf`](https://huggingface.co/audio-cpp/Audio8-TTS-Realistic-0.6b-GGUF/blob/main/audio8-tts-realistic-0.6b-q8_0.gguf), 1.4 GB |
+| License | Apache 2.0 |
+| SHA-256 | `e8a2402b50341b12316f94e78afd8b69d38010c5d3ba3878d64ca8f9ea90a930` |
+| Engine | [audio.cpp 0.9.9](https://github.com/0xShug0/audio.cpp/releases/tag/v0.9.9), the Windows `vulkan` zip |
+
+### The microphone
+
+It uses the same engine as the voice. Install the voice first, or only the engine by hand.
+
+In `Documents\My Games\Fallout4\FullAICompanions`, make a folder `engine\speech` and put in it one or more of these, from [this page](https://huggingface.co/audio-cpp/audio.cpp-gguf/tree/main):
+- `cohere-transcribe-2.0-nano-q8_0.gguf` (0.5 GB): the most accurate, ten languages.
+- `parakeet-tdt-0.6b-v3-q8_0.gguf` (0.9 GB): eight languages, Russian among them.
+- `moonshine-streaming-small-q8_0.gguf` (0.3 GB): the lightest, English only.
+
+### Changing the models
+
+**The microphone's:** choose it in the menu, under **Speech Recognition**. **Best Available** takes the most accurate one you have.
+
+**A different voice, or a speech model that is not in the menu:** write it in `settings.ini`, in that same folder, and start the game again:
 
     [Voice]
     model=C:\path\to\another-voice.gguf
@@ -63,7 +85,7 @@ Without these, companions answer in subtitles and you type. In the menu, **Open 
     model=C:\path\to\another-model.gguf
     family=granite5asr
 
-`family` is the kind of model: the name of its file in `engine\model_specs`, without `.json`. The voice has to be one that can copy a recording. The microphone's window says when the model did not start. Take the lines out to go back.
+`family` is the kind of model: the name of its file in the engine's `model_specs` folder, without `.json`. The voice has to be one that can copy a recording. The microphone's window says when the model did not start. Take the lines out to go back.
 
 ## Questions
 
