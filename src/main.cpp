@@ -926,6 +926,7 @@ namespace
 
 	// O AI Companion Framework vem pronto dentro do mod. O que e do jogador fica em Documentos\\My Games\\Fallout4\\FullAICompanions.
 	fs::path Programa() { return g_dados / "F4SE" / "Plugins" / MOD / "framework" / "AICompanionFramework.exe"; }
+	std::wstring VozJunto() { return L" /engine \"" + (Programa().parent_path() / "engine").wstring() + L"\""; }  // o arquivo extra com a voz, se foi instalado
 	fs::path Pessoal()
 	{
 		wchar_t docs[MAX_PATH]{};
@@ -944,7 +945,7 @@ namespace
 			return false;  // cai sempre: nao insiste
 		}
 		++g_abertas;
-		auto linha = L"\"" + exe + L"\" /run " + std::to_wstring(pid) + L" /data \"" + Pessoal().wstring() + L"\" /logs \"" + (Pessoal().parent_path() / "F4SE").wstring() + L"\" /characters \"" + (g_dados / "F4SE" / "Plugins" / MOD / "companions").wstring() + L"\"";
+		auto linha = L"\"" + exe + L"\" /run " + std::to_wstring(pid) + L" /data \"" + Pessoal().wstring() + L"\" /logs \"" + (Pessoal().parent_path() / "F4SE").wstring() + L"\" /characters \"" + (g_dados / "F4SE" / "Plugins" / MOD / "companions").wstring() + L"\"" + VozJunto();
 		STARTUPINFOW si{};
 		si.cb = sizeof(si);
 		PROCESS_INFORMATION pi{};
@@ -1479,7 +1480,16 @@ namespace
 		}
 		const auto nome = g_todos[static_cast<std::size_t>(std::max(quem, 0))].c.nome;
 		if (quem < 0) {
-			logger::info("nenhum companion por perto (carregado mas longe: {})", longe);
+			bool viaja = false;  // quem esta em outro lugar do mapa tambem conta
+			for (int i = 0; i < static_cast<int>(g_todos.size()); ++i) {
+				const auto a = Ator(i);
+				viaja |= a && mundo::Viaja(a);
+			}
+			logger::info("nenhum companion por perto (carregado mas longe: {}, algum viaja: {})", longe, viaja);
+			if (!viaja) {
+				Avisa(a_aj, "No companion is travelling with you. Find one, look at them and choose Talk (AI).");
+				return;
+			}
 			Avisa(a_aj, ((g_todos.size() == 1 ? nome : "Your companion"s) + (longe ? " is too far away." : " is not nearby.")).c_str());
 			return;
 		}
@@ -1810,7 +1820,7 @@ namespace
 	void AbreJanela(const std::wstring& a_pedido)
 	{
 		const auto exe = Programa().wstring();
-		auto linha = L"\"" + exe + L"\" " + a_pedido + L" /data \"" + Pessoal().wstring() + L"\"";
+		auto linha = L"\"" + exe + L"\" " + a_pedido + L" /data \"" + Pessoal().wstring() + L"\"" + VozJunto();
 		STARTUPINFOW si{};
 		si.cb = sizeof(si);
 		PROCESS_INFORMATION pi{};
