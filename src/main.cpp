@@ -811,6 +811,12 @@ namespace
 					g_encontro.Solta("tem o que fazer");
 				}
 			}
+			if (a_t == "do follow" && g_vem && g_corpo && !mundo::Viaja(c) && !mundo::EmCombate(c) && g_encontro.Vem()) {
+				// "Vem aqui" a quem nao viaja com o jogador: seguir viagem ele nao pode, mas chegar perto sim.
+				mundo::g_feito = "you came over to the player. You are not travelling together: that takes join.";
+				logger::info("acao: follow -> vem ate o jogador, sem virar companheiro de viagem");
+				return;
+			}
 			mundo::g_feito = Fala(g_quem) ? maos::Pede(c, j, a_t.substr(3)) : ""s;  // o cachorro nao tem maos
 			if (mundo::g_feito.empty()) {
 				mundo::g_feito = mundo::Faz(c, j, a_t.substr(3), Destranca(g_quem));

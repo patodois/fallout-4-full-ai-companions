@@ -84,7 +84,7 @@ public:
 			quem = 0;
 			return;
 		}
-		if (agora > ate) {
+		if (agora > ate + (vem && !chegou && !desistiu ? 30000 : 0)) {  // quem esta a caminho termina de chegar
 			return Solta("fim da conversa");
 		}
 		if (mundo::EmCombate(a) || mundo::EmCombate(j) || mundo::Hostil(a, j)) {
@@ -130,6 +130,7 @@ public:
 		}
 		if (!chegou) {
 			chegou = true;
+			ate = (std::max)(ate.load(), agora + 5000);
 			logger::info("encontro: chegou a {:.0f}", d);
 		}
 		menor = 1.0e9F;

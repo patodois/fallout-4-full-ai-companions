@@ -981,7 +981,7 @@
 				{
 					"type": "button",
 					"text": "AI Key",
-					"help": "Opens a small window over the game where you paste the key for the service above. A key is kept in the Windows Credential Manager. With Fiandra, the same window shows a code that you confirm in your browser. With ChatGPT plan, you sign in on the OpenAI page in your browser, and Manage Usage shows how much of your plan is used. Nothing of this is ever in the mod or in your saves.",
+					"help": "Opens the mod's window at the service chosen above, where you paste its key. A key is kept in the Windows Credential Manager. With Fiandra, the same window shows a code that you confirm in your browser. With ChatGPT plan, you sign in on the OpenAI page in your browser, and Manage Usage shows how much of your plan is used. Nothing of this is ever in the mod or in your saves.",
 					"action": {
 						"type": "CallExternalFunction",
 						"plugin": "FullAICompanions",
