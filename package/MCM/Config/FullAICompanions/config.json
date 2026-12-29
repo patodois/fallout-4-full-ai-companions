@@ -207,9 +207,21 @@
 					"id": "bHearEverything:General",
 					"text": "Listen to Everything",
 					"type": "switcher",
-					"help": "Like the option above, but no name is needed: everything you say near a companion who travels with you is sent as a line to them, so it costs more. Voices from your speakers may be heard as yours. Best with headphones.",
+					"help": "Like the option above, but no name is needed: everything you say near a companion who travels with you is heard, and the option below says how often it gets an answer. Voices from your speakers may be heard as yours. Best with headphones.",
 					"valueOptions": {
 						"sourceType": "ModSettingBool"
+					}
+				},
+				{
+					"id": "fUnnamedAnswered:General",
+					"text": "Answers Without Being Called (%)",
+					"type": "slider",
+					"help": "For Listen to Everything: how often, out of 100, something you say without a name in it is sent to the AI model for an answer. The rest is only heard: companions remember it and may bring it up later, at no cost. Calling one by name always gets an answer. 0: only when called. 100: always.",
+					"valueOptions": {
+						"min": 0,
+						"max": 100,
+						"step": 5,
+						"sourceType": "ModSettingFloat"
 					}
 				},
 				{

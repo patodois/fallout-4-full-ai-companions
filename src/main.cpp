@@ -132,6 +132,7 @@ namespace
 	std::atomic<bool> g_trailOn{ true };
 	std::atomic<float> g_trailEvery{ 2.0F };
 	std::atomic<int> g_trailCount{ 5 };
+	std::atomic<int> g_unnamedAnswered{ 50 };  // out of every 100 sentences the open microphone hears with no name in them, how many go to the model
 	std::atomic<int> g_remarkKept{ 40 };  // out of every 100 reasons, how many they just keep to themselves
 	std::atomic<bool> g_remark{ true }, g_stare{ true }, g_fromPlayer{ false };
 	std::atomic<bool> g_idiot{ true }, g_intonation{ true };
@@ -348,6 +349,7 @@ namespace
 		g_actions = a.actions;
 		g_answerToName = a.active && read("bMicrophone", 0) != 0 && read("bAnswerToName", 0) != 0;
 		g_hearEverything = a.active && read("bMicrophone", 0) != 0 && read("bHearEverything", 0) != 0;
+		g_unnamedAnswered = static_cast<int>(std::clamp(read("fUnnamedAnswered", 50), 0.0F, 100.0F));
 		g_affinity = a.affinity;
 		g_hear = a.active && read("bHearGame", 1) != 0;
 		g_store = read("bMemory", 1) != 0;
@@ -1925,6 +1927,14 @@ namespace
 		static std::uint32_t lastTurn = 0;
 		if (g_waiting && lastTurn && lastTurn == g_turn && g_whom == i) {
 			a_text = last + " " + a_text;
+		} else if (static std::minstd_rand luck{ std::random_device{}() }; named < 0 && std::uniform_int_distribution<int>(1, 100)(luck) > g_unnamedAnswered) {
+			for (const int k : who) {  // nobody answers, but whoever is near heard it, and it goes along with the next line
+				if (Speech(k)) {
+					Store(k, "Player", a_text);
+				}
+			}
+			logger::info("open microphone: heard and kept, not sent");  // never the text
+			return;
 		}
 		last = a_text;
 		Notify(g_settings, ("You: " + (a_text.size() > 90 ? a_text.substr(0, 90) + "..." : a_text)).c_str());
@@ -2328,7 +2338,7 @@ namespace
 	// The program has a single window: key, plan, account and microphone are sections of it. It takes the current settings, and the look of a terminal of the game.
 	void OpenSection(const wchar_t* a_sectionOf)
 	{
-		std::string bare = "Window.title=Full AI Companions\nWindow.look=terminal\nWindow.color=18,255,21\nAccount.url="s + ACCOUNT_ADDRESS + "\nAccount.device=Fallout 4 Full AI Companions";
+		std::string bare = "Window.title=Full AI Companions\nWindow.look=terminal\nWindow.color=18,255,21\nAccount.url="s + ACCOUNT_ADDRESS + "\nAccount.name=Fiandra Account\nAccount.about=Log in to your Fiandra account for easy access to models, no API key required.\nAccount.device=Fallout 4 Full AI Companions";
 		std::istringstream f(ProgramSettings());
 		for (std::string l; std::getline(f, l);) {
 			if ((l.starts_with("Microphone.") || l.starts_with("Model.") || l.starts_with("Voice.backend=")) && l.find('"') == std::string::npos) {

@@ -36,7 +36,7 @@ The voice and the microphone are optional, and are not in the main file: see [Vo
 
 1. Install the mod like any other. There is nothing else to install for text conversations.
 2. In the game, open the Mod Configuration Menu, choose **AI Companion**, then **AI Model**.
-3. Choose the service. If it is online, press **AI Key**. The mod's window opens where you paste your key, or sign in with your ChatGPT plan.
+3. Choose the service. If it is online, press **AI Key**. The mod's window opens where you paste your key, or sign in with your ChatGPT plan, all on the same page.
 4. Go up to Codsworth or Curie, look at them and choose **Talk (AI)**. For the one travelling with you, press **K** instead, or tap **A** twice on a controller.
 
 You can change the key and the button in the same menu.
@@ -78,7 +78,7 @@ Then turn on **Speak with the Microphone** in the menu. From there, the talk but
 
 There are two ways to talk without any button. Both are off until you turn them on, and both keep the microphone open while you play:
 - **Answer When Called by Name:** say a line with the companion's name in it, such as "Codsworth, what do you make of this?". Everything else is thrown away on your PC. If you say only the name, the text box opens and listens.
-- **Listen to Everything:** every line you say near a companion who travels with you goes to them, so it costs more.
+- **Listen to Everything:** everything you say near a companion who travels with you is heard. **Answers Without Being Called** says how often a line with no name in it goes to the AI model, 50% to begin with; the rest is only remembered, at no cost.
 
 A dim microphone stays on screen while it is open. It closes in menus, in the game's own conversations and when you leave the game's window, and it ignores what it hears while the companion speaks. Use headphones: other voices from your speakers can be taken for yours.
 
