@@ -149,6 +149,15 @@
 			}
 		},
 		{
+			"type": "switcher",
+			"id": "bLoading:General",
+			"text": "Loading Messages",
+			"help": "Shows \"AI Companion loading...\" while the voice is being loaded, when the game may stutter for a moment, and \"AI Companion ready.\" when it ends.",
+			"valueOptions": {
+				"sourceType": "ModSettingBool"
+			}
+		},
+		{
 			"type": "section",
 			"text": "Files"
 		},

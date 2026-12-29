@@ -71,6 +71,7 @@ namespace
 		bool active{ true };
 		bool subtitle{ true };
 		bool notices{ true };
+		bool loading{ true };  // says when the voice is being loaded and when it is ready
 		float volume{ 1.0F };
 		float pauses{ 0.35F };
 		int keyCode{ 'K' };
@@ -330,6 +331,7 @@ namespace
 		a.active = read("bActive", 1) != 0;
 		a.subtitle = read("bSubtitle", 1) != 0;
 		a.notices = read("bNotices", 1) != 0;
+		a.loading = read("bLoading", 1) != 0;
 		a.actions = read("bActions", 1) != 0;
 		a.affinity = read("bAffinity", 1) != 0;
 		a.volume = std::clamp(read("fVolume", 100), 0.0F, 200.0F) / 100.0F;
@@ -1037,6 +1039,12 @@ namespace
 				Photo::Ask(q.id, g_whom, Photo::Which(q.text));
 			} else if (q.kind == channel::kNotice) {
 				NotifyLater(q.text);
+			} else if (q.kind == channel::kEngine) {
+				OnGameThread([on = g_settings.loading, t = std::move(q.text)] {
+					if (on) {
+						RE::SendHUDMessage::ShowHUDMessage(t == "loading" ? "AI Companion loading..." : t == "ready" ? "AI Companion ready." : "AI Companion: the voice did not load. Subtitles only.", nullptr, true, false);
+					}
+				});
 			}
 		}
 		letGo();
