@@ -130,6 +130,10 @@ namespace fatos
 	inline constexpr const char* OPCOES[GRUPOS]{ "bFatoRendicao", "bFatoFeitos", "bFatoLuta", "bFatoDia", "bFatoCrime", "bFatoLugares", "bFatoSorte", "bIrCritico", "bIrNivel", "bIrRelacao", "bIrLendario", "bIrTampinhas", "bIrColonia", "bIrContas" };
 	constexpr bool Irreal(std::size_t a_g) { return a_g >= Criticos; }
 
+	// O que o jogador pega do chao, de um movel ou de um corpo nunca vira anotacao. O gatilho do jogo ainda rende um comentario de vez em quando,
+	// sem dizer qual foi o item: LootJunk, LootPrewarItem, LootEpicItem e LootCorpse.
+	constexpr bool Pegou(std::string_view a_k) { return a_k.starts_with("cat_event_loot"); }
+
 	// Os motivos de comentario que ja viram anotacao por outro caminho: anotar de novo so repetiria. GRUPOS = nenhum.
 	constexpr std::size_t JaConta(std::string_view a_k)
 	{
@@ -171,7 +175,6 @@ namespace fatos
 		{ "Mysterious Stranger Visits", Feitos, "a stranger in a trench coat stepped out of nowhere, shot at the enemy and was gone" },
 		{ "Speech Successes", Feitos, "the player talked somebody round" },
 		{ "Dungeons Cleared", Feitos, "the last of the enemies in this place were gone" },
-		{ "Bobbleheads Collected", Feitos, "the player found a Vault-Tec bobblehead" },
 		{ "Skill Books Read", Feitos, "the player read a magazine and learned something from it" },
 		{ "Weapons Improved", Feitos, "the player improved a weapon" },
 		{ "Armor Improved", Feitos, "the player improved a piece of armor" },
@@ -180,7 +183,6 @@ namespace fatos
 		{ "Items Scrapped", Feitos, "the player broke something down for parts" },
 		{ "Supply Lines Created", Feitos, "the player set up a supply line between settlements" },
 		{ "Workshops Unlocked", Feitos, "the player took charge of a settlement's workshop" },
-		{ "Plants Harvested", Dia, "the player picked a plant" },
 		{ "Food Cooked", Dia, "the player cooked something" },
 		{ "Chems Crafted", Dia, "the player mixed a chem" },
 		{ "Nuka Cola Flavors Created", Dia, "the player mixed a new kind of Nuka-Cola" },

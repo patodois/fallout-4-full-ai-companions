@@ -213,6 +213,7 @@ int main(int c, char** v)
 		assert(util::Data(287, 10, 23) == "October 23, 2287" && util::Data(287, 12, 1) == "December 1, 2287" && util::Data(288, 1, 31) == "January 31, 2288");
 		assert(util::Hora(0) == "12 AM" && util::Hora(9.99F) == "9 AM" && util::Hora(12) == "12 PM" && util::Hora(14.8F) == "2 PM" && util::Hora(24) == "12 AM");
 		assert(fatos::JaConta("cat_event_picklock_topic") == fatos::Feitos && fatos::JaConta("cat_event_steal_topic") == fatos::Crime && fatos::JaConta("cat_event_swim_topic") == fatos::GRUPOS);
+		assert(fatos::Pegou("cat_event_lootjunk_topic") && fatos::Pegou("cat_event_lootcorpse_topic") && !fatos::Pegou("cat_event_steal_topic") && !fatos::Qual("Bobbleheads Collected") && !fatos::Qual("Plants Harvested"));
 		std::map<std::string, util::Ouvido> t{ { "codsworth", o } };
 		const auto v = util::LeOuvido(util::EscreveOuvido(t));      // o save leva as que ainda nao foram confirmadas
 		assert(v.size() == 1 && v.at("codsworth").novas.size() == 9 && v.at("codsworth").novas.back() == "Hancock: Bye.");

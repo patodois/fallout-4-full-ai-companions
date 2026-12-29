@@ -1991,7 +1991,7 @@ namespace
 						g_encontro.Comeca(a_a);
 						g_encontro.Vem();
 					};
-					comentario::repetido = [](const std::string& a_k) { const auto g = fatos::JaConta(a_k); return g < fatos::GRUPOS && acontece::Quer(static_cast<fatos::Grupo>(g)); };
+					comentario::repetido = [](const std::string& a_k) { if (fatos::Pegou(a_k)) { return true; } const auto g = fatos::JaConta(a_k); return g < fatos::GRUPOS && acontece::Quer(static_cast<fatos::Grupo>(g)); };
 					comentario::anota = [](RE::Actor* a_a, comentario::Pedido a_p) {
 						F4SE::GetTaskInterface()->AddTask([i = Qual(a_a), t = std::move(a_p.nota)] {
 							if (i < 0 || !g_emJogo) {
