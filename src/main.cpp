@@ -19,6 +19,7 @@
 #include "corpo.h"
 #include "mundo.h"
 #include "gosto.h"
+#include "maos.h"
 #include "opcao.h"
 #include "radio.h"
 #include "rastro.h"
@@ -264,7 +265,7 @@ namespace
 		constexpr const char* LINGUAS[]{ "", "English", "Brazilian Portuguese", "Spanish", "French", "German", "Italian", "Polish", "Russian", "Simplified Chinese", "Japanese", "Korean" };
 		const auto l = static_cast<std::size_t>(std::atoi(DoMenu("iLingua", "0").c_str()));
 		return "Model.kind="s + (PorConta() ? "account" : "chat") + "\nModel.url=" + url + "\nModel.model=" + modelo + "\nModel.language=" + LINGUAS[l < std::size(LINGUAS) ? l : 0] + "\nLimits.perMinute=" + numero("fPorMinuto", 12) + "\nLimits.perSession=" + numero("fPorPartida", 300) + "\nModel.costLog=" + liga("bCusto") +
-		       "\nModel.temperature=" + DoMenu("fTempModelo", "1.0") + "\nGame.actions=" + liga("bAcoes") + "\nBody.speech=" + (fala ? "1" : "0") + "\nGame.actionList=" + (fala ? jogo::Acoes(liga("bAlcanca")[0] == '1', mundo::CabeNaArmadura(Ator(deste)), liga("bDestino")[0] == '1') : jogo::AcoesDeBicho(liga("bAlcanca")[0] == '1')) + "\nGame.actionNotes=" + jogo::NOTAS_DAS_ACOES + "\nGame.sight=" + liga("bVisao") + "\nGame.feelings=" + liga("bAfinidade") + "\nMemory.enabled=" + liga("bMemoria") + "\nMemory.aboutPlayer=" + liga("bResumo") + "\nGame.mirror=" + liga("bEspelho") + "\nGame.lookAround=" + liga("bLados") + Transcricao() + "\nVoice.device=" + (DoMenu("iVozOnde", "0") == "1" ? "cpu" : "gpu") + "\nVoice.gpu=" + DoMenu("iPlaca", "0") + "\nModel.context=" + numero("fContexto", 8000) + "\nVoice.maxSeconds=" + numero("fResposta", 60) + "\nVoice.temperature=" + DoMenu("fTemperatura", "1.8") +
+		       "\nModel.temperature=" + DoMenu("fTempModelo", "1.0") + "\nGame.actions=" + liga("bAcoes") + "\nBody.speech=" + (fala ? "1" : "0") + "\nGame.actionList=" + (fala ? jogo::Acoes(liga("bAlcanca")[0] == '1', mundo::CabeNaArmadura(Ator(deste)), liga("bDestino")[0] == '1', maos::g_entrega, maos::g_aplica, maos::g_granada, maos::g_cozinha) : jogo::AcoesDeBicho(liga("bAlcanca")[0] == '1')) + "\nGame.actionNotes=" + jogo::NOTAS_DAS_ACOES + "\nGame.sight=" + liga("bVisao") + "\nGame.feelings=" + liga("bAfinidade") + "\nMemory.enabled=" + liga("bMemoria") + "\nMemory.aboutPlayer=" + liga("bResumo") + "\nGame.mirror=" + liga("bEspelho") + "\nGame.lookAround=" + liga("bLados") + Transcricao() + "\nVoice.device=" + (DoMenu("iVozOnde", "0") == "1" ? "cpu" : "gpu") + "\nVoice.gpu=" + DoMenu("iPlaca", "0") + "\nModel.context=" + numero("fContexto", 8000) + "\nVoice.maxSeconds=" + numero("fResposta", 60) + "\nVoice.temperature=" + DoMenu("fTemperatura", "1.8") +
 		       (liga("bGestos")[0] == '1' ? "\nBody.look=1" + (liga("bVem")[0] == '1' ? "\nBody.come=1"s : ""s) + Corpo::Lista() : "\nBody.look=0") + Corpo::Voz() + "\n";
 	}
 
@@ -333,6 +334,10 @@ namespace
 		mundo::g_nivel = acontece::Quer(fatos::Nivel);
 		mundo::g_destino = le("bDestino", 1) != 0;
 		mundo::g_veste = le("bVesteArmadura", 1) != 0;
+		maos::g_entrega = le("bEntrega", 1) != 0;
+		maos::g_aplica = le("bAplica", 1) != 0;
+		maos::g_granada = le("bGranada", 1) != 0;
+		maos::g_cozinha = le("bCozinha", 1) != 0;
 		mundo::g_alcanca = le("bAlcanca", 1) != 0;
 		mundo::g_estados = le("bEstados", 1) != 0;
 		radio::g_liga = le("bRadio", 1) != 0;
@@ -571,11 +576,11 @@ namespace
 		}
 		std::string s;
 		if (const auto n = j->GetNPC()) {
-			const auto nome = mundo::Nome(n);
+			// O nome dele nao vai: o personagem so o sabe se alguem o disser em voz alta.
 			const bool ela = (n->actorData.actorBaseFlags & 1) != 0;
 			const auto& eu = g_todos[static_cast<std::size_t>(a_quem)].c;
 			const auto& trato = ela ? eu.ela : eu.ele;
-			s += fmt::format(FMT_STRING("The player is {}, a {}{}{}."), nome.empty() ? "a stranger"s : nome, ela ? "woman" : "man", mundo::Raca(j).empty() ? "" : " (" + mundo::Raca(j) + ")", trato.empty() ? "" : fmt::format(FMT_STRING(". Your usual word for them is \"{}\"; if they have asked to be called something else, only that"), trato));
+			s += fmt::format(FMT_STRING("The player is a {}{}{}."), ela ? "woman" : "man", mundo::Raca(j).empty() ? "" : " (" + mundo::Raca(j) + ")", trato.empty() ? "" : fmt::format(FMT_STRING(". Your usual word for them is \"{}\"; if they have asked to be called something else, only that"), trato));
 		}
 		s += mundo::Fixo(c, j, a_dito, g_carga);
 		const auto cel = j->GetParentCell();
@@ -767,7 +772,10 @@ namespace
 					g_encontro.Solta("tem o que fazer");
 				}
 			}
-			mundo::g_feito = mundo::Faz(c, j, a_t.substr(3));
+			mundo::g_feito = Fala(g_quem) ? maos::Pede(c, j, a_t.substr(3)) : ""s;  // o cachorro nao tem maos
+			if (mundo::g_feito.empty()) {
+				mundo::g_feito = mundo::Faz(c, j, a_t.substr(3));
+			}
 			logger::info("acao: {} -> {}", a_t.substr(3), mundo::g_feito);
 		} else if (a_t.starts_with("feel ") && g_afinidade && sentiu != a_id) {
 			sentiu = a_id;
@@ -1577,6 +1585,7 @@ namespace
 				F4SE::GetTaskInterface()->AddTask([] {
 					Encarou();
 					Gostou();
+					maos::Passo(RE::PlayerCharacter::GetSingleton());
 					Anda();
 					Acontece();
 				});
@@ -1905,6 +1914,12 @@ namespace
 						F4SE::GetTaskInterface()->AddTask([i = Qual(a_a), p = std::move(a_p)] { Comenta(i, p); });
 					};
 					comentario::opiniao = TiraOpiniao;
+					mundo::g_maos = maos::Diz;
+					maos::solta = [] { g_encontro.Solta("vai cozinhar"); };
+					maos::chama = [](RE::Actor* a_a) {
+						g_encontro.Comeca(a_a);
+						g_encontro.Vem();
+					};
 					comentario::repetido = [](const std::string& a_k) { const auto g = fatos::JaConta(a_k); return g < fatos::GRUPOS && acontece::Quer(static_cast<fatos::Grupo>(g)); };
 					comentario::anota = [](RE::Actor* a_a, comentario::Pedido a_p) {
 						F4SE::GetTaskInterface()->AddTask([i = Qual(a_a), t = std::move(a_p.nota)] {
@@ -1933,6 +1948,7 @@ namespace
 			g_legenda = 0;
 			g_espera = 0;
 			g_encontro.Esquece();
+			maos::Esquece();
 			g_rosto = false;
 			{
 				std::scoped_lock l(g_agendaTrava);

@@ -563,6 +563,10 @@ namespace mundo
 				case T::kBOOK: case T::kNOTE: tipo = "reading"; break;
 				case T::kKEYM: case T::kMISC: tipo = "item"; break;
 				case T::kFURN:
+					if (Marca(r.get(), 0x102152)) {
+						tipo = "cooking station";
+						break;
+					}
 					if (!cabe || !Marca(r.get(), ARMADURA_VAZIA)) {
 						continue;
 					}
@@ -732,13 +736,14 @@ namespace mundo
 		const auto v = Valor(a_eu, 0x16FBC6);
 		return v && *v >= 1;
 	}
+	inline std::function<std::string(RE::Actor*, RE::PlayerCharacter*)> g_maos;  // o que ele leva e pode cozinhar (maos.h)
 	inline std::string Presente(const RE::Actor* a_eu)
 	{
 		if (!g_da || !Viaja(a_eu)) {
 			return {};
 		}
 		const auto o = OQueDa(a_eu);
-		return o.empty() ? " You have nothing to give the player, whatever they ask for." : TemPresente(a_eu) ? " Ready to hand over: " + o + ", with <do:give>. You have nothing else to give." : " You have nothing to give the player yet, whatever they ask for: the next " + o + " comes later.";
+		return o.empty() ? "" : TemPresente(a_eu) ? " Ready to hand over as a gift: " + o + ", with <do:give> alone." : " Your next gift for the player (" + o + ") is not ready yet.";
 	}
 
 	// O que muda sempre.
@@ -775,7 +780,8 @@ namespace mundo
 			const auto alvo = a_eu->currentCombatTarget.get();
 			s += alvo && !Nome(alvo->GetNPC()).empty() ? fmt::format(FMT_STRING(" You are fighting {}."), Nome(alvo->GetNPC())) : " You are in a fight.";
 		}
-		s += Irreais(a_j) + Presente(a_eu) + Missoes(a_j) + Lista(a_eu, a_j);
+		const auto tem = Presente(a_eu) + (g_maos ? g_maos(a_eu, a_j) : ""s);
+		s += Irreais(a_j) + tem + (Viaja(a_eu) ? fmt::format(FMT_STRING(" You have nothing {}to give the player, whatever they ask for."), tem.empty() ? "" : "else ") : ""s) + Missoes(a_j) + Lista(a_eu, a_j);
 		if (!g_feito.empty()) {
 			s += " What came of your last action: " + std::exchange(g_feito, {});
 		}

@@ -10,6 +10,7 @@
 #include "src/musica.h"
 #include "src/rastro.h"
 #include "src/opiniao.h"
+#include "src/arco.h"
 #include <cassert>
 #include <cstdio>
 #undef NDEBUG
@@ -33,6 +34,17 @@ int main(int c, char** v)
 		const std::map<std::string, std::string> o{ { "cat_event_picklock_topic", "a" }, { "cat_eatcorpse", "b" }, { "cat__event_donateitem_topic", "c" }, { "cat__customevent_mean_topic", "d" }, { "ca__customevent_minsettlementhelp", "e" }, { "something said or done", "f" } };
 		const auto f = [&](const char* k) { return Frase(k, [&](const std::string& x) { const auto i = o.find(x); return i == o.end() ? std::string{} : i->second; }); };
 		assert(f("ca_event_picklock") == "a" && f("ca_event_eatcorpse") == "b" && f("ca_event_donateitem") == "c" && f("ca__customevent_mean") == "d" && f("ca__customevent_minsettlementhelp") == "e" && f("ca_customevent_codsworthlikes") == "f" && f("ca_event_xxx").empty() && f("outra").empty());
+	}
+	{
+		for (const float d : { 300.0F, 900.0F, 1500.0F }) for (const float z : { -300.0F, 0.0F, 200.0F }) for (const bool alto : { false, true }) {
+			const auto x = arco::Angulo(d, z, 1200, 686, alto);
+			assert(!x || std::abs(arco::Altura(d, *x, 1200, 686) - z) < 1.5F);  // o arco passa pelo alvo
+			assert(d > 1000 || x);
+		}
+		assert(*arco::Angulo(900, 0, 1200, 686, true) > *arco::Angulo(900, 0, 1200, 686, false) && !arco::Angulo(3000, 0, 1200, 686, false) && !arco::Angulo(900, 0, 1200, 0, false) && !arco::Angulo(0, 0, 1200, 686, false));
+		const std::vector<std::string> n{ "Stimpak", "Diluted Stimpak", "Rad-X", "RadAway", "Fragmentation Grenade", "Nuka-Cola" };
+		assert(arco::Qual(n, "Stimpak") == 0 && arco::Qual(n, "a stimpak") == 0 && arco::Qual(n, "stimpaks") == 0 && arco::Qual(n, "diluted stimpak") == 1 && arco::Qual(n, "rad x") == 2 && arco::Qual(n, "radaway") == 3 && arco::Qual(n, "grenade") == 4 && arco::Qual(n, "nuka cola") == 5);
+		assert(arco::Qual(n, "") == -1 && arco::Qual(n, "Jet") == -1 && arco::Qual({}, "Jet") == -1);
 	}
 	util::Wav w{ 24000, std::vector<std::int16_t>(24000, 20000) };
 	util::Volume(w, 2.0F);

@@ -685,6 +685,42 @@
 					}
 				},
 				{
+					"id": "bEntrega:Geral",
+					"text": "Can Hand You Items",
+					"type": "switcher",
+					"help": "Ask for something the companion carries, such as a Stimpak, food or a grenade, and they bring it to you. Needs Follow Orders.",
+					"valueOptions": {
+						"sourceType": "ModSettingBool"
+					}
+				},
+				{
+					"id": "bAplica:Geral",
+					"text": "Can Use Items on You",
+					"type": "switcher",
+					"help": "Ask to be patched up and the companion uses one of their own Stimpaks, RadAway or other aid on you, right there. They need to be close. Needs Follow Orders.",
+					"valueOptions": {
+						"sourceType": "ModSettingBool"
+					}
+				},
+				{
+					"id": "bGranada:Geral",
+					"text": "Can Throw Grenades",
+					"type": "switcher",
+					"help": "Tell the companion which enemy, and they throw one of the grenades they carry. They hold back when you or they would be caught in the blast, or when a wall is in the way. Needs Follow Orders.",
+					"valueOptions": {
+						"sourceType": "ModSettingBool"
+					}
+				},
+				{
+					"id": "bCozinha:Geral",
+					"text": "Can Cook",
+					"type": "switcher",
+					"help": "Near a cooking station, ask for a dish and the companion makes it and brings it to you. It uses the ingredients they carry first, then yours, and the same recipes and perks you have. Needs Follow Orders.",
+					"valueOptions": {
+						"sourceType": "ModSettingBool"
+					}
+				},
+				{
 					"id": "bAlcanca:Geral",
 					"text": "Can Catch Up When Stuck",
 					"type": "switcher",

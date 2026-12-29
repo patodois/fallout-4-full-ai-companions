@@ -12,6 +12,7 @@ Codsworth and Curie are ready to play, Curie both as a robot and as a synth. Dog
 
 - **Just talk.** "What do you make of this place?" "Remember my brother?" "Wait here, I will be right back." Write in any language you like and they answer in it.
 - **Ask for things.** Follow, wait, attack, pick something up, open a door, trade, get into power armor, move to a settlement. They decide in character, so they may say no.
+- **Lend a hand.** They can hand you something they carry, use a Stimpak or other aid on you, throw a grenade at the enemy you name, and cook at a cooking station.
 - **Ask what they see.** They look at you, ahead, at the sky or behind you, and tell you about it.
 - **Be remembered.** Each playthrough has its own memory. Load an older save and they only know what they knew then.
 - **Travel with someone who notices.** Fights, places, the weather, your wounds, a stolen teddy bear. Now and then they speak up on their own, and when you do something they like or dislike, they tell you why.

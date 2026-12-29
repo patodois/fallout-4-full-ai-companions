@@ -23,6 +23,7 @@ The project is called Fallout 4 Full AI Companions. Files, folders and settings 
 | `src/mundo.h` | The situation around the companion, and the actions |
 | `src/acontece.h`, `fatos.h` | What happened, and who could notice it |
 | `src/comentario.h` | The game's own remarks, and when one becomes ours |
+| `src/maos.h`, `arco.h` | What they do with their hands: give, use on the player, throw a grenade, cook. One task at a time, over a few seconds |
 | `src/gosto.h`, `opiniao.h` | What each companion thinks of what you just did, read from the game's own scripts |
 | `src/foto.h` | The picture from the companion's eyes |
 | `src/corpo.h`, `gestos.h`, `chega.h` | Gestures, expressions, turning and walking to the player |
@@ -57,7 +58,7 @@ Comments and names in the code are in Portuguese for now. Everything a player or
 - **A new companion:** two text files and one switch. Follow `HOW-TO-ADD-A-COMPANION.md`.
 - **A new option:** the three places of rule 2. The help text says what it does in plain words, not how it works.
 - **A new event to notice:** a line in the table of `src/fatos.h`, or a listener and a case in `Diz`, in `src/acontece.h`. `fatos.h` merges events per companion and names the menu option of each group.
-- **A new action:** its name and meaning in `src/jogo.h`, what it does in `src/mundo.h`, always through the game's own functions, with a line for how it ended.
+- **A new action:** its name and meaning in `src/jogo.h`, what it does in `src/mundo.h` (or `src/maos.h` when it takes a few seconds), always through the game's own functions, with a line for how it ended.
 - **Gestures for another race:** a `.txt` in `gestures/`. The format is at the top of `game.txt`.
 
 ## Before you say it works
