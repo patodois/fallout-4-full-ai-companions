@@ -20,6 +20,7 @@
 #include "mundo.h"
 #include "som.h"
 #include "gosto.h"
+#include "gravacoes.h"
 #include "maos.h"
 #include "opcao.h"
 #include "radio.h"
@@ -28,6 +29,7 @@
 #include "util.h"
 #include "xwm.h"
 
+#include <chrono>
 #include <cmath>
 #include <deque>
 #include <map>
@@ -1062,6 +1064,99 @@ namespace
 		std::thread(Escuta, volta).detach();
 		logger::info("programa ao lado ligado");
 		return true;
+	}
+
+	// ------------------------------------------------------------ a voz de cada um, do jogo de quem joga
+	// Uma vez por companion: as falas de voice.txt saem do jogo para a pasta de vozes do jogador. Fio proprio; do jogo so se pede uma fala
+	// por vez, para nao segurar o quadro.
+	void PreparaVozes()
+	{
+		static std::atomic<bool> andando{ false };
+		if (DoMenu("bVozDoJogo", "1") == "0" || andando.exchange(true)) {
+			return;
+		}
+		std::thread([aj = g_aj] {
+			std::error_code ec;
+			const auto pessoal = Pessoal();
+			wchar_t motor[16]{};  // sem o motor de voz nao ha para que
+			GetPrivateProfileStringW(L"Voice", L"engine", L"", motor, 16, (pessoal / "settings.ini").c_str());
+			const bool ha = motor[0] || fs::exists(pessoal / "engine", ec) || fs::exists(Programa().parent_path() / "engine", ec);
+			for (int i = 0; ha && !pessoal.empty() && i < static_cast<int>(g_todos.size()); ++i) {
+				const auto& c = g_todos[static_cast<std::size_t>(i)].c;
+				const auto t = util::Le(g_dados / "F4SE" / "Plugins" / MOD / "companions" / c.id / "voice.txt");
+				Receita r;
+				if (!t || !c.fala || Desligado(i)) {
+					continue;
+				}
+				if (const auto erro = Receita::Le(*t, c.arquivo, r); !erro.empty()) {
+					logger::warn("companion '{}': voice.txt ignored: {}", c.id, erro);
+					continue;
+				}
+				const auto pasta = pessoal / "voices" / c.id;
+				if (!r.Falta(pasta)) {
+					continue;
+				}
+				const auto comeco = GetTickCount64();
+				const auto quantas = std::max<std::size_t>(1, r.vozes.size());
+				std::map<std::pair<std::uint32_t, int>, std::vector<Receita::Fala>> falas;
+				std::atomic<std::uint64_t> pior{ 0 };  // a maior parada do jogo, em microssegundos
+				bool veio = true;
+				for (const auto& o : r.ocasioes) {
+					for (const auto& l : o.linhas) {
+						auto& f = falas[{ l.ref, l.numero }];
+						if (!f.empty() || !veio) {
+							continue;
+						}
+						struct Pedido
+						{
+							gravacoes::Crua crua;
+							std::uint64_t levou{ 0 };
+							std::atomic<bool> pronto{ false };
+						};
+						const auto p = std::make_shared<Pedido>();
+						F4SE::GetTaskInterface()->AddTask([p, r, l, i] {
+							const auto a = std::chrono::steady_clock::now();
+							p->crua = gravacoes::Pega(Forma(l.ref, r.arquivo), l, r, AtorMesmo(i));
+							p->levou = static_cast<std::uint64_t>(std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::steady_clock::now() - a).count());
+							p->pronto = true;
+						});
+						for (int k = 0; k < 6000 && !p->pronto; ++k) {
+							Sleep(5);
+						}
+						veio = p->pronto;
+						if (!veio) {
+							break;
+						}
+						pior = std::max(pior.load(), p->levou);
+						f.resize(quantas);
+						for (std::size_t v = 0; v < p->crua.sons.size(); ++v) {
+							f[v] = { p->crua.sons[v].empty() ? util::Wav{} : xwm::Le(p->crua.sons[v]), p->crua.dito };
+							Receita::Ganho(f[v].som);
+							if (!f[v].Serve()) {
+								logger::warn("companion '{}': line {:06X}_{} is not usable for voice {}", c.id, l.ref, l.numero, v + 1);
+							}
+						}
+					}
+				}
+				const auto nova = pessoal / "voices" / (c.id + ".part");
+				fs::remove_all(nova, ec);
+				int feitas = 0;
+				for (std::size_t v = 0; veio && v < quantas; ++v) {
+					const auto n = r.Grava(v ? nova / Receita::Minuscula(r.vozes[v]) : nova, [&](const Receita::Linha& l) { return &falas[{ l.ref, l.numero }][v]; });
+					if (!v && !n) {
+						break;
+					}
+					feitas += n;
+				}
+				const bool ok = feitas && Receita::Troca(nova, pasta, r.marca);
+				fs::remove_all(nova, ec);
+				logger::info("voz de {}: {} ocasioes tiradas do jogo em {} ms, maior parada {:.1f} ms{}", c.id, feitas, GetTickCount64() - comeco, static_cast<double>(pior) / 1000.0, ok ? "" : "; NAO deu");
+				if (!ok) {
+					F4SE::GetTaskInterface()->AddTask([aj, nome = c.nome] { Avisa(aj, (nome + "'s voice could not be read from your game. See FullAICompanions.log.").c_str()); });
+				}
+			}
+			andando = false;
+		}).detach();
 	}
 
 	// a_gravacao: so de um comentario, como o jogo a guarda. O Framework recebe WAV; abrir a do jogo e trabalho nosso, fora do fio principal.
@@ -2210,10 +2305,12 @@ namespace
 			EsqueceTudo();
 			acontece::Comeca();
 			g_emJogo = true;
+			PreparaVozes();
 			break;
 		case F4SE::MessagingInterface::kPostLoadGame:
 			acontece::Comeca();
 			g_emJogo = true;
+			PreparaVozes();
 			break;
 		default:
 			break;

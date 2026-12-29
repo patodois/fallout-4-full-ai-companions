@@ -4,6 +4,7 @@ A companion is one folder of text. Codsworth and Curie are two of them, and any 
 
     Data/F4SE/Plugins/FullAICompanions/companions/<id>/companion.ini
     Data/F4SE/Plugins/FullAICompanions/companions/<id>/profile.txt
+    Data/F4SE/Plugins/FullAICompanions/companions/<id>/voice.txt      (optional)
 
 `<id>` uses only a-z, 0-9, `-` and `_`. It keeps this companion's conversation and voice apart from the others.
 
@@ -46,7 +47,26 @@ The mod already tells the model to stay in character, to speak briefly and aloud
 
 ## Voice
 
-No voice comes with a companion, and none should be put in a mod. The recordings are the player's own, on the player's PC:
+No voice comes with a companion, and none should be put in a mod. The recordings come from the player's own copy of the game and stay on the player's PC.
+
+### From the game: voice.txt
+
+Put a `voice.txt` beside `companion.ini` with the numbers of the game's lines that suit each occasion. The first time the player loads a game, the mod takes those lines out of the game, sound and words, in the language that is installed:
+
+    voices = NPCFCurie, RobotCurie
+
+    calm = 1A9707_1, 1A96F8_1, 1A9708_1
+    worried = 10F0D8_1, 10F0F4_2, 10F104_1
+
+- A line is its form ID in the plugin and which sentence of it. It is the name of the game's voice file: `Sound\Voice\Fallout4.esm\NPCFCurie\001A9707_1.fuz`.
+- The first line of an occasion leads the tone. The other two are optional.
+- `voices` is the game's voice type, the folder of that file. The first is the usual one. Any other is for a body with a voice of its own, and goes in a folder with its name.
+- `plugin = Name.esp` when the lines are in another plugin than the companion's. `tone` is what goes into `tone.txt`, below.
+- Lines a mod replaced come as the mod has them. A line that is missing, shorter than 0.8 seconds or longer than 15 is skipped, and the log says which.
+
+The folder it makes has a note, `from-your-game.txt`. While the note is there, the folder is made again when `voice.txt` changes. The player who wants to change something deletes the note, and the mod never touches that folder again. It never touches a folder with recordings and no note either.
+
+### By hand
 
     Documents/My Games/Fallout4/FullAICompanions/voices/<id>/calm.wav   (16-bit PCM, mono)
     Documents/My Games/Fallout4/FullAICompanions/voices/<id>/calm.txt   (the same words, as text)

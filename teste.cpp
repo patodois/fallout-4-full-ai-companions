@@ -1,5 +1,6 @@
 #define NOMINMAX
 #include "src/corrente.h"
+#include "src/receita.h"
 #include "src/companion.h"
 #include "src/edita.h"
 #include "src/controle.h"
@@ -17,6 +18,8 @@
 #include <cstdio>
 #undef NDEBUG
 #include <cassert>
+namespace fs = std::filesystem;
+
 int main(int c, char** v)
 {
 	if (c == 5 && std::string_view(v[1]) == "/ola") {  // para a prova: escreve a apresentacao e a lista de acoes como o plugin as manda
@@ -29,6 +32,43 @@ int main(int c, char** v)
 		const auto w = xwm::Le(*util::Le(v[2]));
 		std::ofstream(v[3], std::ios::binary) << (w.amostras.empty() ? std::string{} : util::FazWav(w));
 		return 0;
+	}
+	if (c == 7 && std::string_view(v[1]) == "/voz") {  // idem: receita, pastas com o som de cada voz, pasta com os textos, destino
+		Receita r; const auto erro = Receita::Le(*util::Le(v[2]), "Fallout4.esm", r); std::map<std::string, Receita::Fala> f; int n = 0;
+		if (!erro.empty() || !r.Falta(v[6])) { std::printf("%s\n", erro.empty() ? "nada a fazer" : erro.c_str()); return 1; }
+		const fs::path nova = std::string(v[6]) + ".part"; const std::string pastas[]{ v[3], v[4] };
+		for (std::size_t i = 0; i < r.vozes.size(); ++i) {
+			f.clear();
+			n += r.Grava(i ? nova / Receita::Minuscula(r.vozes[i]) : nova, [&](const Receita::Linha& l) {
+				char x[24]; std::snprintf(x, sizeof(x), "%08x_%d", l.ref, l.numero); auto& y = f[x];
+				if (y.dito.empty()) { y = { xwm::Le(util::Le(fs::path(pastas[i]) / (std::string(x) + ".xwm")).value_or("")), Receita::Texto(util::Le(fs::path(v[5]) / (std::string(x) + ".txt")).value_or("")) }; Receita::Ganho(y.som); }
+				return &y; });
+		}
+		std::printf("%d ocasioes, %s\n", n, Receita::Troca(nova, v[6], r.marca) && !r.Falta(v[6]) ? "ok" : "NAO");
+		return 0;
+	}
+	{	// a voz tirada do jogo: a receita, os caminhos e quem fica com a pasta
+		Receita r; const auto ler = [&](const char* t) { return Receita::Le(t, "A.esp", r); };
+		assert(ler("; x\n\nvoices = NPCFCurie , RobotCurie\nCalm = 1A9707_1, 10F0F4_2,1A96F8\nsad=1_3\r\n").empty());
+		assert(r.arquivo == "A.esp" && r.vozes.size() == 2 && r.ocasioes.size() == 2 && r.ocasioes[0].nome == "calm" && r.ocasioes[0].linhas.size() == 3);
+		assert((r.ocasioes[0].linhas[1] == Receita::Linha{ 0x10F0F4, 2 }) && r.ocasioes[0].linhas[2].numero == 1 && r.ocasioes[1].linhas[0].numero == 3);
+		const auto antes = r.marca; assert(ler("calm=1A9707_1").empty() && r.marca != antes && r.marca.size() == 16);
+		assert(ler("plugin=B.esl\ncalm=1").empty() && r.arquivo == "B.esl");
+		for (const char* t : { "", "sad=1_1", "calm=", "calm=zz_1", "calm=1_0", "calm=1,2,3,4", "calm=1_1x", "calm=1\n../x=1", "calm=1\nvoices=..\\x", "calm=1\nplugin=..\\x.esp", "calm=1\ntone=1 2 3", "calm=1\nx" }) assert(!ler(t).empty());
+		const std::string p = "Data\\Sound\\Voice\\Fallout4.esm\\NPCFCurie\\001A9707_2.xwm";
+		assert(Receita::Numero(p) == 2 && Receita::NaVoz(p, "RobotCurie") == "Data\\Sound\\Voice\\Fallout4.esm\\RobotCurie\\001A9707_2.xwm" && Receita::NaVoz(p, "") == p && Receita::NaVoz("x.xwm", "Y") == "x.xwm");
+		assert(Receita::Caminho("Fallout4.esm", "NPCFCurie", { 0x1A9707, 2 }) == p && Receita::Caminho("A", "", { 1, 1 }).empty() && Receita::Texto(" a \n b  ") == "a b");
+		const auto d = fs::temp_directory_path() / "fac-teste-voz"; fs::remove_all(d);
+		assert(ler("tone=" "0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1\ncalm=1_1,2_1,3_1\nsad=2_1,1_1").empty() && r.Falta(d / "a"));
+		Receita::Fala boa{ { 1000, std::vector<std::int16_t>(2000, 100) }, "oi" }, curta{ { 1000, std::vector<std::int16_t>(10, 100) }, "oi" }; Receita::Ganho(boa.som); assert(boa.som.amostras[0] > 26000 && boa.som.amostras[0] < 26300);
+		const auto faz = [&](std::uint32_t ruim) { return r.Grava(d / "n", [&](const Receita::Linha& l) { return l.ref == ruim ? &curta : &boa; }); };
+		assert(faz(2) == 2 && fs::exists(d / "n/calm.2.wav") && !fs::exists(d / "n/calm.3.wav") && fs::exists(d / "n/sad.wav") && !fs::exists(d / "n/sad.2.wav") && *util::Le(d / "n/calm.txt") == "oi" && fs::exists(d / "n/tone.txt"));
+		assert(Receita::Troca(d / "n", d / "a", r.marca) && !fs::exists(d / "n") && !r.Falta(d / "a") && util::Le(d / "a/from-your-game.txt")->find(r.marca) != std::string::npos);
+		auto outra = r; outra.marca = "outra"; assert(outra.Falta(d / "a"));  // a receita mudou: refaz por cima, sem apagar o que nao e nosso
+		std::ofstream(d / "a/meu.txt") << "x"; assert(faz(9) == 2 && Receita::Troca(d / "n", d / "a", "outra") && !outra.Falta(d / "a") && fs::exists(d / "a/meu.txt") && fs::exists(d / "a/calm.3.wav") && !fs::exists(d / "n"));
+		fs::remove(d / "a/from-your-game.txt"); assert(!r.Falta(d / "a"));  // sem o bilhete a pasta e do jogador
+		assert(ler("calm=5_1").empty() && r.Grava(d / "z", [&](const Receita::Linha&) { return &curta; }) == 0); fs::remove_all(d);
+		for (const char* q : { "codsworth", "curie" }) { const auto t = util::Le(fs::path("../pacote/F4SE/Plugins/FullAICompanions/companions") / q / "voice.txt"); assert(t && ler(t->c_str()).empty() && r.ocasioes.size() == 10); for (const auto& o : r.ocasioes) assert(o.linhas.size() == 3); }
 	}
 	{
 		using namespace aponta;

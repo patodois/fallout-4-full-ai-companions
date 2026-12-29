@@ -51,7 +51,7 @@ A line starts to play while the rest of it is still being made, so the wait is s
 
 **From Nexus Mods:** the mod will have a second file there, **Full AI Companions - Voice** (about 1.5 GB). Install it like any other mod, beside the main one. It brings the engine and the model below, already in place.
 
-**Either way, the companion's own voice comes from you:** a few recordings from your copy of the game, in the `voices` folder. [How to add them](pacote/F4SE/Plugins/FullAICompanions/HOW-TO-ADD-A-COMPANION.md) says which names they need. Without them, that companion keeps speaking in subtitles.
+**Either way, the companion's own voice comes from your game.** The first time you load a save, the mod copies the few recordings it needs out of your own Fallout 4, a matter of seconds, and keeps them in the `voices` folder on your PC. There is nothing to prepare. It only happens once, and **Take Voices From My Game** in the menu turns it off. If you put recordings of your own there, they are left alone: see [Voice](pacote/F4SE/Plugins/FullAICompanions/HOW-TO-ADD-A-COMPANION.md#voice).
 
 **By hand:** it is the same thing, in two downloads. In the menu, **Open Folder** opens `Documents\My Games\Fallout4\FullAICompanions`. Inside it, make a folder called `engine`. Unzip all of the engine into it, then put the model there too and rename it to `voice.gguf`.
 

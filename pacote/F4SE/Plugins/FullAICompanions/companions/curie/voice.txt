@@ -1,0 +1,19 @@
+; Which of the game's own lines this companion's voice is made from. Only their numbers: the sound and the words come from the
+; player's own copy of the game, stay on that PC, and must never be put in a mod.
+; occasion = the line that leads the tone, then up to two more that bring the voice closer.
+; A line is its form ID in the plugin and which sentence of it, as in the name of the game's voice file (0016FC02_1).
+; "calm" is needed: it is used when nothing else fits. Add "plugin = Name.esp" if the lines are not in the companion's own plugin.
+
+; The game's voice types, the folders of those files. The first is the usual one; any other is for a body with a voice of its own.
+voices = NPCFCurie, RobotCurie
+
+calm = 1A9707_1, 1A96F8_1, 1A9708_1
+cheerful = 1A9728_1, 1A9727_1, 10F0F7_1
+witty = 168990_1, 188B07_1, 1A9726_1
+impressed = 21C9A3_1, 220FB2_1, 21C99B_1
+worried = 10F0D8_1, 10F0F4_2, 10F104_1
+sad = 10F110_2, 1646BF_2, 1646BE_2
+indignant = 1646CD_3, 1A971B_1, 1A971A_1
+stern = 16477B_1, 10F0BD_1, 10F113_1
+relieved = 164743_1, 1647B6_1, 1646F5_3
+urgent = 1A96EC_1, 10F1A7_1, 10F1B7_1
