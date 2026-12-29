@@ -1863,6 +1863,40 @@ namespace
 		}
 	};
 
+	int Inteiro(const RE::Scaleform::GFx::Value& a_v)  // a biblioteca so sabe ler o numero com virgula
+	{
+		static_assert(sizeof(a_v) == 0x20);
+		return *reinterpret_cast<const int*>(reinterpret_cast<const char*>(&a_v) + 0x10);
+	}
+
+	// O MCM so esconde por um interruptor: este guarda se o servico de agora aceita temperatura. Le e escreve no proprio MCM, que ainda nao gravou o arquivo.
+	class MudouServico : public RE::Scaleform::GFx::FunctionHandler
+	{
+	public:
+		void Call(const Params& a_p) override
+		{
+			const auto m = a_p.movie ? a_p.movie->asMovieRoot.get() : nullptr;
+			if (!m) {
+				return;
+			}
+			RE::Scaleform::GFx::Value q[3], n, e;
+			q[0] = "FullAICompanions";
+			q[1] = "iServico:Geral";
+			if (!m->Invoke("root.mcm.GetModSettingInt", &n, q, 2)) {
+				logger::warn("menu: nao li o servico");
+				return;
+			}
+			q[1] = "sEndereco:Geral";
+			m->Invoke("root.mcm.GetModSettingString", &e, q, 2);
+			const int servico = n.IsNumber() ? static_cast<int>(n.GetNumber()) : n.IsInt() || n.IsUInt() ? Inteiro(n) : 0;
+			const bool vale = util::AceitaTemperatura(servico, e.IsString() ? std::string(e.GetString()) : std::string());
+			q[1] = "bTempVale:Geral";
+			q[2] = vale;
+			const bool ok = m->Invoke("root.mcm.SetModSettingBool", nullptr, q, 3);
+			logger::info("menu: servico {}, temperatura {}{}", servico, vale ? "aparece" : "some", ok ? "" : " (nao consegui guardar)");
+		}
+	};
+
 	bool F4SEAPI NoMenu(RE::Scaleform::GFx::Movie* a_filme, RE::Scaleform::GFx::Value* a_v)
 	{
 		const auto m = a_filme ? a_filme->asMovieRoot.get() : nullptr;
@@ -1871,13 +1905,16 @@ namespace
 			static AbreChave* chave = new AbreChave;
 			static AbrePasta* pasta = new AbrePasta;
 			static AbreMicrofone* microfone = new AbreMicrofone;
-			RE::Scaleform::GFx::Value a, b, c;
+			static MudouServico* mudou = new MudouServico;
+			RE::Scaleform::GFx::Value a, b, c, d;
 			m->CreateFunction(&a, chave);
 			m->CreateFunction(&b, pasta);
 			m->CreateFunction(&c, microfone);
 			a_v->SetMember("OpenKeyWindow", a);
 			a_v->SetMember("OpenFolder", b);
 			a_v->SetMember("OpenMicrophone", c);
+			m->CreateFunction(&d, mudou);
+			a_v->SetMember("ServiceChanged", d);
 		}
 		return true;
 	}

@@ -250,4 +250,17 @@ namespace util
 		}
 		return std::nullopt;
 	}
+
+	// So o formato comum aceita temperatura; os modelos da OpenAI e da Anthropic a recusam.
+	inline bool AceitaTemperatura(int a_servico, std::string a_endereco)
+	{
+		if (a_servico != 4) {
+			return a_servico < 6;
+		}
+		a_endereco.resize(std::min(a_endereco.size(), a_endereco.find_first_of("?#")));
+		while (a_endereco.ends_with('/')) {
+			a_endereco.pop_back();
+		}
+		return !a_endereco.ends_with("/responses") && !a_endereco.ends_with("/messages") && !a_endereco.starts_with("https://api.openai.com/");
+	}
 }

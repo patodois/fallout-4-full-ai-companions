@@ -937,6 +937,12 @@
 				{
 					"type": "dropdown",
 					"id": "iServico:Geral",
+					"action": {
+						"type": "CallExternalFunction",
+						"plugin": "FullAICompanions",
+						"function": "ServiceChanged"
+					},
+					"refreshMenu": true,
 					"text": "Service",
 					"help": "Who runs the AI. DeepSeek, OpenRouter, OpenAI and Claude need a key of your own, and you pay them for what you use. ChatGPT plan uses the ChatGPT plan you already have: choose it, then press AI Key to sign in. Ollama and LM Studio run on this PC and need no key. Fiandra uses your account at fiandra.app: choose it, then press AI Key to connect.",
 					"valueOptions": {
@@ -976,6 +982,12 @@
 				{
 					"type": "textinput",
 					"id": "sEndereco:Geral",
+					"action": {
+						"type": "CallExternalFunction",
+						"plugin": "FullAICompanions",
+						"function": "ServiceChanged"
+					},
+					"refreshMenu": true,
 					"text": "Custom Address",
 					"help": "Only for Custom Address: a full address that ends in /chat/completions, /responses (OpenAI) or /messages (Anthropic). It must start with https, unless it is on this PC.",
 					"valueOptions": {
@@ -1019,10 +1031,20 @@
 					}
 				},
 				{
+					"type": "hiddenSwitcher",
+					"id": "bTempVale:Geral",
+					"text": "",
+					"groupControl": 1,
+					"valueOptions": {
+						"sourceType": "ModSettingBool"
+					}
+				},
+				{
 					"type": "slider",
+					"groupCondition": 1,
 					"id": "fTempModelo:Geral",
 					"text": "Reply Temperature",
-					"help": "Higher makes what the companion says more varied and surprising. Lower keeps it steady. 1 follows orders best. Above it, orders are missed or misread more often. Some AI models ignore it. Applies to the next line.",
+					"help": "Higher makes what the companion says more varied and surprising. Lower keeps it steady. 1 follows orders best. Above it, orders are missed or misread more often. Hidden when the service does not take it. Applies to the next line.",
 					"valueOptions": {
 						"min": 0,
 						"max": 1.5,

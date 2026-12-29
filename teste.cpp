@@ -262,5 +262,6 @@ int main(int c, char** v)
 		assert(jogo::Acoes(false, false, false).ends_with("go home)") && jogo::Acoes(true, false, true).find("catch up") < jogo::Acoes(true, false, true).find("leave settlement") && jogo::Acoes(true, true, true).find('\n') == std::string::npos);
 	}
 	for (int i = 1; i < c; ++i) { auto a = util::LeWav(*util::Le(v[i])); assert(a); std::printf("%s: %.2f s, %u Hz\n", v[i], a->Segundos(), a->taxa); }
+	assert(util::AceitaTemperatura(0, "") && util::AceitaTemperatura(3, "") && util::AceitaTemperatura(5, "") && !util::AceitaTemperatura(6, "") && !util::AceitaTemperatura(7, "") && !util::AceitaTemperatura(8, "") && util::AceitaTemperatura(4, "") && util::AceitaTemperatura(4, "http://127.0.0.1:8080/v1/chat/completions") && !util::AceitaTemperatura(4, "https://x.y/v1/messages/?a=1") && !util::AceitaTemperatura(4, "https://x.y/v1/responses") && !util::AceitaTemperatura(4, "https://api.openai.com/v1/chat/completions"));
 	std::puts("TUDO CERTO");
 }
