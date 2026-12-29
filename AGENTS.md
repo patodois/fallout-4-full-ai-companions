@@ -4,13 +4,13 @@ Read this before changing anything. It is written so that you can start without 
 
 - What the project is: `README.md`
 - How to build it: `docs/BUILDING.md`
-- How a character is made: `pacote/F4SE/Plugins/FullAICompanions/HOW-TO-ADD-A-COMPANION.md`
+- How a character is made: `package/F4SE/Plugins/FullAICompanions/HOW-TO-ADD-A-COMPANION.md`
 
 ## Two projects
 
 This one is everything about Fallout 4. The [AI Companion Framework](https://github.com/patodois/ai-companion-framework) is the program beside the game: the model, the voice, speech recognition and memory. It knows nothing of this game. They speak over the link described in its `docs/PROTOCOL.md`.
 
-If the framework needs to know something about the game, send it from `src/jogo.h`. Never write it there.
+If the framework needs to know something about the game, send it from `src/game.h`. Never write it there.
 
 The project is called Fallout 4 Full AI Companions. Files, folders and settings use the short name `FullAICompanions`. Keep it: players would lose their settings and memories.
 
@@ -19,25 +19,25 @@ The project is called Fallout 4 Full AI Companions. Files, folders and settings 
 | Path | What it holds |
 |---|---|
 | `src/main.cpp` | The link, the talks, the settings |
-| `src/jogo.h` | What the framework is told about this game: name, actions, feelings, common words of each language |
-| `src/mundo.h` | The situation around the companion, and the actions |
-| `src/acontece.h`, `fatos.h` | What happened, and who could notice it |
-| `src/comentario.h` | The game's own remarks, and when one becomes ours |
-| `src/maos.h`, `arco.h` | What they do with their hands: give, use on the player, throw a grenade, cook. One task at a time, over a few seconds |
-| `src/gosto.h`, `opiniao.h` | What each companion thinks of what you just did, read from the game's own scripts |
-| `src/foto.h` | The picture from the companion's eyes |
-| `src/corpo.h`, `gestos.h`, `chega.h` | Gestures, expressions, turning and walking to the player |
-| `src/rastro.h` | Where both have just been |
-| `src/radio.h`, `musica.h` | What is playing on the radio |
-| `src/caixa.h`, `edita.h` | The text box |
-| `src/controle.h`, `opcao.h` | The controller shortcut, and "Talk (AI)" on screen |
+| `src/game.h` | What the framework is told about this game: name, actions, feelings, common words of each language |
+| `src/world.h` | The situation around the companion, and the actions |
+| `src/happenings.h`, `facts.h` | What happened, and who could notice it |
+| `src/remarks.h` | The game's own remarks, and when one becomes ours |
+| `src/hands.h`, `arc.h` | What they do with their hands: give, use on the player, throw a grenade, cook. One task at a time, over a few seconds |
+| `src/taste.h`, `opinion.h` | What each companion thinks of what you just did, read from the game's own scripts |
+| `src/photo.h` | The picture from the companion's eyes |
+| `src/body.h`, `gestures.h`, `approach.h` | Gestures, expressions, turning and walking to the player |
+| `src/trail.h` | Where both have just been |
+| `src/radio.h`, `music.h` | What is playing on the radio |
+| `src/talk_box.h`, `edit.h` | The text box |
+| `src/controller.h`, `option.h` | The controller shortcut, and "Talk (AI)" on screen |
 | `src/companion.h` | Reading a character's folder |
 | `src/xwm.h` | The game's recordings into WAV |
-| `src/receita.h`, `gravacoes.h` | The voice from the player's own game: `voice.txt`, the player's folder, and asking the game for one line's words and sound |
+| `src/recipe.h`, `recordings.h` | The voice from the player's own game: `voice.txt`, the player's folder, and asking the game for one line's words and sound |
 | `src/util.h` | Small pieces that do not need the game |
-| `pacote/` | What is installed: menu, characters, gestures |
-| `teste.cpp` | Tests without the game |
-| `build.py` | Joins the plugin, `pacote/` and a built framework into one mod folder |
+| `package/` | What is installed: menu, characters, gestures |
+| `test.cpp` | Tests without the game |
+| `build.py` | Joins the plugin, `package/` and a built framework into one mod folder |
 
 Comments and names in the code are in Portuguese for now. Everything a player or a mod author reads is in English.
 
@@ -45,10 +45,10 @@ Comments and names in the code are in Portuguese for now. Everything a player or
 
 1. **The game thread is sacred.** No network, disk or model work in the game's main thread. Work that repeats is a few reads, not a scan. The camera for pictures exists only for the frame of the picture.
 2. **Every feature has an option in the menu**: the entry in `config.json`, its default in `settings.ini`, and the code that reads it. All three, or it does not work. Keep existing ids, or players lose their settings.
-3. **A character is a folder**, not code: `pacote/F4SE/Plugins/FullAICompanions/companions/<id>/`, plus one switch in the menu, `bQuem_<id>`. A character that is off is the game's own character: ask `Ator`, never the game directly, so that it stays that way.
+3. **A character is a folder**, not code: `package/F4SE/Plugins/FullAICompanions/companions/<id>/`, plus one switch in the menu, `bQuem_<id>`. A character that is off is the game's own character: ask `Ator`, never the game directly, so that it stays that way.
 4. **Profiles** are in English, in your own words, about 300 of them, adult characters only. Never paste lines from the game. Keep out whatever the game or another mod can change: clothes, weapons, parts, who is alive, what happened in the story, who the player is.
 5. **Never commit** keys, recordings, voice samples, anything taken from the game's files, or paths of your own PC. Nothing the player says goes into a log.
-6. **Text for the model:** state facts and let it decide. Do not force length, questions or mood, do not give sample lines, and do not claim what the game or another mod may change. What `jogo.h` sends stays identical between lines, so the provider can cache it.
+6. **Text for the model:** state facts and let it decide. Do not force length, questions or mood, do not give sample lines, and do not claim what the game or another mod may change. What `game.h` sends stays identical between lines, so the provider can cache it.
 7. **Tags come from the model, so treat them as untrusted.** Only listed actions exist, and the game's own checks still apply.
 8. **A companion knows only what they could have noticed.** Anything else belongs to the unrealistic groups, which are off by default.
 9. **Addresses** are for 1.10.163. Check the bytes before patching, and turn the feature off if they differ: another mod may have been there first.
@@ -57,10 +57,10 @@ Comments and names in the code are in Portuguese for now. Everything a player or
 
 - **A new companion:** two text files and one switch. Follow `HOW-TO-ADD-A-COMPANION.md`.
 - **A new option:** the three places of rule 2. The help text says what it does in plain words, not how it works.
-- **A new event to notice:** a line in the table of `src/fatos.h`, or a listener and a case in `Diz`, in `src/acontece.h`. `fatos.h` merges events per companion and names the menu option of each group.
-- **A new action:** its name and meaning in `src/jogo.h`, what it does in `src/mundo.h` (or `src/maos.h` when it takes a few seconds), always through the game's own functions, with a line for how it ended.
-- **Who can open locks or hack terminals:** `locks=` and `terminals=` in each `companion.ini`; the values are in `HOW-TO-ADD-A-COMPANION.md`. The words the model reads are in `src/tranca.h`, with tests in `teste.cpp`. How the game does it is `Arromba` in `src/mundo.h`: the game's order event for who the game allows, its own scene for the others.
-- **The voice while it is still being made:** `src/corrente.h` decides when there is enough to start and has the tests; `src/som.h` writes what arrives into the sound the game is playing. Where the game does not allow it, whole sentences are used until it closes.
+- **A new event to notice:** a line in the table of `src/facts.h`, or a listener and a case in `Diz`, in `src/happenings.h`. `facts.h` merges events per companion and names the menu option of each group.
+- **A new action:** its name and meaning in `src/game.h`, what it does in `src/world.h` (or `src/hands.h` when it takes a few seconds), always through the game's own functions, with a line for how it ended.
+- **Who can open locks or hack terminals:** `locks=` and `terminals=` in each `companion.ini`; the values are in `HOW-TO-ADD-A-COMPANION.md`. The words the model reads are in `src/lock.h`, with tests in `test.cpp`. How the game does it is `Arromba` in `src/world.h`: the game's order event for who the game allows, its own scene for the others.
+- **The voice while it is still being made:** `src/stream.h` decides when there is enough to start and has the tests; `src/sound.h` writes what arrives into the sound the game is playing. Where the game does not allow it, whole sentences are used until it closes.
 - **Names the microphone should get right:** `speech-names.txt`. After `=` go everyday words that sound like the name and must never be turned into it.
 - **Which lines a voice is made from:** `voice.txt` in the companion's folder. Only numbers, never the sound or the words. Changing it makes every player's folder be made again, unless they put their own recordings there.
 - **Gestures for another race:** a `.txt` in `gestures/`. The format is at the top of `game.txt`.

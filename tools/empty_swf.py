@@ -1,4 +1,4 @@
-# Faz o SWF vazio (AS3, 1280x720, 60 quadros) que a caixa de texto usa como palco. uso: python swf_vazio.py saida.swf
+# Faz o SWF vazio (AS3, 1280x720, 60 quadros) que a caixa de texto usa como palco. uso: python empty_swf.py saida.swf
 import struct,sys
 def rect(l,a):
     n=max(l,a).bit_length()+1;b=format(n,"05b")+"".join(format(v,"0%db"%n) for v in(0,l,0,a));b+="0"*(-len(b)%8)

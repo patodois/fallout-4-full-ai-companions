@@ -1,5 +1,5 @@
 #pragma once
-// As falas do jogo sao .fuz: labios + som WMA dentro de um RIFF (xWMA). O Windows ja sabe abrir WMA; aqui so se desembrulha.
+// The game's lines are .fuz: lips + WMA sound inside a RIFF (xWMA). Windows can already open WMA; here it is only unwrapped.
 #include "util.h"
 
 #include <cstring>
@@ -25,8 +25,8 @@ namespace xwm
 		return v;
 	}
 
-	// So a parte de som de um .fuz; qualquer outro arquivo volta como veio.
-	inline std::string_view SemLabios(std::string_view b)
+	// Only the sound part of a .fuz; any other file comes back as it was.
+	inline std::string_view WithoutLips(std::string_view b)
 	{
 		if (!b.starts_with("FUZE")) {
 			return b;
@@ -35,43 +35,43 @@ namespace xwm
 		return i < b.size() ? b.substr(i) : std::string_view{};
 	}
 
-	struct Partes
+	struct Parts
 	{
 		WAVEFORMATEX f{};
-		std::string_view som;
+		std::string_view sound;
 	};
 
-	inline Partes Abre(std::string_view b)
+	inline Parts Open(std::string_view b)
 	{
-		Partes p;
+		Parts p;
 		if (b.size() < 12 || !b.starts_with("RIFF") || b.substr(8, 4) != "XWMA") {
 			return p;
 		}
 		for (std::size_t i = 12; i + 8 <= b.size();) {
-			const auto nome = b.substr(i, 4);
-			const std::size_t n = U4(b, i + 4), aqui = std::min(n, b.size() - i - 8);
-			if (nome == "fmt " && aqui >= 16) {
-				std::memcpy(&p.f, b.data() + i + 8, std::min<std::size_t>(aqui, sizeof(WAVEFORMATEX)));
+			const auto name = b.substr(i, 4);
+			const std::size_t n = U4(b, i + 4), here = std::min(n, b.size() - i - 8);
+			if (name == "fmt " && here >= 16) {
+				std::memcpy(&p.f, b.data() + i + 8, std::min<std::size_t>(here, sizeof(WAVEFORMATEX)));
 				p.f.cbSize = 0;
-			} else if (nome == "data") {
-				p.som = b.substr(i + 8, aqui);
+			} else if (name == "data") {
+				p.sound = b.substr(i + 8, here);
 			}
-			i += 8 + aqui + (aqui & 1);
+			i += 8 + here + (here & 1);
 		}
 		return p;
 	}
 
-	// Vazio = nao e uma fala do jogo ou o Windows nao abriu.
-	inline util::Wav Le(std::string_view a_b)
+	// Empty = it is not a line of the game or Windows did not open it.
+	inline util::Wav Read(std::string_view a_b)
 	{
 		using Microsoft::WRL::ComPtr;
-		const auto b = SemLabios(a_b);
-		if (auto w = util::LeWav(std::string(b))) {
-			return *w;  // mods costumam trazer .wav
+		const auto b = WithoutLips(a_b);
+		if (auto w = util::ReadWav(std::string(b))) {
+			return *w;  // mods tend to bring .wav
 		}
-		const auto p = Abre(b);
+		const auto p = Open(b);
 		util::Wav w;
-		if (p.f.wFormatTag != 0x161 || p.f.nChannels != 1 || p.f.nBlockAlign < 16 || p.f.nSamplesPerSec < 8000 || p.f.nSamplesPerSec > 48000 || p.som.empty() || p.som.size() > 4 * 1024 * 1024) {
+		if (p.f.wFormatTag != 0x161 || p.f.nChannels != 1 || p.f.nBlockAlign < 16 || p.f.nSamplesPerSec < 8000 || p.f.nSamplesPerSec > 48000 || p.sound.empty() || p.sound.size() > 4 * 1024 * 1024) {
 			return w;
 		}
 		const bool com = SUCCEEDED(CoInitializeEx(nullptr, COINIT_MULTITHREADED));
@@ -83,23 +83,23 @@ namespace xwm
 			struct
 			{
 				WAVEFORMATEX f;
-				DWORD amostras{ 0 };
-				WORD opcoes{ 31 };  // o xWMA nao guarda isto; e sempre 31
+				DWORD samples{ 0 };
+				WORD options{ 31 };  // xWMA does not keep this; it is always 31
 				DWORD super{ 0 };
 			} e{ p.f };
 #pragma pack(pop)
 			e.f.cbSize = 10;
 			ComPtr<IMFTransform> t;
-			ComPtr<IMFMediaType> de, para;
+			ComPtr<IMFMediaType> de, stop;
 			if (FAILED(CoCreateInstance(CLSID_CWMADecMediaObject, nullptr, CLSCTX_INPROC_SERVER, IID_PPV_ARGS(&t))) ||
 				FAILED(MFCreateMediaType(&de)) || FAILED(MFInitMediaTypeFromWaveFormatEx(de.Get(), &e.f, sizeof(e))) || FAILED(t->SetInputType(0, de.Get(), 0))) {
 				return;
 			}
 			WAVEFORMATEX s{ WAVE_FORMAT_PCM, 1, p.f.nSamplesPerSec, p.f.nSamplesPerSec * 2, 2, 16, 0 };
-			if (FAILED(MFCreateMediaType(&para)) || FAILED(MFInitMediaTypeFromWaveFormatEx(para.Get(), &s, sizeof(s))) || FAILED(t->SetOutputType(0, para.Get(), 0))) {
+			if (FAILED(MFCreateMediaType(&stop)) || FAILED(MFInitMediaTypeFromWaveFormatEx(stop.Get(), &s, sizeof(s))) || FAILED(t->SetOutputType(0, stop.Get(), 0))) {
 				return;
 			}
-			const auto tira = [&] {
+			const auto takeOut = [&] {
 				for (;;) {
 					ComPtr<IMFSample> o;
 					ComPtr<IMFMediaBuffer> m;
@@ -117,38 +117,38 @@ namespace xwm
 					if (FAILED(h) || FAILED(m->Lock(&q, nullptr, &n))) {
 						return;
 					}
-					const auto i = w.amostras.size();
-					w.amostras.resize(i + n / 2);
-					std::memcpy(w.amostras.data() + i, q, n / 2 * 2);
+					const auto i = w.samples.size();
+					w.samples.resize(i + n / 2);
+					std::memcpy(w.samples.data() + i, q, n / 2 * 2);
 					m->Unlock();
 					if (!n) {
 						return;
 					}
 				}
 			};
-			LONGLONG quando = 0;
-			for (std::size_t i = 0; i + p.f.nBlockAlign <= p.som.size(); i += p.f.nBlockAlign) {
+			LONGLONG when = 0;
+			for (std::size_t i = 0; i + p.f.nBlockAlign <= p.sound.size(); i += p.f.nBlockAlign) {
 				ComPtr<IMFSample> a;
 				ComPtr<IMFMediaBuffer> m;
 				BYTE* q = nullptr;
 				if (FAILED(MFCreateSample(&a)) || FAILED(MFCreateMemoryBuffer(p.f.nBlockAlign, &m)) || FAILED(m->Lock(&q, nullptr, nullptr))) {
 					return;
 				}
-				std::memcpy(q, p.som.data() + i, p.f.nBlockAlign);
+				std::memcpy(q, p.sound.data() + i, p.f.nBlockAlign);
 				m->Unlock();
 				m->SetCurrentLength(p.f.nBlockAlign);
 				a->AddBuffer(m.Get());
-				a->SetSampleTime(quando);
-				quando += static_cast<LONGLONG>(p.f.nBlockAlign) * 10000000 / std::max<DWORD>(p.f.nAvgBytesPerSec, 1);
+				a->SetSampleTime(when);
+				when += static_cast<LONGLONG>(p.f.nBlockAlign) * 10000000 / std::max<DWORD>(p.f.nAvgBytesPerSec, 1);
 				if (FAILED(t->ProcessInput(0, a.Get(), 0))) {
 					break;
 				}
-				tira();
+				takeOut();
 			}
 			t->ProcessMessage(MFT_MESSAGE_COMMAND_DRAIN, 0);
-			tira();
+			takeOut();
 		}();
-		w.taxa = p.f.nSamplesPerSec;
+		w.rate = p.f.nSamplesPerSec;
 		MFShutdown();
 		if (com) {
 			CoUninitialize();

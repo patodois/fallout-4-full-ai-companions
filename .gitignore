@@ -15,5 +15,5 @@ out/
 *.esp
 settings.local.ini
 .env
-!pacote/Sound/Voice/FullAICompanions/mudo.wav
-!pacote/Sound/Voice/FullAICompanions/vaga?.wav
+!package/Sound/Voice/FullAICompanions/mudo.wav
+!package/Sound/Voice/FullAICompanions/vaga?.wav

@@ -1,63 +1,63 @@
 #pragma once
-// Linha de texto com cursor. Guarda letras inteiras (nao bytes): acento e apagado de uma vez. Testada em teste.cpp.
+// Line of text with a cursor. Keeps whole letters (not bytes): an accent is erased at once. Tested in test.cpp.
 #include <cstdint>
 #include <string>
 
-class Edicao
+class Edition
 {
 public:
-	static constexpr std::size_t MAXIMO = 240;
+	static constexpr std::size_t MAXIMUM = 240;
 
-	bool Letra(char32_t a_c)
+	bool Letter(char32_t a_c)
 	{
-		if (a_c < 0x20 || a_c == 0x7F || (a_c >= 0xD800 && a_c < 0xE000) || a_c > 0x10FFFF || t.size() >= MAXIMO) {
+		if (a_c < 0x20 || a_c == 0x7F || (a_c >= 0xD800 && a_c < 0xE000) || a_c > 0x10FFFF || t.size() >= MAXIMUM) {
 			return false;
 		}
 		t.insert(t.begin() + static_cast<std::ptrdiff_t>(p++), a_c);
 		return true;
 	}
-	void Cola(const wchar_t* a_t)
+	void Paste(const wchar_t* a_t)
 	{
 		for (; *a_t; ++a_t) {
-			Letra(*a_t == L'\n' || *a_t == L'\t' ? U' ' : static_cast<char32_t>(*a_t));
+			Letter(*a_t == L'\n' || *a_t == L'\t' ? U' ' : static_cast<char32_t>(*a_t));
 		}
 	}
-	// Texto que veio do microfone: separado por um espaco do que ja estava escrito.
-	void Dita(const wchar_t* a_t)
+	// Text that came from the microphone: separated by a space from what was already written.
+	void Dictate(const wchar_t* a_t)
 	{
 		if (p && t[p - 1] != U' ') {
-			Letra(U' ');
+			Letter(U' ');
 		}
-		Cola(a_t);
+		Paste(a_t);
 	}
-	void Volta()
+	void ComeBack()
 	{
 		if (p) {
 			t.erase(--p, 1);
 		}
 	}
-	void Apaga()
+	void Erase()
 	{
 		if (p < t.size()) {
 			t.erase(p, 1);
 		}
 	}
-	void Anda(int a_n)
+	void Walk(int a_n)
 	{
 		if (a_n < 0 ? p > 0 : p < t.size()) {
 			p += static_cast<std::size_t>(a_n);
 		}
 	}
-	void Inicio() { p = 0; }
+	void StartOf() { p = 0; }
 	void Final() { p = t.size(); }
 
-	std::string Texto() const
+	std::string Text() const
 	{
 		const auto a = t.find_first_not_of(U' ');
 		return a == t.npos ? std::string{} : Utf8(t.substr(a, t.find_last_not_of(U' ') - a + 1));
 	}
-	// O cursor ocupa sempre o mesmo lugar, aceso ou apagado, para a linha nao pular.
-	std::string ComCursor(bool a_aceso) const { return Utf8(t.substr(0, p)) + (a_aceso ? "|" : " ") + Utf8(t.substr(p)); }
+	// The cursor always takes the same space, lit or not, so the line does not jump.
+	std::string WithCursor(bool a_lit) const { return Utf8(t.substr(0, p)) + (a_lit ? "|" : " ") + Utf8(t.substr(p)); }
 
 private:
 	std::u32string t;

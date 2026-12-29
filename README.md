@@ -12,7 +12,7 @@ Codsworth and Curie are ready to play, Curie both as a robot and as a synth. Dog
 
 - **Just talk.** "What do you make of this place?" "Remember my brother?" "Wait here, I will be right back." Write in any language you like and they answer in it.
 - **Ask for things.** Follow, wait, attack, pick something up, open a door, trade, get into power armor, move to a settlement. They decide in character, so they may say no.
-- **Open what is locked, if they know how.** By the game's own rules: Cait picks locks, Nick Valentine hacks terminals, a robot does what its parts allow, and the others tell you it is beyond them. [You can change who can do what](pacote/F4SE/Plugins/FullAICompanions/HOW-TO-ADD-A-COMPANION.md#locks-and-terminals) in a text file.
+- **Open what is locked, if they know how.** By the game's own rules: Cait picks locks, Nick Valentine hacks terminals, a robot does what its parts allow, and the others tell you it is beyond them. [You can change who can do what](package/F4SE/Plugins/FullAICompanions/HOW-TO-ADD-A-COMPANION.md#locks-and-terminals) in a text file.
 - **Lend a hand.** They can hand you something they carry, use a Stimpak or other aid on you, throw a grenade at the enemy you name, and cook at a cooking station.
 - **Ask what they see.** They look at you, ahead, at the sky or behind you, and tell you about it.
 - **Be remembered.** Each playthrough has its own memory. Load an older save and they only know what they knew then.
@@ -51,7 +51,7 @@ A line starts to play while the rest of it is still being made, so the wait is s
 
 **From Nexus Mods:** the mod will have a second file there, **Full AI Companions - Voice** (about 1.5 GB). Install it like any other mod, beside the main one. It brings the engine and the model below, already in place.
 
-**Either way, the companion's own voice comes from your game.** The first time you load a save, the mod copies the few recordings it needs out of your own Fallout 4, a matter of seconds, and keeps them in the `voices` folder on your PC. There is nothing to prepare. It only happens once, and **Take Voices From My Game** in the menu turns it off. If you put recordings of your own there, they are left alone: see [Voice](pacote/F4SE/Plugins/FullAICompanions/HOW-TO-ADD-A-COMPANION.md#voice).
+**Either way, the companion's own voice comes from your game.** The first time you load a save, the mod copies the few recordings it needs out of your own Fallout 4, a matter of seconds, and keeps them in the `voices` folder on your PC. There is nothing to prepare. It only happens once, and **Take Voices From My Game** in the menu turns it off. If you put recordings of your own there, they are left alone: see [Voice](package/F4SE/Plugins/FullAICompanions/HOW-TO-ADD-A-COMPANION.md#voice).
 
 **By hand:** it is the same thing, in two downloads. In the menu, **Open Folder** opens `Documents\My Games\Fallout4\FullAICompanions`. Inside it, make a folder called `engine`. Unzip all of the engine into it, then put the model there too and rename it to `voice.gguf`.
 
@@ -121,7 +121,7 @@ Yes. It is plain text, in `Documents\My Games\Fallout4\FullAICompanions\memory`.
 Probably. They should know only what they could have seen, heard or been told. A few things no one could know, such as critical hits or your level, are options that come turned off.
 
 **Can I add another companion?**
-Yes, and without programming: a companion is a folder with two text files. See [how to add a companion](pacote/F4SE/Plugins/FullAICompanions/HOW-TO-ADD-A-COMPANION.md).
+Yes, and without programming: a companion is a folder with two text files. See [how to add a companion](package/F4SE/Plugins/FullAICompanions/HOW-TO-ADD-A-COMPANION.md).
 
 ---
 

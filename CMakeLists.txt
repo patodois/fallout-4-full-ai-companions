@@ -83,7 +83,7 @@ find_package(fmt REQUIRED CONFIG)
 find_package(spdlog REQUIRED CONFIG)
 
 set(FRAMEWORK_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../ai-companion-framework" CACHE PATH "A checkout of AI Companion Framework")
-if (NOT EXISTS "${FRAMEWORK_DIR}/comum/protocolo.h")
+if (NOT EXISTS "${FRAMEWORK_DIR}/common/protocol.h")
 	message(FATAL_ERROR "AI Companion Framework was not found. Set FRAMEWORK_DIR to its folder.")
 endif ()
 

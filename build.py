@@ -15,7 +15,7 @@ for f in [plugin, *inside, *own]:
         raise SystemExit(f"missing: {f}")
 if out.exists() and any(out.iterdir()):
     raise SystemExit("the output folder is not empty")
-shutil.copytree(here / "pacote", out, dirs_exist_ok=True)
+shutil.copytree(here / "package", out, dirs_exist_ok=True)
 plugins = out / "F4SE" / "Plugins"
 shutil.copy(plugin, plugins)
 for f in own:
