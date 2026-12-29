@@ -57,7 +57,7 @@ A line starts to play while the rest of it is still being made, so the wait is s
 
 **By hand:** you can also add the voice to the version without it, in two downloads. In the menu, **Open Folder** opens `Documents\My Games\Fallout4\FullAICompanions`. Inside it, make a folder called `engine`. Unzip all of the engine into it, then put the model there too and rename it to `voice.gguf`.
 
-This is the approved model, the one the mod was tuned and tested with. It is only good in English:
+This is the approved model, the one the mod was tuned and tested with. It was only tested in English:
 
 | | |
 |---|---|
@@ -74,7 +74,6 @@ It uses the same engine as the voice. The version with voice already has it; for
 In `Documents\My Games\Fallout4\FullAICompanions`, make a folder `engine\speech` and put in it one or more of these, from [this page](https://huggingface.co/audio-cpp/audio.cpp-gguf/tree/main):
 - `cohere-transcribe-2.0-nano-q8_0.gguf` (0.5 GB): the most accurate, ten languages.
 - `parakeet-tdt-0.6b-v3-q8_0.gguf` (0.9 GB): eight languages, Russian among them.
-- `moonshine-streaming-small-q8_0.gguf` (0.3 GB): the lightest, English only.
 
 Then turn on **Speak with the Microphone** in the menu. From there, the talk button opens the text box already listening, and the microphone drawn in it shows what is going on: dim is closed, moving bars are your voice, running dots mean it is writing. Start typing and it closes. To press another button before speaking, turn off **Talk Button Also Opens the Microphone**.
 
@@ -105,7 +104,7 @@ Names such as Mirelurk or MacCready are often misheard, so the mod corrects them
 ## Questions
 
 **Does it cost money?**
-The mod is free. An online model charges your own account there. The menu limits how many lines you can send per minute and per session, and can keep a record of what each one used. A model on your PC costs nothing per line.
+The mod is free, and the voice generator runs on your machine at no cost. The LLM can be your own local model, a ChatGPT subscription, your own API key or a Fiandra account. With a key, you pay that service for what you use: the menu limits how many lines you send per minute and per session, and can keep a record of what each one used.
 
 **What leaves my PC?**
 With an online model: your words, what is going on around you in the game, and the companion's notes about you. What is going on includes the people and usable things nearby, where they are, what people wear, the weapon they hold, and what you are looking at. What people or containers carry is never sent, except what your companion has to give, use or cook with. A small picture goes too when the companion looks at something. You can turn that off with *Can Look*. With a model on your PC, nothing leaves it.

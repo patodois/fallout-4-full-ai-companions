@@ -280,7 +280,7 @@ namespace
 
 	std::string Transcription()
 	{
-		constexpr const char* whom[]{ "best", "cohere_asr2", "parakeet_tdt", "moonshine_asr", "windows" };
+		constexpr const char* whom[]{ "best", "cohere_asr2", "parakeet_tdt", "windows" };
 		const auto n = static_cast<std::size_t>(std::atoi(MenuValue("iSpeechModel", "0").c_str()));
 		return "\nMicrophone.enabled="s + (MenuValue("bMicrophone", "0") == "1" ? "1" : "0") + "\nMicrophone.engine=" + whom[n < std::size(whom) ? n : 0] + "\nMicrophone.device=" + (MenuValue("iSpeechDevice", "0") == "1" ? "gpu" : "cpu") +
 		       "\nMicrophone.silence=" + (MenuValue("bSilence", "1") == "0" ? "0" : MenuValue("fSilence", "1.5")) + "\nMicrophone.giveUp=" + MenuValue("fGiveUp", "8") + "\nMicrophone.longest=" + MenuValue("fLongestLine", "30") + "\nMicrophone.sensitivity=" + MenuValue("fSensitivity", "5");

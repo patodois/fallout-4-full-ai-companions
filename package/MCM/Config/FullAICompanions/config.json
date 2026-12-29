@@ -238,13 +238,12 @@
 					"id": "iSpeechModel:General",
 					"text": "Speech Recognition",
 					"type": "dropdown",
-					"help": "What turns your voice into text. Best Available uses the most accurate model you have in the speech folder, and Windows when there is none. Cohere and Parakeet understand many languages. Moonshine is the lightest and only knows English. Windows needs its speech recognition installed for your language, and makes far more mistakes.",
+					"help": "What turns your voice into text. Best Available uses the most accurate model you have in the speech folder, and Windows when there is none. Cohere and Parakeet understand many languages. Windows needs its speech recognition installed for your language, and makes far more mistakes.",
 					"valueOptions": {
 						"options": [
 							"Best Available",
 							"Cohere Transcribe",
 							"Parakeet",
-							"Moonshine (English)",
 							"Windows"
 						],
 						"sourceType": "ModSettingInt"
