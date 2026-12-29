@@ -874,7 +874,7 @@
 					"type": "dropdown",
 					"id": "iServico:Geral",
 					"text": "Service",
-					"help": "Who runs the AI. DeepSeek and OpenRouter need a key of your own. Ollama and LM Studio run on this PC and need no key.",
+					"help": "Who runs the AI. DeepSeek and OpenRouter need a key of your own. Ollama and LM Studio run on this PC and need no key. Fiandra uses your account at fiandra.app instead of a key: choose it, then press AI Key to connect.",
 					"valueOptions": {
 						"sourceType": "ModSettingInt",
 						"options": [
@@ -882,14 +882,15 @@
 							"OpenRouter",
 							"Ollama (this PC)",
 							"LM Studio (this PC)",
-							"Custom Address"
+							"Custom Address",
+							"Fiandra (your account)"
 						]
 					}
 				},
 				{
 					"type": "button",
 					"text": "AI Key",
-					"help": "Opens a small window over the game where you paste the key for the service above. It is kept in the Windows Credential Manager, never in the mod or in your saves.",
+					"help": "Opens a small window over the game where you paste the key for the service above. With Fiandra, the same window connects your account: it shows a code, and you confirm it in your browser. Either way it is kept in the Windows Credential Manager, never in the mod or in your saves.",
 					"action": {
 						"type": "CallExternalFunction",
 						"plugin": "FullAICompanions",
@@ -900,7 +901,7 @@
 					"type": "textinput",
 					"id": "sModelo:Geral",
 					"text": "Model Name",
-					"help": "Leave empty to use the usual model of DeepSeek or OpenRouter. For Ollama, write the name of a model you have installed.",
+					"help": "Leave empty to use the usual model of DeepSeek or OpenRouter. For Ollama, write the name of a model you have installed. Not used with Fiandra.",
 					"valueOptions": {
 						"sourceType": "ModSettingString"
 					}
@@ -922,7 +923,7 @@
 					"type": "slider",
 					"id": "fContexto:Geral",
 					"text": "Context Size",
-					"help": "The most tokens the mod sends with each line: rules, character, memory, recent talk and what is around you. More keeps more of the recent talk word for word, and costs more. 8000 suits almost everyone. This slider does not change what a local model loads: for that, set the same size or more in Ollama or LM Studio. If the model was loaded with less, the mod sends no more than that and tells you.",
+					"help": "The most tokens the mod sends with each line: rules, character, memory, recent talk and what is around you. More keeps more of the recent talk word for word, and costs more. 8000 suits almost everyone. This slider does not change what a local model loads: for that, set the same size or more in Ollama or LM Studio. If the model was loaded with less, the mod sends no more than that and tells you. With Fiandra it is always 8000.",
 					"valueOptions": {
 						"min": 4000,
 						"max": 32000,

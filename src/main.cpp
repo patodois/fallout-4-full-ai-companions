@@ -217,6 +217,9 @@ namespace
 		return a_d;
 	}
 
+	constexpr int CONTA = 5;  // na lista do menu: a conta Fiandra do jogador, em vez de uma chave
+	bool PorConta() { return std::atoi(DoMenu("iServico", "0").c_str()) == CONTA; }
+
 	// Servico escolhido no menu: endereco e modelo.
 	std::pair<std::string, std::string> Servico()
 	{
@@ -226,6 +229,9 @@ namespace
 			{ "http://127.0.0.1:11434/v1/chat/completions", "" },  // Ollama
 			{ "http://127.0.0.1:1234/v1/chat/completions", "" },   // LM Studio
 		};
+		if (PorConta()) {
+			return { "https://fiandra.app/api/games", "account" };  // o modelo e do servidor
+		}
 		const int n = std::atoi(DoMenu("iServico", "0").c_str());
 		const bool meu = n < 0 || n >= static_cast<int>(std::size(todos));
 		const auto modelo = DoMenu("sModelo");
@@ -250,7 +256,7 @@ namespace
 		// Na ordem do menu. Vazio = a do jogador.
 		constexpr const char* LINGUAS[]{ "", "English", "Brazilian Portuguese", "Spanish", "French", "German", "Italian", "Polish", "Russian", "Simplified Chinese", "Japanese", "Korean" };
 		const auto l = static_cast<std::size_t>(std::atoi(DoMenu("iLingua", "0").c_str()));
-		return "Model.url=" + url + "\nModel.model=" + modelo + "\nModel.language=" + LINGUAS[l < std::size(LINGUAS) ? l : 0] + "\nLimits.perMinute=" + numero("fPorMinuto", 12) + "\nLimits.perSession=" + numero("fPorPartida", 300) + "\nModel.costLog=" + liga("bCusto") +
+		return "Model.kind="s + (PorConta() ? "account" : "chat") + "\nModel.url=" + url + "\nModel.model=" + modelo + "\nModel.language=" + LINGUAS[l < std::size(LINGUAS) ? l : 0] + "\nLimits.perMinute=" + numero("fPorMinuto", 12) + "\nLimits.perSession=" + numero("fPorPartida", 300) + "\nModel.costLog=" + liga("bCusto") +
 		       "\nModel.temperature=" + DoMenu("fTempModelo", "1.0") + "\nGame.actions=" + liga("bAcoes") + "\nGame.actionList=" + jogo::Acoes(liga("bAlcanca")[0] == '1', mundo::CabeNaArmadura(Ator(g_quem)), liga("bDestino")[0] == '1') + "\nGame.actionNotes=" + jogo::NOTAS_DAS_ACOES + "\nGame.sight=" + liga("bVisao") + "\nGame.feelings=" + liga("bAfinidade") + "\nMemory.enabled=" + liga("bMemoria") + "\nMemory.aboutPlayer=" + liga("bResumo") + "\nGame.mirror=" + liga("bEspelho") + "\nGame.lookAround=" + liga("bLados") + Transcricao() + "\nVoice.device=" + (DoMenu("iVozOnde", "0") == "1" ? "cpu" : "gpu") + "\nVoice.gpu=" + DoMenu("iPlaca", "0") + "\nModel.context=" + numero("fContexto", 8000) + "\nVoice.maxSeconds=" + numero("fResposta", 60) + "\nVoice.temperature=" + DoMenu("fTemperatura", "1.8") +
 		       (liga("bGestos")[0] == '1' ? "\nBody.look=1" + (liga("bVem")[0] == '1' ? "\nBody.come=1"s : ""s) + Corpo::Lista() : "\nBody.look=0") + Corpo::Voz() + "\n";
 	}
@@ -1688,7 +1694,7 @@ namespace
 			const auto [url, modelo] = Servico();
 			const auto exe = Programa().wstring();
 			const auto w = [](const std::string& a_s) { return std::wstring(a_s.begin(), a_s.end()); };
-			auto linha = L"\"" + exe + L"\" /key \"" + w(url) + L"\" \"" + w(modelo) + L"\" /data \"" + Pessoal().wstring() + L"\"";
+			auto linha = L"\"" + exe + L"\" /key \"" + w(url) + L"\" \"" + w(modelo) + L"\" /data \"" + Pessoal().wstring() + L"\"" + (PorConta() ? L" /account \"Fallout 4 Full AI Companions\"" : L"");
 			STARTUPINFOW si{};
 			si.cb = sizeof(si);
 			PROCESS_INFORMATION pi{};

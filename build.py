@@ -8,7 +8,7 @@ here = pathlib.Path(__file__).resolve().parent
 framework = pathlib.Path(os.environ.get("FRAMEWORK_DIR") or here.parent / "ai-companion-framework").resolve()
 out = pathlib.Path(sys.argv[1]).resolve()
 plugin = here / "build" / "FullAICompanions.dll"
-inside = [framework / "build" / "AICompanionFramework.exe", framework / "package" / "AICompanionFramework.ini", framework / "docs" / "PROTOCOL.md", framework / "LICENSE"]
+inside = [framework / "build" / "account" / "AICompanionFramework.exe", framework / "package" / "AICompanionFramework.ini", framework / "docs" / "PROTOCOL.md", framework / "LICENSE"]
 own = [here / "THIRD-PARTY-NOTICES.txt", here / "LICENSE", here / "EXCEPTIONS.md"]
 for f in [plugin, *inside, *own]:
     if not f.exists():
