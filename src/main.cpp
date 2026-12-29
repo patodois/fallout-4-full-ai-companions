@@ -2337,10 +2337,10 @@ namespace
 	}
 	std::wstring LetGo(const std::string& a_s) { return { a_s.begin(), a_s.end() }; }  // only addresses, names and numbers
 
-	// The program has a single window: key, plan, account and microphone are sections of it. It takes the current settings, and the look of a terminal of the game.
+	// The program has a single window: key, plan, account and microphone are sections of it. It takes the current settings, and the color of the game's menus, softened.
 	void OpenSection(const wchar_t* a_sectionOf)
 	{
-		std::string bare = "Window.title=Full AI Companions\nWindow.look=terminal\nWindow.color=18,255,21\nAccount.url="s + ACCOUNT_ADDRESS + "\nAccount.name=Fiandra Account\nAccount.about=Log in to your Fiandra account for easy access to models, no API key required.\nAccount.device=Fallout 4 Full AI Companions";
+		std::string bare = "Window.title=Full AI Companions\nWindow.color=84,186,92\nAccount.url="s + ACCOUNT_ADDRESS + "\nAccount.name=Fiandra Account\nAccount.about=Log in to your Fiandra account for easy access to models, no API key required.\nAccount.device=Fallout 4 Full AI Companions";
 		std::istringstream f(ProgramSettings());
 		for (std::string l; std::getline(f, l);) {
 			if ((l.starts_with("Microphone.") || l.starts_with("Model.") || l.starts_with("Voice.backend=")) && l.find('"') == std::string::npos) {
