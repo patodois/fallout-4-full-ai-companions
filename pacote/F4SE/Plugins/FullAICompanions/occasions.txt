@@ -144,3 +144,13 @@ CAT_DialogueBump_Loved = You love what the player has just said or done.
 CAT_DialogueBump_Liked = You like what the player has just said or done.
 CAT_DialogueBump_Disliked = You dislike what the player has just said or done.
 CAT_DialogueBump_Hated = You hate what the player has just said or done.
+
+# What moves their affinity and has no line of its own in the game. The mod adds how the companion takes it: "You like that."
+something said or done = The player has just said or done something in front of you that matters to you.
+CA__CustomEvent_MinSettlementHelp = The player has just agreed to help a settlement in trouble.
+CA__CustomEvent_MinSettlementRefuseHelp = The player has just refused to help a settlement in trouble.
+CA__CustomEvent_SynthSuspectKillTrue = The player has just killed someone suspected of being a synth, and they were one.
+CA__CustomEvent_SynthSuspectKillFalse = The player has just killed someone suspected of being a synth, and they were not one.
+CA__CustomEvent_SynthSuspectRelease = The player has just let go someone suspected of being a synth.
+CA__CustomEvent_MQ302EvacuateInstitute = The player has just given the people of the Institute a chance to get out alive.
+CA__CustomEvent_MQ302DoNotEvacuateInstitute = The player has just left the people of the Institute without a warning.

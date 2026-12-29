@@ -18,6 +18,12 @@ namespace jogo
 		       (a_armadura ? ", wear {N} (climb into an empty power armor), get out (climb out of your power armor)" : "") +
 		       (a_colonia ? ", leave settlement (stop travelling together and go live in a settlement; the tag opens the player's list of settlements, so do not ask which one)" : "");
 	}
+	// O que um cachorro aprende a obedecer.
+	inline std::string AcoesDeBicho(bool a_alcanca)
+	{
+		return std::string("follow (come along), wait (stay, sit), stay close, stay near, stay far, attack {N}, stop fighting, take {N} (fetch it), trade (lets the player reach what you carry), leave (go home)") +
+		       (a_alcanca ? ", catch up (you were left behind: find a way round to the player)" : "");
+	}
 	constexpr const char* NOTAS_DAS_ACOES = "Stopping or holding a place is wait; moving on or coming along is follow; distance is how much room they want; ending your journey together is leave.";
 
 	// O que nao muda ate o jogo fechar. As palavras de cada lingua foram contadas nos textos do proprio jogo (palavras.h).

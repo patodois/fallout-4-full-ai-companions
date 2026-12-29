@@ -4,7 +4,7 @@
 
 Type or say anything. They answer in character, remember what you told them, notice what happens on the road, look around when you ask, and do things for you. No dialogue wheel, no fixed lines.
 
-Codsworth and Curie are ready to play, Curie both as a robot and as a synth. More will follow.
+Codsworth and Curie are ready to play, Curie both as a robot and as a synth. Dogmeat is in too: he does not talk, but he knows your tone and simple orders, and answers the way a dog does. More will follow.
 
 > **Still in development.** There is no download to install yet, and it only works on Fallout 4 version 1.10.163.
 
@@ -14,7 +14,7 @@ Codsworth and Curie are ready to play, Curie both as a robot and as a synth. Mor
 - **Ask for things.** Follow, wait, attack, pick something up, open a door, trade, get into power armor, move to a settlement. They decide in character, so they may say no.
 - **Ask what they see.** They look at you, ahead, at the sky or behind you, and tell you about it.
 - **Be remembered.** Each playthrough has its own memory. Load an older save and they only know what they knew then.
-- **Travel with someone who notices.** Fights, places, the weather, your wounds, a stolen teddy bear. Now and then they speak up on their own.
+- **Travel with someone who notices.** Fights, places, the weather, your wounds, a stolen teddy bear. Now and then they speak up on their own, and when you do something they like or dislike, they tell you why.
 - **Hear them.** An optional voice runs on your PC, with gestures and expressions to go with the words. No voice recordings come with the mod.
 
 Everything has a switch in the Mod Configuration Menu. Turn a companion off there and you get the original one back.

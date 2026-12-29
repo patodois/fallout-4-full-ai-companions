@@ -782,6 +782,47 @@ namespace mundo
 		return s;
 	}
 
+	// A cena para um animal: so o que ele ve, ouve e fareja. Sem nomes de lugares, missoes, dinheiro ou horas.
+	inline std::string DeBicho(RE::Actor* a_eu, RE::PlayerCharacter* a_j)
+	{
+		const auto metros = [](float a_d) { return std::max(1, static_cast<int>(a_d / 70.0F + 0.5F)); };
+		const auto ferido = [](RE::Actor* a_a) {
+			const auto av = RE::ActorValue::GetSingleton();
+			const auto m = av && av->health ? a_a->GetPermanentActorValue(*av->health) : 0.0F;
+			return m > 0 && a_a->GetActorValue(*av->health) < m * 0.6F;
+		};
+		std::string s = fmt::format(FMT_STRING("The player is {} m from you{}."), metros(Distancia(a_eu, a_j)), Agachado(a_j) ? ", crouching low" : "");
+		s += ferido(a_j) ? " You smell the player's blood: they are hurt." : "";
+		s += NaMao(a_j) ? " The player holds a weapon." : "";
+		s += ferido(a_eu) ? " You are hurt." : "";
+		if (Viaja(a_eu)) {
+			const auto f = Valor(a_eu, 0x344);
+			s += f && *f == 2 ? " You were told to wait here." : " You are going along with the player.";
+		} else {
+			s += " You are not going along with the player now.";
+		}
+		const auto cel = a_j->GetParentCell();
+		const bool fora = cel && !cel->IsInterior();
+		const auto k = RE::Calendar::GetSingleton();
+		const auto h = k && k->gameHour ? k->gameHour->value : 12.0F;
+		s += !fora ? " You are indoors." : h < 5.5F || h > 20.0F ? " You are outside, at night." : " You are outside, in daylight.";
+		if (const auto t = fora ? Tempo() : ""; *t) {
+			s += fmt::format(FMT_STRING(" Weather: {}."), t);
+		}
+		if (EmCombate(a_eu)) {
+			const auto alvo = a_eu->currentCombatTarget.get();
+			s += alvo && !Nome(alvo->GetNPC()).empty() ? fmt::format(FMT_STRING(" You are fighting {}."), Nome(alvo->GetNPC())) : " You are in a fight.";
+		} else if (const auto [n, longe] = Inimigos(a_eu, a_j); n) {
+			s += fmt::format(FMT_STRING(" You smell danger: {} close, the nearest {} m from the player."), n == 1 ? "one enemy is"s : fmt::format(FMT_STRING("{} enemies are"), n), metros(longe));
+			s += Nivel(a_j) == Alerta::Hidden ? " They have not noticed you. Any noise would give you away." : "";
+		}
+		s += Lista(a_eu, a_j);
+		if (!g_feito.empty()) {
+			s += " What came of your last action: " + std::exchange(g_feito, {});
+		}
+		return s;
+	}
+
 	// ------------------------------------------------------------ acoes
 	inline RE::TESQuest* Seguidores() { return Forma<RE::TESQuest>(0x289E4); }
 
@@ -790,6 +831,8 @@ namespace mundo
 	{
 		reinterpret_cast<void (*)(RE::Actor*, RE::TESObjectREFR*, int)>(Rva(0xD81F50))(a_eu, a_alvo, a_tipo);
 	}
+
+	inline bool DeDogmeat(const RE::Actor* a_a) { return a_a->race && a_a->race->GetFormID() == 0x1D698; }
 
 	// Devolve o que aconteceu, para o modelo saber. a_o vem do modelo: so o que esta aqui existe.
 	inline std::string Faz(RE::Actor* a_eu, RE::PlayerCharacter* a_j, const std::string& a_o)
@@ -805,6 +848,9 @@ namespace mundo
 			if (!NaFaccao(a_eu, 0xA1B85) || NaFaccao(a_eu, 0x75D56)) {  // so quem a historia ja liberou
 				return "you could not join: the time for that has not come yet.";
 			}
+			if (DeDogmeat(a_eu)) {
+				return Chama(q, "FollowersScript", "SetDogmeatCompanion", { Var(a_eu) }) ? "you joined the player." : "nothing happened.";
+			}
 			return Chama(q, "FollowersScript", "SetCompanion", { Var(a_eu), Var(true), Var(true), Var(false) }) ? "you joined the player." : "nothing happened.";
 		}
 		if (!Viaja(a_eu)) {
@@ -813,6 +859,9 @@ namespace mundo
 		if (verbo == "leave" && resto == "settlement" && g_destino) {
 			// A mesma lista do jogo ao dispensar alguem; sem colonia que o aceite, o proprio script o manda para casa.
 			return Chama(q, "FollowersScript", "DismissCompanion", { Var(a_eu), Var(true), Var(false) }) ? "you stopped travelling with the player, who is choosing where you will live." : "nothing happened.";
+		}
+		if (verbo == "leave" && DeDogmeat(a_eu)) {  // ele tem um lugar so dele na lista do jogo
+			return Chama(q, "FollowersScript", "DismissDogmeatCompanion", { Var(false), Var(false) }) ? "you stopped going along with the player and headed home." : "nothing happened.";
 		}
 		if (verbo == "leave") {
 			return Chama(q, "FollowersScript", "DismissCompanion", { Var(a_eu), Var(false), Var(false) }) ? "you stopped travelling with the player and headed home." : "nothing happened.";

@@ -21,6 +21,7 @@ struct Companion
 	std::string ele, ela;   // como chama o jogador; vazio = o perfil decide
 	std::string presenteArquivo;       // de onde vem a lista do que ele da ao jogador de tempos em tempos...
 	std::uint32_t presente{ 0 };       // ...e o numero dela; 0 = nao da nada
+	bool fala{ true };                 // speech=no: um animal. Sem voz e sem legenda; responde so com gestos e ordens
 	std::vector<std::uint32_t> ficam;  // falas do jogo que anunciam algo de verdade: nunca trocadas
 
 	static bool IdCerto(std::string_view a_id) { return util::IdCerto(a_id); }
@@ -55,6 +56,7 @@ struct Companion
 		a_c.arquivo = le(L"plugin");
 		a_c.ele = le(L"addressMale");
 		a_c.ela = le(L"addressFemale");
+		a_c.fala = le(L"speech") != "no";
 		const auto ficam = le(L"keepLines");
 		for (const char* p = ficam.c_str(); *p;) {
 			char* f = nullptr;

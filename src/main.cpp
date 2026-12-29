@@ -18,6 +18,7 @@
 #include "controle.h"
 #include "corpo.h"
 #include "mundo.h"
+#include "gosto.h"
 #include "opcao.h"
 #include "radio.h"
 #include "rastro.h"
@@ -217,7 +218,7 @@ namespace
 		return a_d;
 	}
 
-	constexpr int CONTA = 5;  // na lista do menu: a conta Fiandra do jogador, em vez de uma chave
+	constexpr int CONTA = 5;  // na lista do menu: a conta do jogador, em vez de uma chave
 	bool PorConta() { return std::atoi(DoMenu("iServico", "0").c_str()) == CONTA; }
 
 	// Servico escolhido no menu: endereco e modelo.
@@ -248,16 +249,22 @@ namespace
 
 	// O que o programa precisa saber do menu. A chave nunca passa por aqui.
 	RE::Actor* Ator(int a_i);
+	bool Fala(int a_i);
+	std::atomic<bool> g_gostos{ true };        // no MCM
+	std::atomic<std::uint64_t> g_sentiu{ 0 };  // quando nos mesmos mandamos um sentimento ao jogo: esse ja foi conversado
+	std::atomic<int> g_vestido{ 0 };  // com quem e a conversa ou o comentario que esta comecando
 	std::string AjustesDoPrograma()
 	{
 		const auto [url, modelo] = Servico();
 		const auto liga = [](const char* k) { return DoMenu(k, "1") == "0" ? "0" : "1"; };
 		const auto numero = [](const char* k, int d) { return std::to_string(std::max(1, static_cast<int>(std::atof(DoMenu(k, std::to_string(d).c_str()).c_str())))); };
+		const int deste = g_vestido;  // de quem sao o corpo e as ordens
+		const bool fala = Fala(deste);
 		// Na ordem do menu. Vazio = a do jogador.
 		constexpr const char* LINGUAS[]{ "", "English", "Brazilian Portuguese", "Spanish", "French", "German", "Italian", "Polish", "Russian", "Simplified Chinese", "Japanese", "Korean" };
 		const auto l = static_cast<std::size_t>(std::atoi(DoMenu("iLingua", "0").c_str()));
 		return "Model.kind="s + (PorConta() ? "account" : "chat") + "\nModel.url=" + url + "\nModel.model=" + modelo + "\nModel.language=" + LINGUAS[l < std::size(LINGUAS) ? l : 0] + "\nLimits.perMinute=" + numero("fPorMinuto", 12) + "\nLimits.perSession=" + numero("fPorPartida", 300) + "\nModel.costLog=" + liga("bCusto") +
-		       "\nModel.temperature=" + DoMenu("fTempModelo", "1.0") + "\nGame.actions=" + liga("bAcoes") + "\nGame.actionList=" + jogo::Acoes(liga("bAlcanca")[0] == '1', mundo::CabeNaArmadura(Ator(g_quem)), liga("bDestino")[0] == '1') + "\nGame.actionNotes=" + jogo::NOTAS_DAS_ACOES + "\nGame.sight=" + liga("bVisao") + "\nGame.feelings=" + liga("bAfinidade") + "\nMemory.enabled=" + liga("bMemoria") + "\nMemory.aboutPlayer=" + liga("bResumo") + "\nGame.mirror=" + liga("bEspelho") + "\nGame.lookAround=" + liga("bLados") + Transcricao() + "\nVoice.device=" + (DoMenu("iVozOnde", "0") == "1" ? "cpu" : "gpu") + "\nVoice.gpu=" + DoMenu("iPlaca", "0") + "\nModel.context=" + numero("fContexto", 8000) + "\nVoice.maxSeconds=" + numero("fResposta", 60) + "\nVoice.temperature=" + DoMenu("fTemperatura", "1.8") +
+		       "\nModel.temperature=" + DoMenu("fTempModelo", "1.0") + "\nGame.actions=" + liga("bAcoes") + "\nBody.speech=" + (fala ? "1" : "0") + "\nGame.actionList=" + (fala ? jogo::Acoes(liga("bAlcanca")[0] == '1', mundo::CabeNaArmadura(Ator(deste)), liga("bDestino")[0] == '1') : jogo::AcoesDeBicho(liga("bAlcanca")[0] == '1')) + "\nGame.actionNotes=" + jogo::NOTAS_DAS_ACOES + "\nGame.sight=" + liga("bVisao") + "\nGame.feelings=" + liga("bAfinidade") + "\nMemory.enabled=" + liga("bMemoria") + "\nMemory.aboutPlayer=" + liga("bResumo") + "\nGame.mirror=" + liga("bEspelho") + "\nGame.lookAround=" + liga("bLados") + Transcricao() + "\nVoice.device=" + (DoMenu("iVozOnde", "0") == "1" ? "cpu" : "gpu") + "\nVoice.gpu=" + DoMenu("iPlaca", "0") + "\nModel.context=" + numero("fContexto", 8000) + "\nVoice.maxSeconds=" + numero("fResposta", 60) + "\nVoice.temperature=" + DoMenu("fTemperatura", "1.8") +
 		       (liga("bGestos")[0] == '1' ? "\nBody.look=1" + (liga("bVem")[0] == '1' ? "\nBody.come=1"s : ""s) + Corpo::Lista() : "\nBody.look=0") + Corpo::Voz() + "\n";
 	}
 
@@ -308,6 +315,7 @@ namespace
 		comentario::g_lugares = le("bComLugares", 1) != 0;
 		comentario::g_atos = le("bComAtos", 1) != 0;
 		comentario::g_ocio = le("bComOcio", 1) != 0;
+		g_gostos = le("bComGosto", 1) != 0;
 		comentario::g_lutas = le("bComLutas", 1) != 0;
 		g_comentaGuarda = static_cast<int>(std::clamp(le("fComGuarda", 40), 0.0F, 100.0F));
 		g_comentaPausa = static_cast<std::uint64_t>(std::clamp(le("fComPausa", 15), 0.0F, 600.0F) * 1000.0F);
@@ -364,6 +372,7 @@ namespace
 	}
 
 	// Desligado no menu = para nos ele nao existe: nao ouve, nao comenta, nao aparece na lista nem na tela.
+	bool Fala(int a_i) { return a_i < 0 || a_i >= static_cast<int>(g_todos.size()) || g_todos[static_cast<std::size_t>(a_i)].c.fala; }
 	RE::Actor* Ator(int a_i) { return Desligado(a_i) ? nullptr : AtorMesmo(a_i); }
 
 	// O mesmo personagem muda de numero conforme a ordem dos mods: junta a posicao do plugin com o numero dele.
@@ -557,6 +566,9 @@ namespace
 		if (!j || !c) {
 			return {};
 		}
+		if (!Fala(a_quem)) {
+			return mundo::DeBicho(c, j);
+		}
 		std::string s;
 		if (const auto n = j->GetNPC()) {
 			const auto nome = mundo::Nome(n);
@@ -677,7 +689,7 @@ namespace
 			return;
 		}
 		for (int i = 0; i < static_cast<int>(g_todos.size()); ++i) {
-			const auto c = Ator(i);
+			const auto c = Fala(i) ? Ator(i) : nullptr;  // um animal nao guarda conversas
 			if (!c || !c->Get3D() || c->IsDead(true) || (c != a_q && (mundo::Distancia(c, a_q) > 1800 || !mundo::MesmoLugar(c, a_q)))) {
 				continue;
 			}
@@ -759,6 +771,7 @@ namespace
 			logger::info("acao: {} -> {}", a_t.substr(3), mundo::g_feito);
 		} else if (a_t.starts_with("feel ") && g_afinidade && sentiu != a_id) {
 			sentiu = a_id;
+			g_sentiu = GetTickCount64();
 			logger::info("afinidade: {} -> {}", a_t.substr(5), mundo::Sente(a_t.substr(5)) ? "enviado ao jogo" : "ignorado");
 		}
 	}
@@ -1021,11 +1034,11 @@ namespace
 	}
 
 	// Chamada pelo jogo, em qualquer fio, com a fala original pronta para sair.
-	comentario::Destino Decide(RE::Actor* a_a)
+	comentario::Destino Decide(RE::Actor* a_a, bool a_afinidade)
 	{
 		static std::atomic<std::uint64_t> ultimo{ 0 };
 		const auto j = RE::PlayerCharacter::GetSingleton();
-		if (!g_comenta || !g_emJogo || !j || Qual(a_a) < 0 || !(g_parados || mundo::Viaja(a_a))) {
+		if (!g_comenta || !g_emJogo || !j || Qual(a_a) < 0 || !Fala(Qual(a_a)) || !(g_parados || mundo::Viaja(a_a))) {
 			return comentario::Destino::Original;
 		}
 		const auto ui = RE::UI::GetSingleton();
@@ -1034,6 +1047,10 @@ namespace
 		}
 		const auto t = GetTickCount64();
 		thread_local std::minstd_rand sorte{ std::random_device{}() };
+		if (a_afinidade && !Ocupado()) {
+			ultimo = t;
+			return comentario::Destino::Troca;
+		}
 		if (Ocupado() || t - ultimo < g_comentaPausa || std::uniform_int_distribution<int>(1, 100)(sorte) <= g_comentaGuarda) {
 			return comentario::Destino::Anota;
 		}
@@ -1056,6 +1073,7 @@ namespace
 		}
 		g_quem = a_quem;
 		Corpo::Veste(a);
+		g_vestido = a_quem;
 		const auto vez = ++g_vez;
 		g_comento = vez;
 		g_comentoDesde = GetTickCount64();
@@ -1093,6 +1111,89 @@ namespace
 				comentario::Diz(a, p.p);
 			}
 		});
+	}
+
+	// ---- gostou ou nao gostou
+	struct Achou
+	{
+		std::string frase;
+		std::uint64_t quando{ 0 };
+	};
+	std::mutex g_achouTrava;
+	std::map<std::uint32_t, Achou> g_achou;  // por companion, so o ultimo
+
+	// Do fio que for: a fala do jogo sobre isso esta saindo agora. Tira, para nao comentar duas vezes.
+	std::string TiraOpiniao(RE::Actor* a_a)
+	{
+		std::scoped_lock l(g_achouTrava);
+		const auto i = g_achou.find(a_a->GetFormID());
+		if (i == g_achou.end()) {
+			return {};
+		}
+		auto f = std::move(i->second.frase);
+		g_achou.erase(i);
+		return f;
+	}
+	void Gostou()
+	{
+		const auto j = RE::PlayerCharacter::GetSingleton();
+		if (!j || !g_emJogo || !g_comenta || !g_gostos) {
+			return;
+		}
+		const auto t = GetTickCount64();
+		for (const auto& ato : gosto::Novos(g_carga)) {
+			const auto nome = comentario::Minuscula(ato.qual->formEditorID.c_str());
+			for (int i = 0; i < static_cast<int>(g_todos.size()); ++i) {
+				const auto a = Ator(i);
+				// O mesmo que o script do jogo exige: ja ter viajado com o jogador e estar perto.
+				if (!PorPerto(a) || !Fala(i) || a->IsDead(true) || !(g_parados || mundo::Viaja(a)) || !mundo::NaFaccao(a, 0xA1B85) || mundo::Distancia(a, j) > 2500 || !mundo::MesmoLugar(a, j)) {
+					continue;
+				}
+				const int grau = gosto::Acha(a, ato);
+				const bool nosso = t - g_sentiu < 6000 && nome.starts_with("ca__customevent_");
+				logger::info("afinidade: {} -> {} {}{}", ato.qual->formEditorID.c_str(), g_todos[static_cast<std::size_t>(i)].c.id, grau, nosso ? ", veio da nossa conversa" : "");
+				auto f = grau && !nosso ? gosto::Frase(nome, [](const std::string& k) { return comentario::Ocasiao(k); }) : std::string{};
+				if (!f.empty()) {
+					std::scoped_lock l(g_achouTrava);
+					g_achou[a->GetFormID()] = { f + gosto::Opiniao(grau), t };
+				}
+			}
+		}
+		// O jogo espera um segundo antes da fala dele. Passou disso e ela nao veio: o comentario e so nosso, sem gravacao para guiar.
+		static std::uint64_t ultimo = 0;
+		for (int i = 0; i < static_cast<int>(g_todos.size()); ++i) {
+			const auto a = Ator(i);
+			if (!a) {
+				continue;
+			}
+			std::string f;
+			{
+				std::scoped_lock l(g_achouTrava);
+				const auto k = g_achou.find(a->GetFormID());
+				if (k == g_achou.end() || t - k->second.quando < 3500) {
+					continue;
+				}
+				const auto ui = RE::UI::GetSingleton();
+				const bool velho = t - k->second.quando > 45000;
+				const bool agora = PorPerto(a) && !TelaAberta() && !Ocupado() && t - ultimo > g_comentaPausa && !mundo::EmCombate(a) && !mundo::EmCombate(j) && !mundo::Hostil(a, j) && !a->GetCurrentScene() && ui && !ui->GetMenuOpen("DialogueMenu");
+				if (!velho && !agora) {
+					continue;
+				}
+				f = std::move(k->second.frase);
+				g_achou.erase(k);
+				if (velho) {  // nao houve hora boa: fica entre o que ele notou
+					std::scoped_lock m(g_memoriaTrava);
+					g_ouvido[g_todos[static_cast<std::size_t>(i)].c.id].Anota(f, Onde(j));
+					continue;
+				}
+			}
+			ultimo = t;
+			logger::info("afinidade: o jogo nao disse nada, comenta por conta propria");
+			comentario::Pedido p;
+			p.momento = std::move(f);
+			Comenta(i, std::move(p));
+			break;
+		}
 	}
 
 	// Algumas vezes por segundo, no fio principal: o jogador esta parado, encarando um companion?
@@ -1149,7 +1250,7 @@ namespace
 		const auto agora = GetTickCount64();
 		for (std::size_t i = 0; !crus.empty() && i < g_todos.size(); ++i) {
 			const auto a = Ator(static_cast<int>(i));
-			if (!PorPerto(a)) {
+			if (!PorPerto(a) || !Fala(static_cast<int>(i))) {
 				continue;
 			}
 			for (const auto& c : crus) {
@@ -1187,7 +1288,7 @@ namespace
 			const auto m = comentario::Ocasiao("idiot savant");
 			const auto j = RE::PlayerCharacter::GetSingleton();
 			for (int i = 0; !m.empty() && g_idiota && g_emJogo && j && i < static_cast<int>(g_todos.size()); ++i) {
-				if (const auto c = Ator(i); PorPerto(c) && mundo::Distancia(c, j) < 1800 && mundo::MesmoLugar(c, j)) {
+				if (const auto c = Ator(i); PorPerto(c) && Fala(i) && mundo::Distancia(c, j) < 1800 && mundo::MesmoLugar(c, j)) {
 					std::scoped_lock l(g_memoriaTrava);
 					g_ouvido[g_todos[static_cast<std::size_t>(i)].c.id].Anota(m, Onde(j));
 				}
@@ -1369,6 +1470,7 @@ namespace
 		const auto id = g_todos[static_cast<std::size_t>(quem)].c.id;
 		Caixa::titulo = "Talk to " + nome;
 		Corpo::Veste(Ator(quem));
+		g_vestido = quem;
 		const auto liga = [](const char* k, const char* d) { return DoMenu(k, d) != "0"; };
 		const auto numero = [](const char* k, const char* d, float a_de, float a_ate) { return std::clamp(static_cast<float>(std::atof(DoMenu(k, d).c_str())), a_de, a_ate); };
 		Caixa::microfone = liga("bMicrofone", "0");
@@ -1474,6 +1576,7 @@ namespace
 				olhei = agora;
 				F4SE::GetTaskInterface()->AddTask([] {
 					Encarou();
+					Gostou();
 					Anda();
 					Acontece();
 				});
@@ -1686,25 +1789,48 @@ namespace
 
 	// ------------------------------------------------------------ botao "AI Key" do menu
 	// A chave e colada na janela do programa e vai direto ao cofre do Windows: nunca entra no jogo nem no menu.
+	// Uma janela do programa ao lado, por cima do jogo.
+	void AbreJanela(const std::wstring& a_pedido)
+	{
+		const auto exe = Programa().wstring();
+		auto linha = L"\"" + exe + L"\" " + a_pedido + L" /data \"" + Pessoal().wstring() + L"\"";
+		STARTUPINFOW si{};
+		si.cb = sizeof(si);
+		PROCESS_INFORMATION pi{};
+		if (!CreateProcessW(exe.c_str(), linha.data(), nullptr, nullptr, FALSE, 0, nullptr, nullptr, &si, &pi)) {
+			logger::error("nao consegui abrir a janela (erro {})", GetLastError());
+			return;
+		}
+		AllowSetForegroundWindow(pi.dwProcessId);
+		CloseHandle(pi.hThread);
+		CloseHandle(pi.hProcess);
+	}
+	std::wstring Larga(const std::string& a_s) { return { a_s.begin(), a_s.end() }; }  // so enderecos, nomes e numeros
+
 	class AbreChave : public RE::Scaleform::GFx::FunctionHandler
 	{
 	public:
 		void Call(const Params&) override
 		{
 			const auto [url, modelo] = Servico();
-			const auto exe = Programa().wstring();
-			const auto w = [](const std::string& a_s) { return std::wstring(a_s.begin(), a_s.end()); };
-			auto linha = L"\"" + exe + L"\" /key \"" + w(url) + L"\" \"" + w(modelo) + L"\" /data \"" + Pessoal().wstring() + L"\"" + (PorConta() ? L" /account \"Fallout 4 Full AI Companions\"" : L"");
-			STARTUPINFOW si{};
-			si.cb = sizeof(si);
-			PROCESS_INFORMATION pi{};
-			if (!CreateProcessW(exe.c_str(), linha.data(), nullptr, nullptr, FALSE, 0, nullptr, nullptr, &si, &pi)) {
-				logger::error("nao consegui abrir a janela da chave (erro {})", GetLastError());
-				return;
+			AbreJanela(L"/key \"" + Larga(url) + L"\" \"" + Larga(modelo) + L"\"" + (PorConta() ? L" /account \"Fallout 4 Full AI Companions\"" : L""));
+		}
+	};
+
+	// Escolher o microfone e testar, com os ajustes de agora do menu.
+	class AbreMicrofone : public RE::Scaleform::GFx::FunctionHandler
+	{
+	public:
+		void Call(const Params&) override
+		{
+			std::string so;
+			std::istringstream f(AjustesDoPrograma());
+			for (std::string l; std::getline(f, l);) {
+				if ((l.starts_with("Microphone.") || l.starts_with("Model.language=") || l.starts_with("Voice.backend=")) && l.find('"') == std::string::npos) {
+					so += (so.empty() ? "" : "\n") + l;
+				}
 			}
-			AllowSetForegroundWindow(pi.dwProcessId);
-			CloseHandle(pi.hThread);
-			CloseHandle(pi.hProcess);
+			AbreJanela(L"/microphone /settings \"" + Larga(so) + L"\"");
 		}
 	};
 
@@ -1731,11 +1857,14 @@ namespace
 			// vivem ate o jogo fechar
 			static AbreChave* chave = new AbreChave;
 			static AbrePasta* pasta = new AbrePasta;
-			RE::Scaleform::GFx::Value a, b;
+			static AbreMicrofone* microfone = new AbreMicrofone;
+			RE::Scaleform::GFx::Value a, b, c;
 			m->CreateFunction(&a, chave);
 			m->CreateFunction(&b, pasta);
+			m->CreateFunction(&c, microfone);
 			a_v->SetMember("OpenKeyWindow", a);
 			a_v->SetMember("OpenFolder", b);
+			a_v->SetMember("OpenMicrophone", c);
 		}
 		return true;
 	}
@@ -1775,6 +1904,7 @@ namespace
 					comentario::pede = [](RE::Actor* a_a, comentario::Pedido a_p) {
 						F4SE::GetTaskInterface()->AddTask([i = Qual(a_a), p = std::move(a_p)] { Comenta(i, p); });
 					};
+					comentario::opiniao = TiraOpiniao;
 					comentario::repetido = [](const std::string& a_k) { const auto g = fatos::JaConta(a_k); return g < fatos::GRUPOS && acontece::Quer(static_cast<fatos::Grupo>(g)); };
 					comentario::anota = [](RE::Actor* a_a, comentario::Pedido a_p) {
 						F4SE::GetTaskInterface()->AddTask([i = Qual(a_a), t = std::move(a_p.nota)] {

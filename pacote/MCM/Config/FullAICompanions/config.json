@@ -118,6 +118,15 @@
 			}
 		},
 		{
+			"type": "switcher",
+			"id": "bQuem_dogmeat:Geral",
+			"text": "Dogmeat",
+			"help": "Dogmeat understands your tone and simple orders, and answers with gestures. He has no voice and no subtitles. Off: he is as the game made him.",
+			"valueOptions": {
+				"sourceType": "ModSettingBool"
+			}
+		},
+		{
 			"type": "section",
 			"text": "Screen"
 		},
@@ -165,6 +174,16 @@
 					"help": "Tap Tab on the keyboard or X on the controller to speak, in the text box. Tap again to stop, or hold the button and let go. The sound never leaves this PC.",
 					"valueOptions": {
 						"sourceType": "ModSettingBool"
+					}
+				},
+				{
+					"type": "button",
+					"text": "Choose and Test Microphone",
+					"help": "Opens a small window over the game. Pick the microphone, see its volume as you speak, read what was understood and hear the sound back. Use the mouse, or Tab and Enter.",
+					"action": {
+						"type": "CallExternalFunction",
+						"plugin": "FullAICompanions",
+						"function": "OpenMicrophone"
 					}
 				},
 				{
@@ -806,6 +825,15 @@
 					"id": "bComAtos:Geral",
 					"text": "What You Do",
 					"help": "AI remarks about what you just did, such as picking a lock or helping someone. Off: the game's own lines.",
+					"valueOptions": {
+						"sourceType": "ModSettingBool"
+					}
+				},
+				{
+					"type": "switcher",
+					"id": "bComGosto:Geral",
+					"text": "What They Like and Dislike",
+					"help": "When something you do changes their affinity, they say so in their own words, and the AI model is told what it was and whether they liked it. If the game has a line for that moment, its recording guides the voice. If it has none, they speak up anyway. Off: the game's own reaction.",
 					"valueOptions": {
 						"sourceType": "ModSettingBool"
 					}

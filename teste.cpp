@@ -9,6 +9,7 @@
 #include "src/xwm.h"
 #include "src/musica.h"
 #include "src/rastro.h"
+#include "src/opiniao.h"
 #include <cassert>
 #include <cstdio>
 #undef NDEBUG
@@ -25,6 +26,13 @@ int main(int c, char** v)
 		const auto w = xwm::Le(*util::Le(v[2]));
 		std::ofstream(v[3], std::ios::binary) << (w.amostras.empty() ? std::string{} : util::FazWav(w));
 		return 0;
+	}
+	{
+		using namespace gosto;
+		assert(Grau(35) == 2 && Grau(15) == 1 && Grau(0) == 0 && Grau(-15) == -1 && Grau(-35) == -2);
+		const std::map<std::string, std::string> o{ { "cat_event_picklock_topic", "a" }, { "cat_eatcorpse", "b" }, { "cat__event_donateitem_topic", "c" }, { "cat__customevent_mean_topic", "d" }, { "ca__customevent_minsettlementhelp", "e" }, { "something said or done", "f" } };
+		const auto f = [&](const char* k) { return Frase(k, [&](const std::string& x) { const auto i = o.find(x); return i == o.end() ? std::string{} : i->second; }); };
+		assert(f("ca_event_picklock") == "a" && f("ca_event_eatcorpse") == "b" && f("ca_event_donateitem") == "c" && f("ca__customevent_mean") == "d" && f("ca__customevent_minsettlementhelp") == "e" && f("ca_customevent_codsworthlikes") == "f" && f("ca_event_xxx").empty() && f("outra").empty());
 	}
 	util::Wav w{ 24000, std::vector<std::int16_t>(24000, 20000) };
 	util::Volume(w, 2.0F);

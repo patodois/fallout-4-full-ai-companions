@@ -23,6 +23,7 @@ The project is called Fallout 4 Full AI Companions. Files, folders and settings 
 | `src/mundo.h` | The situation around the companion, and the actions |
 | `src/acontece.h`, `fatos.h` | What happened, and who could notice it |
 | `src/comentario.h` | The game's own remarks, and when one becomes ours |
+| `src/gosto.h`, `opiniao.h` | What each companion thinks of what you just did, read from the game's own scripts |
 | `src/foto.h` | The picture from the companion's eyes |
 | `src/corpo.h`, `gestos.h`, `chega.h` | Gestures, expressions, turning and walking to the player |
 | `src/rastro.h` | Where both have just been |

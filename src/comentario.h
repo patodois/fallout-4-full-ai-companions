@@ -48,7 +48,8 @@ namespace comentario
 
 	enum class Destino { Original, Anota, Troca };
 	// Preenchidos por main.cpp. decide: o que fazer com uma fala automatica deste ator; pede: a troca, chamada do fio que for.
-	inline std::function<Destino(RE::Actor*)> decide;
+	inline std::function<Destino(RE::Actor*, bool)> decide;  // o segundo: mexeu com a afinidade, entao nao guarda para si
+	inline std::function<std::string(RE::Actor*)> opiniao;   // o que ele achou do que acabou de acontecer, com o motivo; vazio = nada
 	inline std::function<void(RE::Actor*, Pedido)> pede, anota;
 	inline std::function<bool(const std::string&)> repetido;  // este motivo ja vira anotacao por outro caminho?
 
@@ -279,10 +280,16 @@ namespace comentario
 		if (frase.find_first_not_of(" \t\r\n") == frase.npos) {
 			return;
 		}
-		const auto d = decide(a_a);
+		// A fala que o jogo diz ao ganhar ou perder afinidade: a gravacao guia a voz, e quem escreve recebe o motivo e o que achou.
+		std::string achou;
+		if (a_i->tema->data.type == 0 && a_i->tema->subtypeKeyword && Minuscula(a_i->tema->subtypeKeyword->formEditorID.c_str()).starts_with("cat_")) {
+			achou = opiniao ? opiniao(a_a) : std::string{};
+		}
+		const auto d = decide(a_a, !achou.empty());
 		if (d == Destino::Original) {
 			return;
 		}
+		motivo = achou.empty() ? motivo : achou;
 		Pedido p{ a_i->info, a_i->tema, std::move(motivo), primeira->som.c_str() ? primeira->som.c_str() : "", frase, std::move(nota) };
 		for (const auto r : a_i->respostas) {
 			if (r) {
