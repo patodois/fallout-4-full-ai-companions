@@ -34,6 +34,7 @@ A companion is one folder of text. Codsworth and Curie are two of them, and any 
 
 The others in the base game have none. Write the line without the backslash.
 - `addressMale` and `addressFemale` are what the companion calls the player. Leave them out to let the profile decide.
+- `locks` and `terminals` are optional: what this companion can open. See [Locks and terminals](#locks-and-terminals).
 - `speech=no` is for an animal. No voice and no subtitles: the model answers only with gestures and orders. It gets short rules of its own and only what an animal would notice, and no memory summaries are written. Dogmeat is the example.
 - Each companion can be turned off by itself: the setting is `bQuem_<id>`, on when it is not there. To put a switch in the menu, add an entry with that id to `MCM/Config/FullAICompanions/config.json`, as Codsworth has.
 
@@ -62,7 +63,7 @@ Without recordings the companion speaks in subtitles.
 
 Nothing to configure. With every line the mod sends the model where they are, the time and weather, health, weapons, the player's current goals, affinity, a numbered list of who and what is nearby with positions, and where both of them were in the last few seconds. Enemies the companion has no line of sight to are left out. The model may answer with tags, which are never spoken:
 
-- `<do:X>`: follow, wait, stay close, stay near, stay far, attack N, stop fighting, take N, open N, trade, give, join, leave, leave settlement, catch up, and for human companions wear N (power armor) and get out. Carried out with the game's own functions, only for companions that use the game's follower system. It never attacks someone who is not hostile and never steals.
+- `<do:X>`: follow, wait, stay close, stay near, stay far, attack N, stop fighting, take N, open N, unlock N and hack N (see [Locks and terminals](#locks-and-terminals)), trade, give, join, leave, leave settlement, catch up, and for human companions wear N (power armor) and get out. Carried out with the game's own functions, only for companions that use the game's follower system. It never attacks someone who is not hostile and never steals.
 - `<feel:X>`: nice, mean, generous, selfish, peaceful, violent. Sent to the game's own affinity system.
 - `<voice:X>`: the occasion of the voice.
 - `<see:X>`: player, ahead, self, up, down, left, right, behind. The game draws one small picture from the companion's eyes at that moment, and the model answers from it. Needs a model that accepts images.
@@ -72,6 +73,39 @@ Nothing to configure. With every line the mod sends the model where they are, th
 - `<come:X>`: only `player`. Walks up to the player and stays until the talk ends. Without it they answer from where they are.
 
 The last four kinds go inside a sentence and happen when the voice reaches that word.
+
+## Locks and terminals
+
+A companion who is asked to open something locked does it by the game's own rules, or says it is beyond them. Two lines in `companion.ini` decide what they can do:
+
+    locks=game
+    terminals=game
+
+| Value | Meaning |
+|---|---|
+| `game`, or no line | What the game allows this character |
+| `no` | Never, even if the game would allow it |
+| `novice`, `advanced`, `expert`, `master` | Up to that level, even if the game gives this character no such skill |
+
+With `game`:
+
+- **Picking locks:** whoever has the game's keyword `Followers_Command_LockPick_Allowed`. In the base game, Cait.
+- **Hacking terminals:** whoever has `Followers_Command_HackTerminal_Allowed`. In the base game, Nick Valentine.
+- **Robots built with Automatron:** the lockpicking or hacking part on the torso decides. The workbench does not offer those parts to Codsworth.
+- Everyone else, Codsworth, Curie and Dogmeat included, can do neither. A mod that gives a character the keyword is followed too.
+
+The game has no skill level per companion. The lock decides the odds of each try, and there are up to four tries per order:
+
+| Lock | Each try |
+|---|---|
+| Novice | 77% |
+| Advanced | 54% |
+| Expert | 32% |
+| Master | 9% |
+
+Every failed pick of a human companion costs one bobby pin, and without any they cannot try. Something that needs its key, or opens from a terminal, cannot be picked. A key the companion carries always works. What belongs to somebody else is left alone.
+
+The model sees the state in the nearby list, as in `Safe (container, locked: Expert)`, and is told in one line what this companion can do. The orders `unlock {N}` and `hack {N}` are offered only to who can. The player can turn all of this off with "Can Open Locks and Hack".
 
 ## Gestures
 

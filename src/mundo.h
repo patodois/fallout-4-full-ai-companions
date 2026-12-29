@@ -2,6 +2,7 @@
 // O que o companion percebe do jogo e o que ele consegue fazer nele. Tudo no fio principal.
 // As acoes usam os proprios scripts e funcoes do jogo, com as regras dele: afinidade com os gostos e a espera de cada
 // companion, dispensa, distancia, ordens. Enderecos: Fallout 4 1.10.163.
+#include "tranca.h"
 #include "aponta.h"
 #include "rastro.h"
 #include <cmath>
@@ -590,6 +591,33 @@ namespace mundo
 		return (roupa.empty() ? "" : ", wearing " + roupa) + (arma.empty() ? "" : ", in hand: " + arma);
 	}
 
+	// A fechadura do jogo: nivel, chave (+8) e se esta fechada (+10). Numa porta para outro lugar, a do outro lado.
+	inline const std::byte* Fechadura(RE::TESObjectREFR* a_r)
+	{
+		using T = RE::ENUM_FORM_ID;
+		const auto b = a_r->data.objectReference;
+		if (!a_r->extraList || !b || !(b->Is(T::kCONT) || b->Is(T::kDOOR) || b->Is(T::kTERM))) {
+			return nullptr;
+		}
+		const auto f = reinterpret_cast<const std::byte* (*)(RE::TESObjectREFR*)>(Rva(0x47FEE0))(a_r);
+		return f && (std::to_integer<int>(f[0x10]) & 1) ? f : nullptr;
+	}
+	// -1 = aberta; o resto como em tranca::Estado.
+	inline int Tranca(RE::TESObjectREFR* a_r)
+	{
+		const auto f = Fechadura(a_r);
+		return !f ? -1 : a_r->data.objectReference->Is(RE::ENUM_FORM_ID::kTERM) ? reinterpret_cast<int (*)(void*, RE::TESObjectREFR*)>(Rva(0x3080B0))(a_r->data.objectReference, a_r) :
+		                                                                           reinterpret_cast<int (*)(const std::byte*, RE::TESObjectREFR*)>(Rva(0xB7D40))(f, a_r);
+	}
+
+	// O que o proprio jogo deixa este companion fazer: a palavra-chave da Cait e a do Nick, ou a peca de um robo do Automatron.
+	inline std::uint32_t g_roboFechadura = 0, g_roboTerminal = 0;  // os valores do DLC, ja com a ordem dos mods
+	inline bool JogoDeixa(const RE::Actor* a_a, bool a_terminal)
+	{
+		const auto v = a_terminal ? g_roboTerminal : g_roboFechadura;
+		return Marca(a_a, a_terminal ? 0x1760E4 : 0xF4B91) || (v && Valor(a_a, v).value_or(0.0F) == 1.0F);
+	}
+
 	// Uma pessoa ou coisa como ela entra na lista. Vazio = nao entra; a_escondido = e um inimigo que ele nao ve dali.
 	inline std::optional<Perto> Descreve(RE::Actor* a_eu, RE::PlayerCharacter* a_j, RE::TESObjectREFR* a_r, bool* a_escondido = nullptr)
 	{
@@ -642,7 +670,7 @@ namespace mundo
 		default: return std::nullopt;
 		}
 		const auto n = Nome(a_r->data.objectReference);
-		return n.empty() ? std::nullopt : std::optional(Perto{ d, RE::NiPointer<RE::TESObjectREFR>(a_r), n + " (" + tipo });
+		return n.empty() ? std::nullopt : std::optional(Perto{ d, RE::NiPointer<RE::TESObjectREFR>(a_r), n + " (" + tipo + tranca::Estado(Tranca(a_r)) });
 	}
 
 	inline aponta::Coisa Meio(const RE::TESObjectREFR* a_r)
@@ -1024,10 +1052,32 @@ namespace mundo
 		reinterpret_cast<void (*)(RE::Actor*, RE::TESObjectREFR*, int)>(Rva(0xD81F50))(a_eu, a_alvo, a_tipo);
 	}
 
+	// O jogo so abre fechadura e invade terminal por uma cena propria. Quem o jogo ja deixa recebe o mesmo aviso que o modo de comando manda,
+	// e os scripts do jogo (ou de outro mod) cuidam do resto. Quem so sabe pelo companion.ini ganha a mesma cena, comecada aqui como o script faz.
+	inline void Arromba(RE::Actor* a_eu, RE::TESObjectREFR* a_alvo, bool a_terminal)
+	{
+		if (JogoDeixa(a_eu, a_terminal)) {
+			const RE::NiPointer<RE::TESObjectREFR> eu(a_eu), alvo(a_alvo);
+			reinterpret_cast<void (*)(const RE::NiPointer<RE::TESObjectREFR>&, const RE::NiPointer<RE::TESObjectREFR>&, std::uint32_t)>(Rva(0x435400))(eu, alvo, 5);
+			return;
+		}
+		const auto q = Seguidores();
+		const auto cena = RE::TESForm::GetFormByID(a_terminal ? 0x1760E5 : 0xF4B92);
+		if (!q || !cena) {
+			return;
+		}
+		Chama(a_eu, "Actor", "EvaluatePackage", { Var(true) });
+		Chama(cena, "Scene", "Stop", {});
+		const auto poe = reinterpret_cast<void (*)(RE::TESQuest*, std::uint32_t, RE::TESObjectREFR*)>(Rva(0x5DB0B0));
+		poe(q, 10, a_eu);    // CommandActor
+		poe(q, 11, a_alvo);  // CommandTarget
+		Chama(cena, "Scene", "Start", {});
+	}
+
 	inline bool DeDogmeat(const RE::Actor* a_a) { return a_a->race && a_a->race->GetFormID() == 0x1D698; }
 
 	// Devolve o que aconteceu, para o modelo saber. a_o vem do modelo: so o que esta aqui existe.
-	inline std::string Faz(RE::Actor* a_eu, RE::PlayerCharacter* a_j, const std::string& a_o)
+	inline std::string Faz(RE::Actor* a_eu, RE::PlayerCharacter* a_j, const std::string& a_o, const tranca::Sabe& a_sabe = {})
 	{
 		const auto corte = a_o.find(' ');
 		auto verbo = a_o.substr(0, corte);
@@ -1109,7 +1159,8 @@ namespace mundo
 		if (a_o == "stay far") {
 			return simples("FollowerSetDistanceFar", "you keep well behind the player.");
 		}
-		if (verbo == "unlock" || verbo == "search" || verbo == "use") {
+		const bool destranca = verbo == "unlock" || verbo == "hack";
+		if (destranca || verbo == "search" || verbo == "use") {
 			verbo = "open";
 		}
 		if (verbo != "attack" && verbo != "take" && verbo != "open" && verbo != "wear") {
@@ -1157,6 +1208,25 @@ namespace mundo
 		}
 		if (DeAlguem(alvo.get())) {
 			return "you did not touch " + nome + ": it belongs to someone.";
+		}
+		if (const auto f = gente ? nullptr : Fechadura(alvo.get())) {
+			const bool terminal = forma == RE::ENUM_FORM_ID::kTERM;
+			const auto chave = *reinterpret_cast<RE::TESForm* const*>(f + 8);
+			if (!terminal && chave && Quantos(a_eu, chave->GetFormID())) {
+				Ordem(a_eu, alvo.get(), 5);
+				return "you went to open " + nome + " with the key you carry.";
+			}
+			if (const auto nao = tranca::Recusa(a_sabe, Tranca(alvo.get()), terminal, nome); !nao.empty()) {
+				return nao;
+			}
+			if (!terminal && !Quantos(a_eu, 0xA) && !(g_roboFechadura && Valor(a_eu, g_roboFechadura).value_or(0.0F) == 1.0F)) {
+				return "nothing: " + nome + " is locked and you have no bobby pins.";
+			}
+			Arromba(a_eu, alvo.get(), terminal);
+			return terminal ? "you went to hack " + nome + "." : "you went to pick the lock of " + nome + ".";
+		}
+		if (destranca) {
+			return "nothing: " + nome + " is not locked.";
 		}
 		// Recipiente e corpo: o jogo manda buscar o que ha dentro. O resto e usar (5).
 		const bool usa = forma == RE::ENUM_FORM_ID::kFLOR || forma == RE::ENUM_FORM_ID::kTREE || (verbo == "open" && !gente && forma != RE::ENUM_FORM_ID::kCONT);

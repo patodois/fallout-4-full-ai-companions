@@ -10,10 +10,12 @@
 namespace jogo
 {
 	// Tudo o que o jogo aceita como <do:X>, na ordem em que o modelo le. As tres ultimas dependem do menu e do corpo.
-	inline std::string Acoes(bool a_alcanca, bool a_armadura, bool a_colonia, bool a_entrega = false, bool a_aplica = false, bool a_granada = false, bool a_cozinha = false)
+	inline std::string Acoes(bool a_alcanca, bool a_armadura, bool a_colonia, bool a_entrega = false, bool a_aplica = false, bool a_granada = false, bool a_cozinha = false, bool a_fechadura = false, bool a_terminal = false)
 	{
-		return std::string("follow, wait, stay close, stay near, stay far (how far you walk from the player), attack {N}, stop fighting, take {N}, open {N} (also use, search or unlock), "
+		return std::string("follow, wait, stay close, stay near, stay far (how far you walk from the player), attack {N}, stop fighting, take {N}, open {N} (also use or search), "
 		                   "trade (shows what you carry), give (hands over what the [Situation] says is ready), join (travel together), leave (stop travelling together and go home)") +
+		       (a_fechadura ? ", unlock {N} (pick its lock)" : "") +
+		       (a_terminal ? ", hack {N} (break into a locked terminal)" : "") +
 		       (a_entrega ? ", give {X} (hands the player one of the things the [Situation] says you carry; {X} is its name)" : "") +
 		       (a_aplica ? ", apply {X} (uses one of the aid items you carry on the player, at once; {X} is its name)" : "") +
 		       (a_granada ? ", throw {X} at {N} (one of the grenades you carry; {X} is its name)" : "") +

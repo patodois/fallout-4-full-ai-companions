@@ -730,6 +730,15 @@
 					}
 				},
 				{
+					"id": "bTrancas:Geral",
+					"text": "Can Open Locks and Hack",
+					"type": "switcher",
+					"help": "A companion who knows how picks a lock or hacks a terminal when you ask, by the game's own rules: Cait picks locks and uses bobby pins, Nick Valentine hacks, and a robot from Automatron does what its parts allow. The harder the lock, the more often they fail. The others tell you they cannot. Needs Follow Orders.",
+					"valueOptions": {
+						"sourceType": "ModSettingBool"
+					}
+				},
+				{
 					"id": "bAlcanca:Geral",
 					"text": "Can Catch Up When Stuck",
 					"type": "switcher",

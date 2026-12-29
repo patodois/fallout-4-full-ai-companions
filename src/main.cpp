@@ -262,6 +262,8 @@ namespace
 	std::atomic<bool> g_gostos{ true };        // no MCM
 	std::atomic<std::uint64_t> g_sentiu{ 0 };  // quando nos mesmos mandamos um sentimento ao jogo: esse ja foi conversado
 	std::atomic<int> g_vestido{ 0 };  // com quem e a conversa ou o comentario que esta comecando
+	std::atomic<bool> g_trancas{ true };  // no MCM
+	tranca::Sabe Destranca(int a_i);
 	std::string AjustesDoPrograma()
 	{
 		const auto [url, modelo] = Servico();
@@ -269,11 +271,12 @@ namespace
 		const auto numero = [](const char* k, int d) { return std::to_string(std::max(1, static_cast<int>(std::atof(DoMenu(k, std::to_string(d).c_str()).c_str())))); };
 		const int deste = g_vestido;  // de quem sao o corpo e as ordens
 		const bool fala = Fala(deste);
+		const auto sabe = Destranca(deste);
 		// Na ordem do menu. Vazio = a do jogador.
 		constexpr const char* LINGUAS[]{ "", "English", "Brazilian Portuguese", "Spanish", "French", "German", "Italian", "Polish", "Russian", "Simplified Chinese", "Japanese", "Korean" };
 		const auto l = static_cast<std::size_t>(std::atoi(DoMenu("iLingua", "0").c_str()));
 		return "Model.kind="s + (PorConta() ? "account" : PeloPlano() ? "chatgpt" : "chat") + "\nModel.url=" + url + "\nModel.model=" + modelo + "\nModel.language=" + LINGUAS[l < std::size(LINGUAS) ? l : 0] + "\nLimits.perMinute=" + numero("fPorMinuto", 12) + "\nLimits.perSession=" + numero("fPorPartida", 300) + "\nModel.costLog=" + liga("bCusto") +
-		       "\nModel.temperature=" + DoMenu("fTempModelo", "1.0") + "\nGame.actions=" + liga("bAcoes") + "\nBody.speech=" + (fala ? "1" : "0") + "\nGame.actionList=" + (fala ? jogo::Acoes(liga("bAlcanca")[0] == '1', mundo::CabeNaArmadura(Ator(deste)), liga("bDestino")[0] == '1', maos::g_entrega, maos::g_aplica, maos::g_granada, maos::g_cozinha) : jogo::AcoesDeBicho(liga("bAlcanca")[0] == '1')) + "\nGame.actionNotes=" + jogo::NOTAS_DAS_ACOES + "\nGame.sight=" + liga("bVisao") + "\nGame.feelings=" + liga("bAfinidade") + "\nMemory.enabled=" + liga("bMemoria") + "\nMemory.aboutPlayer=" + liga("bResumo") + "\nGame.mirror=" + liga("bEspelho") + "\nGame.lookAround=" + liga("bLados") + Transcricao() + "\nVoice.device=" + (DoMenu("iVozOnde", "0") == "1" ? "cpu" : "gpu") + "\nVoice.gpu=" + DoMenu("iPlaca", "0") + "\nModel.context=" + numero("fContexto", 8000) + "\nVoice.maxSeconds=" + numero("fResposta", 60) + "\nVoice.temperature=" + DoMenu("fTemperatura", "1.8") +
+		       "\nModel.temperature=" + DoMenu("fTempModelo", "1.0") + "\nGame.actions=" + liga("bAcoes") + "\nBody.speech=" + (fala ? "1" : "0") + "\nGame.actionList=" + (fala ? jogo::Acoes(liga("bAlcanca")[0] == '1', mundo::CabeNaArmadura(Ator(deste)), liga("bDestino")[0] == '1', maos::g_entrega, maos::g_aplica, maos::g_granada, maos::g_cozinha, sabe.ligado && sabe.fechaduras, sabe.ligado && sabe.terminais) : jogo::AcoesDeBicho(liga("bAlcanca")[0] == '1')) + "\nGame.actionNotes=" + jogo::NOTAS_DAS_ACOES + (fala ? " " + tranca::Nota(sabe) : ""s) + "\nGame.sight=" + liga("bVisao") + "\nGame.feelings=" + liga("bAfinidade") + "\nMemory.enabled=" + liga("bMemoria") + "\nMemory.aboutPlayer=" + liga("bResumo") + "\nGame.mirror=" + liga("bEspelho") + "\nGame.lookAround=" + liga("bLados") + Transcricao() + "\nVoice.device=" + (DoMenu("iVozOnde", "0") == "1" ? "cpu" : "gpu") + "\nVoice.gpu=" + DoMenu("iPlaca", "0") + "\nModel.context=" + numero("fContexto", 8000) + "\nVoice.maxSeconds=" + numero("fResposta", 60) + "\nVoice.temperature=" + DoMenu("fTemperatura", "1.8") + "\nVoice.stream=" + (g_semPedacos ? "0" : liga("bPedacos")) +
 		       (liga("bGestos")[0] == '1' ? "\nBody.look=1" + (liga("bVem")[0] == '1' ? "\nBody.come=1"s : ""s) + Corpo::Lista() : "\nBody.look=0") + Corpo::Voz() + "\n";
 	}
 
@@ -320,6 +323,7 @@ namespace
 		g_lista = le("iAtalhoQuem", 0) != 0;
 		g_parados = le("bParados", 0) != 0;
 		g_corpo = le("bGestos", 1) != 0;
+		g_trancas = le("bTrancas", 1) != 0;
 		g_comenta = a.ativo && le("bComentarios", 1) != 0;
 		comentario::g_lugares = le("bComLugares", 1) != 0;
 		comentario::g_atos = le("bComAtos", 1) != 0;
@@ -388,6 +392,18 @@ namespace
 	// Desligado no menu = para nos ele nao existe: nao ouve, nao comenta, nao aparece na lista nem na tela.
 	bool Fala(int a_i) { return a_i < 0 || a_i >= static_cast<int>(g_todos.size()) || g_todos[static_cast<std::size_t>(a_i)].c.fala; }
 	RE::Actor* Ator(int a_i) { return Desligado(a_i) ? nullptr : AtorMesmo(a_i); }
+
+	// O companion.ini manda; sem nada ali, vale o que o jogo permite.
+	tranca::Sabe Destranca(int a_i)
+	{
+		const auto a = Ator(a_i);
+		if (!a || !Fala(a_i)) {
+			return { 0, 0, g_trancas };
+		}
+		const auto& c = g_todos[static_cast<std::size_t>(a_i)].c;
+		const auto ate = [&](int a_ini, bool a_terminal) { return a_ini >= 0 ? a_ini : mundo::JogoDeixa(a, a_terminal) ? 4 : 0; };
+		return { ate(c.fechaduras, false), ate(c.terminais, true), g_trancas };
+	}
 
 	// O mesmo personagem muda de numero conforme a ordem dos mods: junta a posicao do plugin com o numero dele.
 	std::uint32_t Forma(std::uint32_t a_ref, const std::string& a_arquivo)
@@ -776,14 +792,14 @@ namespace
 		}
 		if (a_t.starts_with("do ") && g_acoes && fez != a_id) {
 			fez = a_id;
-			for (const auto* v : { "do attack", "do take", "do open", "do unlock", "do search", "do use", "do wear", "do get out", "do catch up", "do leave" }) {
+			for (const auto* v : { "do attack", "do take", "do open", "do unlock", "do hack", "do search", "do use", "do wear", "do get out", "do catch up", "do leave" }) {
 				if (a_t.starts_with(v)) {
 					g_encontro.Solta("tem o que fazer");
 				}
 			}
 			mundo::g_feito = Fala(g_quem) ? maos::Pede(c, j, a_t.substr(3)) : ""s;  // o cachorro nao tem maos
 			if (mundo::g_feito.empty()) {
-				mundo::g_feito = mundo::Faz(c, j, a_t.substr(3));
+				mundo::g_feito = mundo::Faz(c, j, a_t.substr(3), Destranca(g_quem));
 			}
 			logger::info("acao: {} -> {}", a_t.substr(3), mundo::g_feito);
 		} else if (a_t.starts_with("feel ") && g_afinidade && sentiu != a_id) {
@@ -1958,6 +1974,8 @@ namespace
 				std::call_once(uma, [] {
 					CorDaTela();
 					CarregaCompanions();
+					mundo::g_roboFechadura = Forma(0x8BF6, "DLCRobot.esm");  // DLC01_Ability_Lockpicking e _Hacking; 0 sem o DLC
+					mundo::g_roboTerminal = Forma(0x8BF5, "DLCRobot.esm");
 					radio::Prepara(g_dados);
 					Caixa::Registra();
 					acontece::Liga();

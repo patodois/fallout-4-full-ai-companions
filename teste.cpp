@@ -176,8 +176,12 @@ int main(int c, char** v)
 			Companion k;
 			return std::pair{ Companion::Le(fs::absolute(r / id), k), k };
 		};
+		const auto [et, ct] = faz("tranca", "[Companion]\nname=A\nplugin=A.esp\nreference=1\nlocks=Expert\nterminals=no\n", true);
+		assert(et.empty() && ct.fechaduras == 3 && ct.terminais == 0);
+		assert(!faz("tranca", "[Companion]\nname=A\nplugin=A.esp\nreference=1\nlocks=5\n", true).first.empty());
+		fs::remove_all(r / "tranca");
 		const auto [e1, c1] = faz("boa", "[Companion]\nname=Curie\nplugin=A.esp\nreference=0x00102249\naddressMale=monsieur\n", true);
-		assert(e1.empty() && c1.id == "boa" && c1.nome == "Curie" && c1.ref == 0x102249 && c1.ele == "monsieur" && c1.ela.empty());
+		assert(e1.empty() && c1.id == "boa" && c1.nome == "Curie" && c1.ref == 0x102249 && c1.ele == "monsieur" && c1.ela.empty() && c1.fechaduras == -1 && c1.terminais == -1);
 		assert(!faz("sem-perfil", "[Companion]\nname=A\nplugin=A.esp\nreference=1\n", false).first.empty());
 		assert(!faz("sem-ini", nullptr, true).first.empty());
 		assert(!faz("ref-ruim", "[Companion]\nname=A\nplugin=A.esp\nreference=12zz\n", true).first.empty());
@@ -288,6 +292,15 @@ int main(int c, char** v)
 	{	// o que o programa ao lado precisa saber do jogo
 		const auto o = jogo::Ola();
 		assert(o.tipo == canal::kOla && o.id == canal::VERSAO && o.extra.starts_with("World.name=Fallout 4\n") && o.extra.find("\nWords.en= ") != std::string::npos && o.extra.size() < 60000 && o.extra.find('\r') == std::string::npos);
+		{	// fechaduras e terminais: so quem sabe recebe a ordem, e a recusa diz por que
+			const tranca::Sabe cait{ 4, 0 }, ate{ 2, 1 }, nada{}, desligado{ 4, 4, false };
+			assert(tranca::Recusa(cait, 3, false, "Safe").empty() && tranca::Recusa(cait, 0, true, "Terminal").ends_with("hack terminals.") && tranca::Recusa(nada, 0, false, "Safe").ends_with("pick locks."));
+			assert(tranca::Recusa(ate, 1, false, "Safe").empty() && tranca::Recusa(ate, 2, false, "Safe") == "nothing: Safe is beyond you, locked: Expert." && tranca::Recusa(ate, 1, true, "T") != "");
+			assert(tranca::Recusa(cait, 4, false, "Safe").find("needs its key") != std::string::npos && !tranca::Recusa(desligado, 0, false, "Safe").empty() && tranca::Estado(-1).empty());
+			assert(tranca::Nota(cait).starts_with("You can pick locks. You do not know how to hack") && tranca::Nota(ate).starts_with("You can pick locks up to Advanced. You can hack terminals up to Novice.") && tranca::Nota(nada).find("locks or hack") != std::string::npos);
+			assert(jogo::Acoes(true, true, true).find("unlock") == std::string::npos && jogo::Acoes(true, true, true, false, false, false, false, true, false).find("unlock {N}") != std::string::npos);
+			assert(jogo::Acoes(true, true, true, true, true, true, true, true, true).size() < 2000 && std::string(jogo::NOTAS_DAS_ACOES).size() + 1 + tranca::Nota(ate).size() < 600);
+		}
 		assert(jogo::Acoes(false, false, false).ends_with("go home)") && jogo::Acoes(true, false, true).find("catch up") < jogo::Acoes(true, false, true).find("leave settlement") && jogo::Acoes(true, true, true).find('\n') == std::string::npos);
 	}
 	for (int i = 1; i < c; ++i) { auto a = util::LeWav(*util::Le(v[i])); assert(a); std::printf("%s: %.2f s, %u Hz\n", v[i], a->Segundos(), a->taxa); }

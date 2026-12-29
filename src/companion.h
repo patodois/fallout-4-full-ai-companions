@@ -11,6 +11,7 @@
 #include <Windows.h>
 
 #include "comum/pecas.h"
+#include "tranca.h"
 
 struct Companion
 {
@@ -22,6 +23,7 @@ struct Companion
 	std::string presenteArquivo;       // de onde vem a lista do que ele da ao jogador de tempos em tempos...
 	std::uint32_t presente{ 0 };       // ...e o numero dela; 0 = nao da nada
 	bool fala{ true };                 // speech=no: um animal. Sem voz e sem legenda; responde so com gestos e ordens
+	int fechaduras{ -1 }, terminais{ -1 };  // locks= e terminals=: -1 = o que o jogo permitir, 0 = nao sabe, 1 a 4 = ate que nivel
 	std::vector<std::uint32_t> ficam;  // falas do jogo que anunciam algo de verdade: nunca trocadas
 
 	static bool IdCerto(std::string_view a_id) { return util::IdCerto(a_id); }
@@ -57,6 +59,13 @@ struct Companion
 		a_c.ele = le(L"addressMale");
 		a_c.ela = le(L"addressFemale");
 		a_c.fala = le(L"speech") != "no";
+		for (const auto& [chave, onde] : { std::pair{ L"locks", &a_c.fechaduras }, std::pair{ L"terminals", &a_c.terminais } }) {
+			const auto n = tranca::Le(le(chave));
+			if (!n) {
+				return "locks and terminals take game, no, novice, advanced, expert or master";
+			}
+			*onde = *n;
+		}
 		const auto ficam = le(L"keepLines");
 		for (const char* p = ficam.c_str(); *p;) {
 			char* f = nullptr;
