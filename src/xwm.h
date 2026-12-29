@@ -74,7 +74,7 @@ namespace xwm
 		if (p.f.wFormatTag != 0x161 || p.f.nChannels != 1 || p.f.nBlockAlign < 16 || p.f.nSamplesPerSec < 8000 || p.f.nSamplesPerSec > 48000 || p.sound.empty() || p.sound.size() > 4 * 1024 * 1024) {
 			return w;
 		}
-		const bool com = SUCCEEDED(CoInitializeEx(nullptr, COINIT_MULTITHREADED));
+		const bool comStarted = SUCCEEDED(CoInitializeEx(nullptr, COINIT_MULTITHREADED));
 		if (FAILED(MFStartup(MF_VERSION, MFSTARTUP_LITE))) {
 			return w;
 		}
@@ -90,9 +90,9 @@ namespace xwm
 #pragma pack(pop)
 			e.f.cbSize = 10;
 			ComPtr<IMFTransform> t;
-			ComPtr<IMFMediaType> de, stop;
+			ComPtr<IMFMediaType> origin, stop;
 			if (FAILED(CoCreateInstance(CLSID_CWMADecMediaObject, nullptr, CLSCTX_INPROC_SERVER, IID_PPV_ARGS(&t))) ||
-				FAILED(MFCreateMediaType(&de)) || FAILED(MFInitMediaTypeFromWaveFormatEx(de.Get(), &e.f, sizeof(e))) || FAILED(t->SetInputType(0, de.Get(), 0))) {
+				FAILED(MFCreateMediaType(&origin)) || FAILED(MFInitMediaTypeFromWaveFormatEx(origin.Get(), &e.f, sizeof(e))) || FAILED(t->SetInputType(0, origin.Get(), 0))) {
 				return;
 			}
 			WAVEFORMATEX s{ WAVE_FORMAT_PCM, 1, p.f.nSamplesPerSec, p.f.nSamplesPerSec * 2, 2, 16, 0 };
@@ -150,7 +150,7 @@ namespace xwm
 		}();
 		w.rate = p.f.nSamplesPerSec;
 		MFShutdown();
-		if (com) {
+		if (comStarted) {
 			CoUninitialize();
 		}
 		return w;

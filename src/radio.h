@@ -91,11 +91,11 @@ namespace radio
 				try {
 					music::Read(a_dataFolder / p, g_names);
 				} catch (const std::exception& e) {
-					logger::warn("radio: nao li {} ({})", p, e.what());
+					logger::warn("radio: could not read {} ({})", p, e.what());
 				}
 			}
 			g_allReady = true;
-			logger::info("radio: {} sons de {} plugins em {} ms", g_names.size(), plugins.size(), GetTickCount64() - t);
+			logger::info("radio: {} sounds from {} plugins in {} ms", g_names.size(), plugins.size(), GetTickCount64() - t);
 		}).detach();
 	}
 

@@ -238,7 +238,7 @@ private:
 			paintedIt = 0;
 			if (!PaintSky(a_camera)) {
 				skyBroke = true;
-				logger::warn("vista: o ceu nao pode ser desenhado; fica so a cor dele");
+				logger::warn("view: the sky cannot be drawn; only its color stays");
 			} else if (paintedIt) {
 				CopyOf(ctx, copySky);
 			}
@@ -378,7 +378,7 @@ private:
 			const auto& p = a_it->data.location;
 			return Measure({ o.x - p.x, o.y - p.y, o.z - p.z }) < 400 ? o : V3{ p.x, p.y, p.z + 100 };
 		};
-		auto de = eye(c);
+		auto origin = eye(c);
 		V3 stop;
 		float open = 1.2F;  // radians, from side to side
 		float nearby = 4.0F;
@@ -393,14 +393,14 @@ private:
 			open = 0.9F;
 			const auto d = r * 1.05F / std::sin(open * 0.5F * 0.78F);  // it also fits in the height, which is smaller
 			const auto z = c->data.angle.z;
-			de = { stop.x + std::sin(z) * d, stop.y + std::cos(z) * d, stop.z + d * 0.12F };
+			origin = { stop.x + std::sin(z) * d, stop.y + std::cos(z) * d, stop.z + d * 0.12F };
 			nearby = std::max(4.0F, d - r * 1.2F);
 		} else if (a_p.target == Target::kPlayerId) {
 			// By the feet, never by the eyes: for the player, the game may answer with the camera, which is behind them. About 130 tall.
 			const auto pe = j->data.location;
 			stop = { pe.x, pe.y, pe.z + 66 };
 			// The whole body with room to spare, even from afar.
-			const auto farAway = std::max(Measure({ stop.x - de.x, stop.y - de.y, stop.z - de.z }), 1.0F);
+			const auto farAway = std::max(Measure({ stop.x - origin.x, stop.y - origin.y, stop.z - origin.z }), 1.0F);
 			open = std::clamp(2 * std::atan(120.0F / farAway), 0.25F, 1.5F);
 		} else {
 			const auto& m = screen->world;
@@ -409,18 +409,18 @@ private:
 				// The point the player looks at, seen from there. If it is the companion themselves, or too far, only the direction counts.
 				const auto o = world::WhereLooking(const_cast<RE::PlayerCharacter*>(j));
 				const auto p = o ? o->radius.Period() : pointTo::P{};
-				const bool see = o && o->radius.hitIt && o->em.get() != c && Measure({ p.x - de.x, p.y - de.y, p.z - de.z }) > 120;
+				const bool see = o && o->radius.hitIt && o->insideOf.get() != c && Measure({ p.x - origin.x, p.y - origin.y, p.z - origin.z }) > 120;
 				stop = see ? V3{ p.x, p.y, p.z } : V3{ m.translate.x + f.x * 1500, m.translate.y + f.y * 1500, m.translate.z + f.z * 1500 };
 			} else {
 				const auto a = a_p.target;
 				const auto g = std::atan2(f.x, f.y) + (a == Target::kRightSide ? 1.5708F : a == Target::kLeftHand ? -1.5708F : a == Target::kBehind ? 3.14159F : 0.0F);
 				const auto h = a == Target::kUp ? 0.87F : a == Target::kLow ? -0.96F : 0.0F;  // 50 degrees up, 55 down
-				stop = { de.x + std::sin(g) * std::cos(h) * 1500, de.y + std::cos(g) * std::cos(h) * 1500, de.z + std::sin(h) * 1500 };
+				stop = { origin.x + std::sin(g) * std::cos(h) * 1500, origin.y + std::cos(g) * std::cos(h) * 1500, origin.z + std::sin(h) * 1500 };
 				open = a == Target::kUp ? 1.7F : 1.5F;
 			}
 		}
 		// Each row of the camera is one of its axes in the world: front, up, right.
-		const auto front = Unit({ stop.x - de.x, stop.y - de.y, stop.z - de.z });
+		const auto front = Unit({ stop.x - origin.x, stop.y - origin.y, stop.z - origin.z });
 		const auto rightSide = Unit(std::abs(front.z) > 0.99F ? V3{ 1, 0, 0 } : Cross(front, { 0, 0, 1 }));
 		const auto up = Cross(rightSide, front);
 
@@ -432,7 +432,7 @@ private:
 		std::memcpy(table, *reinterpret_cast<const std::uintptr_t* const*>(cam), sizeof(table));
 		table[3] = reinterpret_cast<std::uintptr_t>(&Stopping);  // only on this camera, which is gone right after
 		*reinterpret_cast<const std::uintptr_t**>(cam) = table;
-		const V3 bigger{ de.x + 10000, de.y + 10000, de.z + 10000 }, smallest{ de.x - 10000, de.y - 10000, de.z - 10000 };
+		const V3 bigger{ origin.x + 10000, origin.y + 10000, origin.z + 10000 }, smallest{ origin.x - 10000, origin.y - 10000, origin.z - 10000 };
 		std::memcpy(cam + 0x38, &bigger, 12);
 		std::memcpy(cam + 0x44, &smallest, 12);
 		const auto no = *reinterpret_cast<RE::NiAVObject**>(cam + 0x20);
@@ -444,7 +444,7 @@ private:
 		no->local.rotate.entry[0].v = { front.x, front.y, front.z, 0 };
 		no->local.rotate.entry[1].v = { up.x, up.y, up.z, 0 };
 		no->local.rotate.entry[2].v = { rightSide.x, rightSide.y, rightSide.z, 0 };
-		no->local.translate = de;
+		no->local.translate = origin;
 		Update u;
 		Fn<void(void*, Update*)>(0x1BA3BE0)(no, &u);
 
@@ -467,15 +467,15 @@ private:
 			}
 			const bool vanished = other && other->GetAppCulled();
 			const Whole body(other, firstOne);
-			logger::info("vista: {} a {:.0f}, {} pessoa, {} pecas, {} na cena, {}, opacidade {:.2f}, {} partes escondidas", mirror ? "ele mesmo" : "jogador", mirror ? Measure({ stop.x - de.x, stop.y - de.y, stop.z - de.z }) : Measure({ j->data.location.x - de.x, j->data.location.y - de.y, j->data.location.z - de.z }),
-				firstOne ? "primeira" : "terceira", body.pieces, hanging ? "esta" : "nao esta", vanished ? "escondido" : "visivel", body.smallest, body.hiddenOnes.size());
+			logger::info("view: {} at {:.0f}, {} person, {} pieces, {} in the scene, {}, opacity {:.2f}, {} hidden parts", mirror ? "themselves" : "player", mirror ? Measure({ stop.x - origin.x, stop.y - origin.y, stop.z - origin.z }) : Measure({ j->data.location.x - origin.x, j->data.location.y - origin.y, j->data.location.z - origin.z }),
+				firstOne ? "first" : "third", body.pieces, hanging ? "is" : "is not", vanished ? "hidden" : "visible", body.smallest, body.hiddenOnes.size());
 			takingOut = true;
 			Fn<void*(void*, bool)>(0x1DD040)(mapOf, false);
 			takingOut = false;
 		}
 		fog = before;
 		if (outside) {
-			logger::info("vista: ceu com {} pecas, a {:.0f} {:.0f} {:.0f} da camera, brilho {:.2f}", paintedIt, skyAt[0], skyAt[1], skyAt[2], skyBrightness);
+			logger::info("view: sky with {} pieces, {:.0f} {:.0f} {:.0f} from the camera, brightness {:.2f}", paintedIt, skyAt[0], skyAt[1], skyAt[2], skyBrightness);
 		}
 		root = nullptr;
 		me = other = nullptr;
@@ -519,7 +519,7 @@ private:
 				phase = 0;
 				copyOf.Reset();
 				copySky.Reset();
-				logger::warn("vista: passou da hora");
+				logger::warn("view: too late");
 				HandOver(p.id, {});
 			} else if (f == 1) {
 				LARGE_INTEGER a, b, q;
@@ -527,7 +527,7 @@ private:
 				QueryPerformanceCounter(&a);
 				const bool ok = TakeOut(p);
 				QueryPerformanceCounter(&b);
-				logger::info("vista: {} de {:X}, formato {}, {:.2f} ms", ok ? "tirada" : "nao saiu", p.whom, formatOf, static_cast<double>(b.QuadPart - a.QuadPart) * 1000.0 / static_cast<double>(q.QuadPart));
+				logger::info("view: {} of {:X}, format {}, {:.2f} ms", ok ? "taken" : "did not come out", p.whom, formatOf, static_cast<double>(b.QuadPart - a.QuadPart) * 1000.0 / static_cast<double>(q.QuadPart));
 				phase = ok ? 2 : 0;
 				if (!ok) {
 					HandOver(p.id, {});
@@ -597,7 +597,7 @@ private:
 						}
 					}
 				}
-				logger::info("vista: {}% vazio, {}% ceu desenhado", blanks * 100 / static_cast<int>(L * A), painted * 100 / static_cast<int>(L * A));
+				logger::info("view: {}% empty, {}% drawn sky", blanks * 100 / static_cast<int>(L * A), painted * 100 / static_cast<int>(L * A));
 			}
 			ctx->Unmap(copyOf.Get(), 0);
 		}

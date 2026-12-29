@@ -9,7 +9,7 @@
 		},
 		{
 			"type": "switcher",
-			"id": "bAtivo:Geral",
+			"id": "bActive:General",
 			"text": "Enabled",
 			"help": "Turns the AI companion on or off.",
 			"valueOptions": {
@@ -18,13 +18,13 @@
 		},
 		{
 			"type": "hotkey",
-			"id": "falar",
+			"id": "talk",
 			"text": "Talk Key",
 			"help": "Press this key near a companion to open the text box and talk. The closest one answers. If you leave it empty, the key is K."
 		},
 		{
 			"type": "dropdown",
-			"id": "iControle:Geral",
+			"id": "iController:General",
 			"text": "Controller Shortcut",
 			"help": "A twice, quickly: tap A two times when nothing is marked to activate; with a target marked, both taps belong to the game. L3 while standing still: click the left stick when you are not moving or aiming. Moving, it still sprints. Hold R3: hold the right stick down for a moment; a quick click still sneaks. View + a button: hold View (the small button left of the center) and press the second one. You still type on a keyboard.",
 			"valueOptions": {
@@ -42,7 +42,7 @@
 			}
 		},
 		{
-			"id": "iAtalhoQuem:Geral",
+			"id": "iShortcutWho:General",
 			"text": "Talk Key Reaches",
 			"type": "dropdown",
 			"help": "Who the Talk Key and the controller shortcut talk to. My Companion: only whoever is travelling with you; for anyone else, look at them and choose Talk (AI). List: when more than one companion is nearby, you choose from a list.",
@@ -56,7 +56,7 @@
 		},
 		{
 			"type": "switcher",
-			"id": "bOpcao:Geral",
+			"id": "bTalkOption:General",
 			"text": "Talk Option on Screen",
 			"help": "Adds \"Talk (AI)\" beside the game's own Talk or Command when you look at a companion. Not shown in combat.",
 			"valueOptions": {
@@ -65,7 +65,7 @@
 		},
 		{
 			"type": "switcher",
-			"id": "bPausa:Geral",
+			"id": "bPause:General",
 			"text": "Pause While Typing",
 			"help": "On: the game stops while the text box is open. Off: the world keeps moving, enemies included, and your character stands still until you send or close the box. With this off, hotkeys of other mods may still react to the letters you type.",
 			"valueOptions": {
@@ -74,7 +74,7 @@
 		},
 		{
 			"type": "dropdown",
-			"id": "iLingua:Geral",
+			"id": "iLanguage:General",
 			"text": "Language",
 			"help": "What companions speak. Same as You: they answer in the language you write in. How good the voice sounds changes from language to language.",
 			"valueOptions": {
@@ -101,7 +101,7 @@
 		},
 		{
 			"type": "switcher",
-			"id": "bQuem_codsworth:Geral",
+			"id": "bWho_codsworth:General",
 			"text": "Codsworth",
 			"help": "Turns the AI off for Codsworth only. While it is off, Codsworth is the character the game ships: the game's own lines and dialogue, no remarks of ours, and nothing new is heard or remembered. What was remembered before is kept.",
 			"valueOptions": {
@@ -110,7 +110,7 @@
 		},
 		{
 			"type": "switcher",
-			"id": "bQuem_curie:Geral",
+			"id": "bWho_curie:General",
 			"text": "Curie",
 			"help": "Turns the AI off for Curie only. While it is off, Curie is the character the game ships: the game's own lines and dialogue, no remarks of ours, and nothing new is heard or remembered. What was remembered before is kept.",
 			"valueOptions": {
@@ -119,7 +119,7 @@
 		},
 		{
 			"type": "switcher",
-			"id": "bQuem_dogmeat:Geral",
+			"id": "bWho_dogmeat:General",
 			"text": "Dogmeat",
 			"help": "Dogmeat understands your tone and simple orders, and answers with gestures. He has no voice and no subtitles. Off: he is as the game made him.",
 			"valueOptions": {
@@ -132,7 +132,7 @@
 		},
 		{
 			"type": "switcher",
-			"id": "bLegenda:Geral",
+			"id": "bSubtitle:General",
 			"text": "Subtitles",
 			"help": "Shows what the companion says. The game's own subtitle option must be on too. Without a voice, the subtitle always shows.",
 			"valueOptions": {
@@ -141,7 +141,7 @@
 		},
 		{
 			"type": "switcher",
-			"id": "bAvisos:Geral",
+			"id": "bNotices:General",
 			"text": "Messages",
 			"help": "Shows short messages, for example when nobody is close enough or the AI model cannot be reached.",
 			"valueOptions": {
@@ -169,7 +169,7 @@
 			"content": [
 				{
 					"type": "switcher",
-					"id": "bMicrofone:Geral",
+					"id": "bMicrophone:General",
 					"text": "Speak with the Microphone",
 					"help": "Tap Tab on the keyboard or X on the controller to speak, in the text box. Tap again to stop, or hold the button and let go. The sound never leaves this PC.",
 					"valueOptions": {
@@ -177,7 +177,7 @@
 					}
 				},
 				{
-					"id": "bJaOuve:Geral",
+					"id": "bListenOnOpen:General",
 					"text": "Talk Button Also Opens the Microphone",
 					"type": "switcher",
 					"help": "Press the talk button once and speak. It never opens on its own: only when you press the button. Start typing and it closes. Off: the button opens only the text box, and Tab or X starts the microphone.",
@@ -186,7 +186,7 @@
 					}
 				},
 				{
-					"id": "bChama:Geral",
+					"id": "bAnswerToName:General",
 					"text": "Answer When Called by Name",
 					"type": "switcher",
 					"help": "Talk without a button: say a line with the companion's name in it. The microphone stays open while you play, with its symbol on screen. Speech is written down on this PC, which uses the processor, and lines without the name are thrown away. Best with headphones.",
@@ -195,7 +195,7 @@
 					}
 				},
 				{
-					"id": "bOuveTudo:Geral",
+					"id": "bHearEverything:General",
 					"text": "Listen to Everything",
 					"type": "switcher",
 					"help": "Like the option above, but no name is needed: everything you say near a companion who travels with you is sent as a line to them, so it costs more. Voices from your speakers may be heard as yours. Best with headphones.",
@@ -214,7 +214,7 @@
 					}
 				},
 				{
-					"id": "iTranscricao:Geral",
+					"id": "iSpeechModel:General",
 					"text": "Speech Recognition",
 					"type": "dropdown",
 					"help": "What turns your voice into text. Best Available uses the most accurate model you have in the speech folder, and Windows when there is none. Cohere and Parakeet understand many languages. Moonshine is the lightest and only knows English. Windows needs its speech recognition installed for your language, and makes far more mistakes.",
@@ -230,7 +230,7 @@
 					}
 				},
 				{
-					"id": "iTransOnde:Geral",
+					"id": "iSpeechDevice:General",
 					"text": "Speech Recognition Runs On",
 					"type": "dropdown",
 					"help": "Processor is quick enough and leaves the graphics card to the game. Not used by Windows speech recognition.",
@@ -247,7 +247,7 @@
 					"text": "When You Stop Talking"
 				},
 				{
-					"id": "bSilencio:Geral",
+					"id": "bSilence:General",
 					"text": "Stop by Itself",
 					"type": "switcher",
 					"help": "Listening ends when you go quiet. Off: it ends when you press the button again.",
@@ -256,7 +256,7 @@
 					}
 				},
 				{
-					"id": "fSilencio:Geral",
+					"id": "fSilence:General",
 					"text": "Silence Before Stopping (seconds)",
 					"type": "slider",
 					"help": "How long you have to be quiet before listening ends. Raise it if you pause to think.",
@@ -268,7 +268,7 @@
 					}
 				},
 				{
-					"id": "bEnvia:Geral",
+					"id": "bSend:General",
 					"text": "Send by Itself",
 					"type": "switcher",
 					"help": "What you said is sent without pressing Enter. Off: it waits in the text box.",
@@ -277,7 +277,7 @@
 					}
 				},
 				{
-					"id": "fConfere:Geral",
+					"id": "fReview:General",
 					"text": "Time to Check the Text (seconds)",
 					"type": "slider",
 					"help": "How long your words stay in the text box before they are sent. Press any key in that time to stop and edit. 0 sends at once.",
@@ -293,7 +293,7 @@
 					"text": "Listening"
 				},
 				{
-					"id": "fDesiste:Geral",
+					"id": "fGiveUp:General",
 					"text": "Wait for My First Word (seconds)",
 					"type": "slider",
 					"help": "Listening ends if you say nothing for this long.",
@@ -305,7 +305,7 @@
 					}
 				},
 				{
-					"id": "fMicMax:Geral",
+					"id": "fLongestLine:General",
 					"text": "Longest Speech (seconds)",
 					"type": "slider",
 					"help": "Listening ends after this long, even if you are still talking.",
@@ -317,7 +317,7 @@
 					}
 				},
 				{
-					"id": "fSensivel:Geral",
+					"id": "fSensitivity:General",
 					"text": "Sensitivity",
 					"type": "slider",
 					"help": "Raise it if quiet speech is missed. Lower it if noise around you keeps it listening.",
@@ -333,7 +333,7 @@
 					"text": "Voice Symbol"
 				},
 				{
-					"id": "bSimbolo:Geral",
+					"id": "bSymbol:General",
 					"text": "Symbol Instead of the Text Box",
 					"type": "switcher",
 					"help": "The Talk Key shows only a small microphone in the color of your HUD, and listens right away. Your words are sent when you stop.",
@@ -342,7 +342,7 @@
 					}
 				},
 				{
-					"id": "bPausaFala:Geral",
+					"id": "bPauseWhileTalking:General",
 					"text": "Pause While Speaking",
 					"type": "switcher",
 					"help": "On: the game stops while the symbol is on screen. Off: the world keeps moving.",
@@ -351,7 +351,7 @@
 					}
 				},
 				{
-					"id": "fSimTam:Geral",
+					"id": "fSymbolSize:General",
 					"text": "Symbol Size (%)",
 					"type": "slider",
 					"help": "How big the symbol is.",
@@ -363,7 +363,7 @@
 					}
 				},
 				{
-					"id": "fSimX:Geral",
+					"id": "fSymbolX:General",
 					"text": "Symbol Position: Across (%)",
 					"type": "slider",
 					"help": "0 is the left edge of the screen, 100 is the right edge.",
@@ -375,7 +375,7 @@
 					}
 				},
 				{
-					"id": "fSimY:Geral",
+					"id": "fSymbolY:General",
 					"text": "Symbol Position: Down (%)",
 					"type": "slider",
 					"help": "0 is the top of the screen, 100 is the bottom.",
@@ -393,7 +393,7 @@
 			"content": [
 				{
 					"type": "switcher",
-					"id": "bOuvir:Geral",
+					"id": "bHearGame:General",
 					"text": "Hears the Game",
 					"help": "Remembers what is said near the companion: your talks with other people, their talks with each other, and the companion's own lines, in the words your game shows. Kept in each save. Combat shouts are left out.",
 					"valueOptions": {
@@ -402,7 +402,7 @@
 				},
 				{
 					"type": "switcher",
-					"id": "bFalasJogador:Geral",
+					"id": "bPlayerLines:General",
 					"text": "Hears Your Automatic Lines",
 					"help": "Your character says some things on their own, such as greetings. Off: the companion hears only the answers you choose in a conversation. Leave it off if you use a silent protagonist mod.",
 					"valueOptions": {
@@ -411,7 +411,7 @@
 				},
 				{
 					"type": "switcher",
-					"id": "bRadio:Geral",
+					"id": "bRadio:General",
 					"text": "Hears the Radio",
 					"help": "The companion knows whether your Pip-Boy radio is on, whether another radio is playing nearby, the station and the song. Stations and songs added by mods work too, when their files have readable names.",
 					"valueOptions": {
@@ -420,7 +420,7 @@
 				},
 				{
 					"type": "switcher",
-					"id": "bEstados:Geral",
+					"id": "bStates:General",
 					"text": "Sees Your Injuries",
 					"help": "The companion notices crippled and badly hurt limbs, drinks and chems at work in you, and an illness that shows. Addictions, parasites and insomnia stay your secret.",
 					"valueOptions": {
@@ -429,7 +429,7 @@
 				},
 				{
 					"type": "switcher",
-					"id": "bIdiota:Geral",
+					"id": "bIdiotSavant:General",
 					"text": "Notices Idiot Savant",
 					"help": "When the Idiot Savant perk triggers near a companion, they remember it.",
 					"valueOptions": {
@@ -438,7 +438,7 @@
 				},
 				{
 					"type": "switcher",
-					"id": "bDiario:Geral",
+					"id": "bJournal:General",
 					"text": "Knows Your Quests in Detail",
 					"help": "With each goal on your screen, the companion also gets the text your Pip-Boy shows for that quest. Off: only the names of the quest and the goal.",
 					"valueOptions": {
@@ -450,7 +450,7 @@
 					"text": "Positions and Movement"
 				},
 				{
-					"id": "bPosicoes:Geral",
+					"id": "bPositions:General",
 					"text": "Knows Where Things Are",
 					"type": "switcher",
 					"help": "People, enemies and things nearby go to your AI model with their position, not only their distance, and with the way you are facing. A few more tokens on each line.",
@@ -459,7 +459,7 @@
 					}
 				},
 				{
-					"id": "bOlhar:Geral",
+					"id": "bGaze:General",
 					"text": "Knows What You Look At",
 					"type": "switcher",
 					"help": "When you talk, your AI model is told which person or thing you are looking at, the exact spot, and what is closest to it. So you can say \"take that one\" or \"who is that over there?\".",
@@ -468,7 +468,7 @@
 					}
 				},
 				{
-					"id": "bRastro:Geral",
+					"id": "bTrail:General",
 					"text": "Senses Movement",
 					"type": "switcher",
 					"help": "The companion knows where you both were in the last few seconds, and so whether you are walking, running, climbing or standing still, and which way.",
@@ -477,7 +477,7 @@
 					}
 				},
 				{
-					"id": "fRastroCada:Geral",
+					"id": "fTrailEvery:General",
 					"text": "Seconds Between Positions",
 					"type": "slider",
 					"help": "How often the two positions are noted.",
@@ -489,7 +489,7 @@
 					}
 				},
 				{
-					"id": "fRastroQuantas:Geral",
+					"id": "fTrailCount:General",
 					"text": "Positions to Remember",
 					"type": "slider",
 					"help": "How many past positions are sent with each line. More of them cost a few more tokens.",
@@ -506,7 +506,7 @@
 				},
 				{
 					"type": "switcher",
-					"id": "bMemoria:Geral",
+					"id": "bMemory:General",
 					"text": "Long-Term Memory",
 					"help": "Remembers your conversations between play sessions. Each save keeps its own point in time. Old talk is turned into short notes by your AI model. Off: forgets when the game closes, and nothing is written.",
 					"valueOptions": {
@@ -515,7 +515,7 @@
 				},
 				{
 					"type": "switcher",
-					"id": "bResumo:Geral",
+					"id": "bAboutPlayer:General",
 					"text": "Learns Who You Are",
 					"help": "Companions start out knowing nothing about your past. Each one keeps a short summary of who you are, made only of what they saw and heard, and updates it as you talk. Needs Long-Term Memory.",
 					"valueOptions": {
@@ -532,7 +532,7 @@
 					"text": "What Happens Around Them"
 				},
 				{
-					"id": "bFatoLuta:Geral",
+					"id": "bFactFight:General",
 					"text": "Fights",
 					"type": "switcher",
 					"help": "Who killed whom, who went down, whose limb was crippled and who walked into a trap. Only what the companion could see, or was close enough to notice.",
@@ -541,7 +541,7 @@
 					}
 				},
 				{
-					"id": "bFatoRendicao:Geral",
+					"id": "bFactSurrender:General",
 					"text": "Enemies Who Give In",
 					"type": "switcher",
 					"help": "Knows who gave in to you, who you turned on their own side and who does as you say: Intimidation, Animal Friend and Wasteland Whisperer.",
@@ -550,7 +550,7 @@
 					}
 				},
 				{
-					"id": "bFatoFeitos:Geral",
+					"id": "bFactDeeds:General",
 					"text": "What You Do",
 					"type": "switcher",
 					"help": "Locks, terminals, mines, sneak attacks, persuasion, crafting, building, and the like. The game keeps count of these, so mods that use the same counts work too.",
@@ -559,7 +559,7 @@
 					}
 				},
 				{
-					"id": "bFatoDia:Geral",
+					"id": "bFactDay:General",
 					"text": "Everyday Life",
 					"type": "switcher",
 					"help": "Sleeping, waiting, changing clothes, armor or weapon, power armor, eating, medicine, quests moving on, and healing a companion.",
@@ -568,7 +568,7 @@
 					}
 				},
 				{
-					"id": "bFatoCrime:Geral",
+					"id": "bFactCrime:General",
 					"text": "Crimes",
 					"type": "switcher",
 					"help": "Stealing, picking pockets, getting caught, trespassing, attacking the innocent, bribes, arrests, and bodies found.",
@@ -577,7 +577,7 @@
 					}
 				},
 				{
-					"id": "bFatoLugares:Geral",
+					"id": "bFactPlaces:General",
 					"text": "Places You Reach",
 					"type": "switcher",
 					"help": "Knows when the two of you arrive somewhere, from the game's own location changes.",
@@ -586,7 +586,7 @@
 					}
 				},
 				{
-					"id": "bFatoSorte:Geral",
+					"id": "bFactLuck:General",
 					"text": "Lucky Perks",
 					"type": "switcher",
 					"help": "Notices when a perk does something you can see: a bullet that bounces back, a great swing, a blood rage.",
@@ -599,7 +599,7 @@
 					"text": "What Nobody Could Really Know"
 				},
 				{
-					"id": "bIrLendario:Geral",
+					"id": "bUnrealLegendary:General",
 					"text": "Legendary Enemies",
 					"type": "switcher",
 					"help": "Unrealistic, off by default. Knows which enemies are legendary.",
@@ -608,7 +608,7 @@
 					}
 				},
 				{
-					"id": "bIrCritico:Geral",
+					"id": "bUnrealCritical:General",
 					"text": "Critical Hits",
 					"type": "switcher",
 					"help": "Unrealistic, off by default. Knows when you land a critical hit, or luck fills your critical meter.",
@@ -617,7 +617,7 @@
 					}
 				},
 				{
-					"id": "bIrNivel:Geral",
+					"id": "bUnrealLevel:General",
 					"text": "Your Level",
 					"type": "switcher",
 					"help": "Unrealistic, off by default. Knows your level, and when you gain one.",
@@ -626,7 +626,7 @@
 					}
 				},
 				{
-					"id": "bIrRelacao:Geral",
+					"id": "bUnrealRelation:General",
 					"text": "Relationship Ranks",
 					"type": "switcher",
 					"help": "Unrealistic, off by default. Knows when somebody's rank with you changes in the game.",
@@ -635,7 +635,7 @@
 					}
 				},
 				{
-					"id": "bIrTampinhas:Geral",
+					"id": "bUnrealCaps:General",
 					"text": "Exact Caps",
 					"type": "switcher",
 					"help": "Unrealistic, off by default. Always knows how many caps you carry. Off: only when you talk about money.",
@@ -644,7 +644,7 @@
 					}
 				},
 				{
-					"id": "bIrColonia:Geral",
+					"id": "bUnrealSettlement:General",
 					"text": "Settlement Numbers",
 					"type": "switcher",
 					"help": "Unrealistic, off by default. Knows the people, happiness, food, water and defense of the settlement you are in.",
@@ -653,7 +653,7 @@
 					}
 				},
 				{
-					"id": "bIrContas:Geral",
+					"id": "bUnrealCounts:General",
 					"text": "Your Statistics",
 					"type": "switcher",
 					"help": "Unrealistic, off by default. Knows the totals of your Pip-Boy: days, quests, places, kills and locks.",
@@ -668,7 +668,7 @@
 			"content": [
 				{
 					"type": "switcher",
-					"id": "bAcoes:Geral",
+					"id": "bActions:General",
 					"text": "Follow Orders",
 					"help": "Lets the companion act on what you ask: wait, follow, attack an enemy, take or open something, trade, join or leave. Only while travelling with you.",
 					"valueOptions": {
@@ -677,7 +677,7 @@
 				},
 				{
 					"type": "switcher",
-					"id": "bPresente:Geral",
+					"id": "bGifts:General",
 					"text": "Gives You Things",
 					"help": "Some companions have something for you now and then, such as water or ammo. The game decides when the next one is ready, 12 to 24 hours after the last; the companion decides when to hand it over. Needs Follow Orders.",
 					"valueOptions": {
@@ -686,7 +686,7 @@
 				},
 				{
 					"type": "switcher",
-					"id": "bVem:Geral",
+					"id": "bCome:General",
 					"text": "May Come Closer",
 					"help": "Outside combat, the companion turns to you when you talk and answers from where they are. With this on, they may choose to walk up to you when what they say calls for it.",
 					"valueOptions": {
@@ -695,7 +695,7 @@
 				},
 				{
 					"type": "switcher",
-					"id": "bGestos:Geral",
+					"id": "bGestures:General",
 					"text": "Looks and Gestures",
 					"help": "The companion glances, gestures and changes expression at the right word. Each kind of body has its own set. In combat only the eyes and head move, so the aim is not affected.",
 					"valueOptions": {
@@ -704,7 +704,7 @@
 				},
 				{
 					"type": "switcher",
-					"id": "bAfinidade:Geral",
+					"id": "bAffinity:General",
 					"text": "Words Change Affinity",
 					"help": "Kind, cruel, generous, selfish, peaceful or violent words count for affinity, by the game's own rules and each companion's tastes.",
 					"valueOptions": {
@@ -712,7 +712,7 @@
 					}
 				},
 				{
-					"id": "bEntrega:Geral",
+					"id": "bHandOver:General",
 					"text": "Can Hand You Items",
 					"type": "switcher",
 					"help": "Ask for something the companion carries, such as a Stimpak, food or a grenade, and they bring it to you. Needs Follow Orders.",
@@ -721,7 +721,7 @@
 					}
 				},
 				{
-					"id": "bAplica:Geral",
+					"id": "bApply:General",
 					"text": "Can Use Items on You",
 					"type": "switcher",
 					"help": "Ask to be patched up and the companion uses one of their own Stimpaks, RadAway or other aid on you, right there. They need to be close. Needs Follow Orders.",
@@ -730,7 +730,7 @@
 					}
 				},
 				{
-					"id": "bGranada:Geral",
+					"id": "bGrenade:General",
 					"text": "Can Throw Grenades",
 					"type": "switcher",
 					"help": "Tell the companion which enemy, and they throw one of the grenades they carry. They hold back when you or they would be caught in the blast, or when a wall is in the way. Needs Follow Orders.",
@@ -739,7 +739,7 @@
 					}
 				},
 				{
-					"id": "bCozinha:Geral",
+					"id": "bCook:General",
 					"text": "Can Cook",
 					"type": "switcher",
 					"help": "Near a cooking station, ask for a dish and the companion makes it and brings it to you. It uses the ingredients they carry first, then yours, and the same recipes and perks you have. Needs Follow Orders.",
@@ -748,7 +748,7 @@
 					}
 				},
 				{
-					"id": "bTrancas:Geral",
+					"id": "bLocks:General",
 					"text": "Can Open Locks and Hack",
 					"type": "switcher",
 					"help": "A companion who knows how picks a lock or hacks a terminal when you ask, by the game's own rules: Cait picks locks and uses bobby pins, Nick Valentine hacks, and a robot from Automatron does what its parts allow. The harder the lock, the more often they fail. The others tell you they cannot. Needs Follow Orders.",
@@ -757,7 +757,7 @@
 					}
 				},
 				{
-					"id": "bAlcanca:Geral",
+					"id": "bCatchUp:General",
 					"text": "Can Catch Up When Stuck",
 					"type": "switcher",
 					"help": "Tell a companion who is stuck or left behind to catch up, and they turn up behind you. Not during a fight. Needs Follow Orders.",
@@ -766,7 +766,7 @@
 					}
 				},
 				{
-					"id": "bVesteArmadura:Geral",
+					"id": "bWearPowerArmor:General",
 					"text": "Can Use Power Armor",
 					"type": "switcher",
 					"help": "Human companions can climb into an empty power armor nearby, and out of it, when you ask. Needs Follow Orders.",
@@ -775,7 +775,7 @@
 					}
 				},
 				{
-					"id": "bDestino:Geral",
+					"id": "bDestination:General",
 					"text": "Can Move to a Settlement",
 					"type": "switcher",
 					"help": "When you part ways, you can ask to choose where they live: the game's own list of settlements opens. Needs Follow Orders.",
@@ -789,7 +789,7 @@
 				},
 				{
 					"type": "switcher",
-					"id": "bVisao:Geral",
+					"id": "bSight:General",
 					"text": "Can Look",
 					"help": "When you ask about something that has to be seen, the companion looks through their own eyes: at you, or at what you are looking at. One small, low quality picture without shadows is drawn at that moment and sent to your AI model with the question. Costs one extra request. Needs a model that accepts images.",
 					"valueOptions": {
@@ -797,7 +797,7 @@
 					}
 				},
 				{
-					"id": "bLados:Geral",
+					"id": "bLookAround:General",
 					"text": "Look in Any Direction",
 					"type": "switcher",
 					"help": "The companion can also look up at the sky, down, left, right or behind. Needs Can Look.",
@@ -806,7 +806,7 @@
 					}
 				},
 				{
-					"id": "bEspelho:Geral",
+					"id": "bMirror:General",
 					"text": "See Themselves",
 					"type": "switcher",
 					"help": "Ask how they look, and the companion sees their own body from the front, as in a mirror. Needs Can Look.",
@@ -815,7 +815,7 @@
 					}
 				},
 				{
-					"id": "bCeu:Geral",
+					"id": "bSky:General",
 					"text": "Real Sky in Pictures",
 					"type": "switcher",
 					"help": "Draws the clouds, sun, moon and stars of that moment in the picture. Off: only the color of the sky.",
@@ -830,7 +830,7 @@
 			"content": [
 				{
 					"type": "switcher",
-					"id": "bComentarios:Geral",
+					"id": "bRemarks:General",
 					"text": "AI Remarks",
 					"help": "When the game makes a companion comment on their own, about a place, something you did or nothing at all, they say something new instead of the recorded line. The game still decides when. Each remark counts as one line of your limits. If the AI cannot answer in time, you hear the game's own line.",
 					"valueOptions": {
@@ -839,7 +839,7 @@
 				},
 				{
 					"type": "slider",
-					"id": "fComPausa:Geral",
+					"id": "fRemarkPause:General",
 					"text": "Pause Between Remarks (seconds)",
 					"help": "The least time between two AI remarks. A remark the game wants to make sooner is left out.",
 					"valueOptions": {
@@ -850,7 +850,7 @@
 					}
 				},
 				{
-					"id": "fComGuarda:Geral",
+					"id": "fRemarkKept:General",
 					"text": "Kept to Themselves (%)",
 					"type": "slider",
 					"help": "How often, out of 100, a companion notices something the game would have them remark on but says nothing. It is still noted, so they can bring it up later. Nothing is sent to the AI model and the game's own line stays silent. 0: always speaks. 100: never.",
@@ -862,7 +862,7 @@
 					}
 				},
 				{
-					"id": "bParados:Geral",
+					"id": "bStandingOnes:General",
 					"text": "Companions Not With You",
 					"type": "switcher",
 					"help": "Lets companions who are not travelling with you make remarks of their own too. When off, they keep the game's own lines until you choose Talk (AI) on them.",
@@ -876,7 +876,7 @@
 				},
 				{
 					"type": "switcher",
-					"id": "bComOcio:Geral",
+					"id": "bRemarkIdle:General",
 					"text": "Idle Talk",
 					"help": "AI remarks on quiet moments and when you walk up to them. Off: the game's own lines.",
 					"valueOptions": {
@@ -885,7 +885,7 @@
 				},
 				{
 					"type": "switcher",
-					"id": "bComLugares:Geral",
+					"id": "bRemarkPlaces:General",
 					"text": "Places",
 					"help": "AI remarks about the place you are in. Off: the game's own lines.",
 					"valueOptions": {
@@ -894,7 +894,7 @@
 				},
 				{
 					"type": "switcher",
-					"id": "bComAtos:Geral",
+					"id": "bRemarkDeeds:General",
 					"text": "What You Do",
 					"help": "AI remarks about what you just did, such as picking a lock or helping someone. Off: the game's own lines.",
 					"valueOptions": {
@@ -903,7 +903,7 @@
 				},
 				{
 					"type": "switcher",
-					"id": "bComGosto:Geral",
+					"id": "bRemarkAffinity:General",
 					"text": "What They Like and Dislike",
 					"help": "When something you do changes their affinity, they say so in their own words, and the AI model is told what it was and whether they liked it. If the game has a line for that moment, its recording guides the voice. If it has none, they speak up anyway. Off: the game's own reaction.",
 					"valueOptions": {
@@ -912,7 +912,7 @@
 				},
 				{
 					"type": "switcher",
-					"id": "bComLutas:Geral",
+					"id": "bRemarkFights:General",
 					"text": "After a Fight",
 					"help": "AI remarks when a fight or a search ends. Off: the game's own lines.",
 					"valueOptions": {
@@ -921,7 +921,7 @@
 				},
 				{
 					"type": "switcher",
-					"id": "bEntonacao:Geral",
+					"id": "bIntonation:General",
 					"text": "Follow the Game's Intonation",
 					"help": "The voice copies the tone of the recording the game was about to play. The AI that writes the line never sees it. Off: the tone the AI chooses.",
 					"valueOptions": {
@@ -934,7 +934,7 @@
 				},
 				{
 					"type": "switcher",
-					"id": "bEncara:Geral",
+					"id": "bStare:General",
 					"text": "Reacts to Staring",
 					"help": "Stand still and keep looking at a companion, and they will say something about it. Look away before it can happen again.",
 					"valueOptions": {
@@ -943,7 +943,7 @@
 				},
 				{
 					"type": "slider",
-					"id": "fEncara:Geral",
+					"id": "fStare:General",
 					"text": "Staring Time (seconds)",
 					"help": "How long you have to stare before the companion reacts.",
 					"valueOptions": {
@@ -955,7 +955,7 @@
 				},
 				{
 					"type": "slider",
-					"id": "fEncaraPausa:Geral",
+					"id": "fStarePause:General",
 					"text": "Pause Between Stares (minutes)",
 					"help": "The least time between two reactions to staring.",
 					"valueOptions": {
@@ -972,7 +972,7 @@
 			"content": [
 				{
 					"type": "dropdown",
-					"id": "iServico:Geral",
+					"id": "iService:General",
 					"action": {
 						"type": "CallExternalFunction",
 						"plugin": "FullAICompanions",
@@ -1008,7 +1008,7 @@
 				},
 				{
 					"type": "textinput",
-					"id": "sModelo:Geral",
+					"id": "sModel:General",
 					"text": "Model Name",
 					"help": "Leave empty for the usual model: deepseek-flash, openrouter/auto, gpt-6-luna on OpenAI, claude-haiku-5-5 on Claude, or the fastest one your ChatGPT plan offers. Bigger models cost more and take longer to answer. For Ollama, write the name of a model you have installed. Not used with Fiandra.",
 					"valueOptions": {
@@ -1017,7 +1017,7 @@
 				},
 				{
 					"type": "textinput",
-					"id": "sEndereco:Geral",
+					"id": "sAddress:General",
 					"action": {
 						"type": "CallExternalFunction",
 						"plugin": "FullAICompanions",
@@ -1036,7 +1036,7 @@
 				},
 				{
 					"type": "slider",
-					"id": "fContexto:Geral",
+					"id": "fContext:General",
 					"text": "Context Size",
 					"help": "The most tokens the mod sends with each line: rules, character, memory, recent talk and what is around you. More keeps more of the recent talk word for word, and costs more. 8000 suits almost everyone. This slider does not change what a local model loads: for that, set the same size or more in Ollama or LM Studio. If the model was loaded with less, the mod sends no more than that and tells you. With Fiandra it is always 8000.",
 					"valueOptions": {
@@ -1056,7 +1056,7 @@
 				},
 				{
 					"type": "slider",
-					"id": "fResposta:Geral",
+					"id": "fAnswerSeconds:General",
 					"text": "Longest Reply (seconds)",
 					"help": "The most a companion may speak in one reply. Ordinary replies are much shorter.",
 					"valueOptions": {
@@ -1068,7 +1068,7 @@
 				},
 				{
 					"type": "hiddenSwitcher",
-					"id": "bTempVale:Geral",
+					"id": "bTemperatureCounts:General",
 					"text": "",
 					"groupControl": 1,
 					"valueOptions": {
@@ -1078,7 +1078,7 @@
 				{
 					"type": "slider",
 					"groupCondition": 1,
-					"id": "fTempModelo:Geral",
+					"id": "fModelTemperature:General",
 					"text": "Reply Temperature",
 					"help": "Higher makes what the companion says more varied and surprising. Lower keeps it steady. 1 follows orders best. Above it, orders are missed or misread more often. Hidden when the service does not take it. Applies to the next line.",
 					"valueOptions": {
@@ -1094,7 +1094,7 @@
 				},
 				{
 					"type": "slider",
-					"id": "fPorMinuto:Geral",
+					"id": "fPerMinute:General",
 					"text": "Lines per Minute",
 					"help": "The most lines you can send in one minute. Protects your account.",
 					"valueOptions": {
@@ -1106,7 +1106,7 @@
 				},
 				{
 					"type": "slider",
-					"id": "fPorPartida:Geral",
+					"id": "fPerSession:General",
 					"text": "Lines per Session",
 					"help": "The most lines you can send until you close the game. Protects your account.",
 					"valueOptions": {
@@ -1118,7 +1118,7 @@
 				},
 				{
 					"type": "switcher",
-					"id": "bCusto:Geral",
+					"id": "bCostLog:General",
 					"text": "Keep a Cost Record",
 					"help": "Writes one line of numbers for each AI request: when, what kind, tokens and price. No words and no key. The file is AICompanionFramework-calls.csv, in Documents\\My Games\\Fallout4\\F4SE. It stays on this PC.",
 					"valueOptions": {
@@ -1135,7 +1135,7 @@
 					"text": "The companion's words and voice are generated by AI."
 				},
 				{
-					"id": "bVozDoJogo:Geral",
+					"id": "bVoiceFromGame:General",
 					"text": "Take Voices From My Game",
 					"type": "switcher",
 					"help": "The first time you load a game, the recordings each companion's voice is made from are copied out of your own Fallout 4 into Documents\\My Games\\Fallout4\\FullAICompanions\\voices. They never leave this PC. Recordings you put there yourself are not touched.",
@@ -1145,7 +1145,7 @@
 				},
 				{
 					"type": "slider",
-					"id": "fVolume:Geral",
+					"id": "fVolume:General",
 					"text": "Voice Volume (%)",
 					"help": "How loud the AI voice is. 100 is the recorded level. Applies to the next line.",
 					"valueOptions": {
@@ -1157,7 +1157,7 @@
 				},
 				{
 					"type": "slider",
-					"id": "fPausas:Geral",
+					"id": "fPauses:General",
 					"text": "Pause Length (%)",
 					"help": "How long the companion stops between words and phrases. 100 is what the voice model makes, which is slow. Lower is quicker. The words themselves do not change. Applies to the next line.",
 					"valueOptions": {
@@ -1169,7 +1169,7 @@
 				},
 				{
 					"type": "slider",
-					"id": "fTemperatura:Geral",
+					"id": "fTemperature:General",
 					"text": "Voice Temperature",
 					"help": "Higher makes each line less predictable in how it is acted. Lower keeps it steady. Applies to the next reply.",
 					"valueOptions": {
@@ -1184,7 +1184,7 @@
 					"text": "Performance"
 				},
 				{
-					"id": "bPedacos:Geral",
+					"id": "bStream:General",
 					"text": "Start Speaking Sooner",
 					"type": "switcher",
 					"help": "The voice starts as soon as there is enough of the sentence to play without a gap, while the rest is still being made. Off: it waits for the whole sentence. Try it off if you hear pauses in the middle of words.",
@@ -1193,7 +1193,7 @@
 					}
 				},
 				{
-					"id": "iVozOnde:Geral",
+					"id": "iVoiceDevice:General",
 					"text": "Voice Runs On",
 					"type": "dropdown",
 					"help": "Graphics Card is the one to use. On the Processor, a voice as good as this takes several times longer to make than to hear, so the companion answers late. Changing it restarts the voice.",
@@ -1207,7 +1207,7 @@
 				},
 				{
 					"type": "dropdown",
-					"id": "iPlaca:Geral",
+					"id": "iCardPriority:General",
 					"text": "Graphics Card Priority",
 					"help": "Who goes first when the game and the voice need the graphics card at the same moment. Smoother Game: the voice only uses what is left, and may take longer to start. Applies at once.",
 					"valueOptions": {

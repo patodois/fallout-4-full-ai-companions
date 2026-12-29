@@ -204,9 +204,9 @@ namespace hands
 		if (!p || !a_me->parentCell) {
 			return "nothing happened.";
 		}
-		const auto &de = a_me->data.location, &until = a_target->data.location;
-		const float heading = std::atan2(until.x - de.x, until.y - de.y);
-		RE::NiPoint3 hand{ de.x + std::sin(heading) * 45, de.y + std::cos(heading) * 45, de.z + 105 }, finishAt{ until.x, until.y, until.z + 25 };
+		const auto &origin = a_me->data.location, &until = a_target->data.location;
+		const float heading = std::atan2(until.x - origin.x, until.y - origin.y);
+		RE::NiPoint3 hand{ origin.x + std::sin(heading) * 45, origin.y + std::cos(heading) * 45, origin.z + 105 }, finishAt{ until.x, until.y, until.z + 25 };
 		const float farAway = std::hypot(finishAt.x - hand.x, finishAt.y - hand.y), radius = p->data.explosionType->data.outerRadius;
 		const auto name = world::Name(a_target->GetNPC());
 		if (world::DistanceOf(a_j, a_target) < radius * 1.1F + 60) {
@@ -226,11 +226,11 @@ namespace hands
 			// The aim the game checks: a point at the height of where it is pointed. It walks the arc and says what it hits.
 			const RE::NiPoint3 aim{ finishAt.x, finishAt.y, hand.z + std::tan(*a) * farAway };
 			RE::NiPoint3 matches = finishAt;
-			RE::TESObjectREFR* em = nullptr;
+			RE::TESObjectREFR* hitRef = nullptr;
 			float part = 1;
 			using free_t = bool(RE::Actor*, RE::BGSProjectile*, float, const RE::NiPoint3*, const RE::NiPoint3*, RE::NiPoint3*, RE::TESObjectREFR**, float*);
-			const bool freeOne = reinterpret_cast<free_t*>(world::Rva(0x10B0DC0))(a_me, p, velocity, &hand, &aim, &matches, &em, &part);
-			if (!freeOne && em != a_target && std::hypot(matches.x - finishAt.x, matches.y - finishAt.y, matches.z - finishAt.z) > 140) {
+			const bool freeOne = reinterpret_cast<free_t*>(world::Rva(0x10B0DC0))(a_me, p, velocity, &hand, &aim, &matches, &hitRef, &part);
+			if (!freeOne && hitRef != a_target && std::hypot(matches.x - finishAt.x, matches.y - finishAt.y, matches.z - finishAt.z) > 140) {
 				continue;
 			}
 			if (a_launch) {
@@ -248,7 +248,7 @@ namespace hands
 				d->parentCell = a_me->parentCell;
 				std::uint32_t left = 0;
 				reinterpret_cast<std::uint32_t* (*)(std::uint32_t*, const void*)>(world::Rva(0xFCA260))(&left, d);
-				logger::info("granada: longe {:.0f}, angulo {:.2f}, velocidade {:.0f}, peso {:.0f}, raio {:.0f} -> {:08X}", farAway, *a, velocity, weight, radius, left);
+				logger::info("grenade: far {:.0f}, angle {:.2f}, speed {:.0f}, weight {:.0f}, radius {:.0f} -> {:08X}", farAway, *a, velocity, weight, radius, left);
 				return left ? "" : "nothing happened.";
 			}
 			return {};
@@ -380,7 +380,7 @@ namespace hands
 
 	inline void Finish(const std::string& a_t)
 	{
-		logger::info("maos: {}", a_t);
+		logger::info("hands: {}", a_t);
 		world::g_done = a_t;
 		g_t = {};
 	}

@@ -28,7 +28,7 @@ int main(int c, char** v)
 		assert(called::Who("Come here, Curie!", n) == 1 && called::Who("Curie, ask Codsworth.", n) == 1 && called::Who("Codsworth's hat", n) == 0 && called::Who("Curiel, wait", n) == -1 && called::Who("", n) == -1);
 		assert(called::OnlyTheName("Hey, Curie.", "Curie") && called::OnlyTheName("Curie?", "Curie") && !called::OnlyTheName("Curie, wait.", "Curie") && !called::OnlyTheName("Hey.", "Curie"));
 	}
-	if (c == 5 && std::string_view(v[1]) == "/ola") {  // for the tests: writes the introduction and the list of actions as the plugin sends them
+	if (c == 5 && std::string_view(v[1]) == "/hello") {  // for the tests: writes the introduction and the list of actions as the plugin sends them
 		const auto o = game::Hello();
 		std::ofstream(v[2], std::ios::binary) << o.text << '\n' << o.extra;
 		std::ofstream(v[3], std::ios::binary) << game::Actions(v[4][0] == '1', v[4][1] == '1', v[4][2] == '1') << '\n' << game::ACTION_NOTES;
@@ -39,9 +39,9 @@ int main(int c, char** v)
 		std::ofstream(v[3], std::ios::binary) << (w.samples.empty() ? std::string{} : util::MakeWav(w));
 		return 0;
 	}
-	if (c == 7 && std::string_view(v[1]) == "/voz") {  // same: recipe, folders with the sound of each voice, folder with the texts, destination
+	if (c == 7 && std::string_view(v[1]) == "/voice") {  // same: recipe, folders with the sound of each voice, folder with the texts, destination
 		Recipe r; const auto errorText = Recipe::Read(*util::Read(v[2]), "Fallout4.esm", r); std::map<std::string, Recipe::Speech> f; int n = 0;
-		if (!errorText.empty() || !r.Missing(v[6])) { std::printf("%s\n", errorText.empty() ? "nada a fazer" : errorText.c_str()); return 1; }
+		if (!errorText.empty() || !r.Missing(v[6])) { std::printf("%s\n", errorText.empty() ? "nothing to do" : errorText.c_str()); return 1; }
 		const fs::path newOne = std::string(v[6]) + ".part"; const std::string folders[]{ v[3], v[4] };
 		for (std::size_t i = 0; i < r.voices.size(); ++i) {
 			f.clear();
@@ -50,7 +50,7 @@ int main(int c, char** v)
 				if (y.spoken.empty()) { y = { xwm::Read(util::Read(fs::path(folders[i]) / (std::string(x) + ".xwm")).value_or("")), Recipe::Text(util::Read(fs::path(v[5]) / (std::string(x) + ".txt")).value_or("")) }; Recipe::Gain(y.sound); }
 				return &y; });
 		}
-		std::printf("%d ocasioes, %s\n", n, Recipe::Exchange(newOne, v[6], r.mark) && !r.Missing(v[6]) ? "ok" : "NAO");
+		std::printf("%d occasions, %s\n", n, Recipe::Exchange(newOne, v[6], r.mark) && !r.Missing(v[6]) ? "ok" : "NO");
 		return 0;
 	}
 	{	// the voice taken from the game: the recipe, the paths and who keeps the folder
@@ -64,14 +64,14 @@ int main(int c, char** v)
 		const std::string p = "Data\\Sound\\Voice\\Fallout4.esm\\NPCFCurie\\001A9707_2.xwm";
 		assert(Recipe::Number(p) == 2 && Recipe::InTheVoice(p, "RobotCurie") == "Data\\Sound\\Voice\\Fallout4.esm\\RobotCurie\\001A9707_2.xwm" && Recipe::InTheVoice(p, "") == p && Recipe::InTheVoice("x.xwm", "Y") == "x.xwm");
 		assert(Recipe::PathTo("Fallout4.esm", "NPCFCurie", { 0x1A9707, 2 }) == p && Recipe::PathTo("A", "", { 1, 1 }).empty() && Recipe::Text(" a \n b  ") == "a b");
-		const auto d = fs::temp_directory_path() / "fac-teste-voz"; fs::remove_all(d);
+		const auto d = fs::temp_directory_path() / "fac-test-voice"; fs::remove_all(d);
 		assert(toRead("tone=" "0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1\ncalm=1_1,2_1,3_1\nsad=2_1,1_1").empty() && r.Missing(d / "a"));
 		Recipe::Speech good{ { 1000, std::vector<std::int16_t>(2000, 100) }, "oi" }, shortOne{ { 1000, std::vector<std::int16_t>(10, 100) }, "oi" }; Recipe::Gain(good.sound); assert(good.sound.samples[0] > 26000 && good.sound.samples[0] < 26300);
 		const auto build = [&](std::uint32_t bad) { return r.Record(d / "n", [&](const Recipe::Line& l) { return l.ref == bad ? &shortOne : &good; }); };
 		assert(build(2) == 2 && fs::exists(d / "n/calm.2.wav") && !fs::exists(d / "n/calm.3.wav") && fs::exists(d / "n/sad.wav") && !fs::exists(d / "n/sad.2.wav") && *util::Read(d / "n/calm.txt") == "oi" && fs::exists(d / "n/tone.txt"));
 		assert(Recipe::Exchange(d / "n", d / "a", r.mark) && !fs::exists(d / "n") && !r.Missing(d / "a") && util::Read(d / "a/from-your-game.txt")->find(r.mark) != std::string::npos);
-		auto another = r; another.mark = "outra"; assert(another.Missing(d / "a"));  // the recipe changed: redoes it on top, without erasing what is not ours
-		std::ofstream(d / "a/meu.txt") << "x"; assert(build(9) == 2 && Recipe::Exchange(d / "n", d / "a", "outra") && !another.Missing(d / "a") && fs::exists(d / "a/meu.txt") && fs::exists(d / "a/calm.3.wav") && !fs::exists(d / "n"));
+		auto another = r; another.mark = "another"; assert(another.Missing(d / "a"));  // the recipe changed: redoes it on top, without erasing what is not ours
+		std::ofstream(d / "a/mine.txt") << "x"; assert(build(9) == 2 && Recipe::Exchange(d / "n", d / "a", "another") && !another.Missing(d / "a") && fs::exists(d / "a/mine.txt") && fs::exists(d / "a/calm.3.wav") && !fs::exists(d / "n"));
 		fs::remove(d / "a/from-your-game.txt"); assert(!r.Missing(d / "a"));  // without the ticket the folder is the player's
 		assert(toRead("calm=5_1").empty() && r.Record(d / "z", [&](const Recipe::Line&) { return &shortOne; }) == 0); fs::remove_all(d);
 		for (const char* q : { "codsworth", "curie" }) { const auto t = util::Read(fs::path("../package/F4SE/Plugins/FullAICompanions/companions") / q / "voice.txt"); assert(t && toRead(t->c_str()).empty() && r.occasions.size() == 10); for (const auto& o : r.occasions) assert(o.lines.size() == 3); }
@@ -93,7 +93,7 @@ int main(int c, char** v)
 		const auto v = Neighbors(c[1].middle, c, 1, 2, 350);
 		assert(v.size() == 2 && v[0].first == 0 && v[1].first == 2 && std::abs(v[0].second - 31) < 0.1F);
 		Spoken d;
-		d.n = 2, d.em = "Glass", d.period = " (0,3,2)", d.neighbors = { { 1, 0.44F }, { 3, 0.5F } };
+		d.n = 2, d.insideOf = "Glass", d.period = " (0,3,2)", d.neighbors = { { 1, 0.44F }, { 3, 0.5F } };
 		assert(Text(d).starts_with(" The player is looking at 2 (Glass), at (0,3,2); closest to that spot: 1 (0.4 m), 3 (0.5 m)."));
 		d.before = 2;
 		assert(Text(d).find("began") == std::string::npos);
@@ -101,15 +101,15 @@ int main(int c, char** v)
 		assert(Text(d).find("When they began to speak they were looking at 3.") != std::string::npos);
 		assert(Text({ .inHim = true, .period = " (1,1,1)" }).starts_with(" The player is looking at you. "));
 		assert(Text({ .nearby = false, .period = " (1,1,1)", .heading = "north, upwards" }).starts_with(" The player is looking far away, to the north, upwards. "));
-		assert(Text({ .hiddenOne = true, .em = "Raider", .period = " (1,1,1)" }).find("Raider") == std::string::npos);
-		assert(Text({ .em = "Sofa", .period = " (1,1,1)" }).starts_with(" The player is looking at something that is not on the list: Sofa, at (1,1,1). "));
+		assert(Text({ .hiddenOne = true, .insideOf = "Raider", .period = " (1,1,1)" }).find("Raider") == std::string::npos);
+		assert(Text({ .insideOf = "Sofa", .period = " (1,1,1)" }).starts_with(" The player is looking at something that is not on the list: Sofa, at (1,1,1). "));
 	}
 	{
 		using namespace taste;
 		assert(Degree(35) == 2 && Degree(15) == 1 && Degree(0) == 0 && Degree(-15) == -1 && Degree(-35) == -2);
 		const std::map<std::string, std::string> o{ { "cat_event_picklock_topic", "a" }, { "cat_eatcorpse", "b" }, { "cat__event_donateitem_topic", "c" }, { "cat__customevent_mean_topic", "d" }, { "ca__customevent_minsettlementhelp", "e" }, { "something said or done", "f" } };
 		const auto f = [&](const char* k) { return Sentence(k, [&](const std::string& x) { const auto i = o.find(x); return i == o.end() ? std::string{} : i->second; }); };
-		assert(f("ca_event_picklock") == "a" && f("ca_event_eatcorpse") == "b" && f("ca_event_donateitem") == "c" && f("ca__customevent_mean") == "d" && f("ca__customevent_minsettlementhelp") == "e" && f("ca_customevent_codsworthlikes") == "f" && f("ca_event_xxx").empty() && f("outra").empty());
+		assert(f("ca_event_picklock") == "a" && f("ca_event_eatcorpse") == "b" && f("ca_event_donateitem") == "c" && f("ca__customevent_mean") == "d" && f("ca__customevent_minsettlementhelp") == "e" && f("ca_customevent_codsworthlikes") == "f" && f("ca_event_xxx").empty() && f("another").empty());
 	}
 	{
 		for (const float d : { 300.0F, 900.0F, 1500.0F }) for (const float z : { -300.0F, 0.0F, 200.0F }) for (const bool tall : { false, true }) {
@@ -189,19 +189,19 @@ int main(int c, char** v)
 	{
 		std::string p; std::map<std::string, std::uint32_t> m;
 		assert(util::ReadSave("nora-0a1b2c3d\ncodsworth=12\nold-one=7\n", p, m) && p == "nora-0a1b2c3d" && m.size() == 2 && m["codsworth"] == 12);
-		for (const char* x : { "", "../fora\n", "a b\n", "nora\nsem-igual\n", "nora\n..=3\n" }) assert(!util::ReadSave(x, p, m));
+		for (const char* x : { "", "../outside\n", "a b\n", "nora\nno-equals\n", "nora\n..=3\n" }) assert(!util::ReadSave(x, p, m));
 		assert(util::SessionName("Nora O'Neil", 0xAB) == "noraoneil-000000ab" && util::SessionName("\xC3\x89", 1) == "player-00000001" && util::ValidName(util::SessionName(std::string(200, 'a'), 1)));
 	}
 	auto r = util::ReadWav(b);
 	assert(r && r->rate == 24000 && r->samples == w.samples && r->SecondsOf() == 1.0F);
 	for (std::size_t i = 0; i < 60; ++i) util::ReadWav(b.substr(0, i));  // cut short: it cannot crash
 	auto e = b; e[22] = 2; assert(!util::ReadWav(e));                     // stereo
-	assert(!util::ReadWav("lixo"));
-	const std::string j = R"({"keybinds":[{"id":"falar","keycode":65,"modName":"Outro","modifiers":0},{"id":"falar","keycode":72,"modName":"FullAICompanions","modifiers":0}],"version":1})";
-	assert(util::KeyCode(j, "FullAICompanions", "falar") == 72);
-	assert(util::KeyCode(j, "Outro", "falar") == 65);
+	assert(!util::ReadWav("junk"));
+	const std::string j = R"({"keybinds":[{"id":"talk","keycode":65,"modName":"Other","modifiers":0},{"id":"talk","keycode":72,"modName":"FullAICompanions","modifiers":0}],"version":1})";
+	assert(util::KeyCode(j, "FullAICompanions", "talk") == 72);
+	assert(util::KeyCode(j, "Other", "talk") == 65);
 	assert(!util::KeyCode(j, "FullAICompanions", "x") && !util::KeyCode("", "a", "b"));
-	assert(util::KeyCode(R"({"id":"falar","keycode":259,"modName":"M"})", "M", "falar") == 5);
+	assert(util::KeyCode(R"({"id":"talk","keycode":259,"modName":"M"})", "M", "talk") == 5);
 	{
 		constexpr std::uint16_t V = 0x20, A = 0x1000, B = 0x2000;
 		bool d = false;
@@ -260,7 +260,7 @@ int main(int c, char** v)
 	}
 	{
 		namespace fs = std::filesystem;
-		const fs::path r = "companions-prova";
+		const fs::path r = "companions-proof";
 		fs::remove_all(r);
 		const auto build = [&](const char* id, const char* ini, bool profile) {
 			fs::create_directories(r / id);
@@ -269,18 +269,18 @@ int main(int c, char** v)
 			Companion k;
 			return std::pair{ Companion::Read(fs::absolute(r / id), k), k };
 		};
-		const auto [et, ct] = build("tranca", "[Companion]\nname=A\nplugin=A.esp\nreference=1\nlocks=Expert\nterminals=no\n", true);
+		const auto [et, ct] = build("lock", "[Companion]\nname=A\nplugin=A.esp\nreference=1\nlocks=Expert\nterminals=no\n", true);
 		assert(et.empty() && ct.locks == 3 && ct.terminals == 0);
-		assert(!build("tranca", "[Companion]\nname=A\nplugin=A.esp\nreference=1\nlocks=5\n", true).first.empty());
-		fs::remove_all(r / "tranca");
-		const auto [e1, c1] = build("boa", "[Companion]\nname=Curie\nplugin=A.esp\nreference=0x00102249\naddressMale=monsieur\n", true);
-		assert(e1.empty() && c1.id == "boa" && c1.name == "Curie" && c1.ref == 0x102249 && c1.he == "monsieur" && c1.she.empty() && c1.locks == -1 && c1.terminals == -1);
-		assert(!build("sem-perfil", "[Companion]\nname=A\nplugin=A.esp\nreference=1\n", false).first.empty());
-		assert(!build("sem-ini", nullptr, true).first.empty());
-		assert(!build("ref-ruim", "[Companion]\nname=A\nplugin=A.esp\nreference=12zz\n", true).first.empty());
-		assert(!build("sem-ref", "[Companion]\nname=A\nplugin=A.esp\n", true).first.empty());
-		assert(!build("Maiuscula", "[Companion]\nname=A\nplugin=A.esp\nreference=1\n", true).first.empty());
-		assert(Companion::Folders(r).size() == 6 && Companion::Folders("nao-existe").empty());
+		assert(!build("lock", "[Companion]\nname=A\nplugin=A.esp\nreference=1\nlocks=5\n", true).first.empty());
+		fs::remove_all(r / "lock");
+		const auto [e1, c1] = build("good", "[Companion]\nname=Curie\nplugin=A.esp\nreference=0x00102249\naddressMale=monsieur\n", true);
+		assert(e1.empty() && c1.id == "good" && c1.name == "Curie" && c1.ref == 0x102249 && c1.he == "monsieur" && c1.she.empty() && c1.locks == -1 && c1.terminals == -1);
+		assert(!build("no-profile", "[Companion]\nname=A\nplugin=A.esp\nreference=1\n", false).first.empty());
+		assert(!build("no-ini", nullptr, true).first.empty());
+		assert(!build("bad-ref", "[Companion]\nname=A\nplugin=A.esp\nreference=12zz\n", true).first.empty());
+		assert(!build("no-ref", "[Companion]\nname=A\nplugin=A.esp\n", true).first.empty());
+		assert(!build("Uppercase", "[Companion]\nname=A\nplugin=A.esp\nreference=1\n", true).first.empty());
+		assert(Companion::Folders(r).size() == 6 && Companion::Folders("missing").empty());
 		assert(!Companion::ValidId("..") && !Companion::ValidId("a/b") && !Companion::ValidId("a\\b") && !Companion::ValidId(""));
 		fs::remove_all(r);
 		Companion k;
@@ -313,8 +313,8 @@ int main(int c, char** v)
 		assert(o.Send().size() == 9);
 		assert(o.Note("The player laughed.", "Day 1, 13:00, Goodneighbor") && !o.Note("The player laughed.", "x") && o.newOnes.size() == 1 && o.newOnes[0] == "(Day 1, 13:00, Goodneighbor. The player laughed.)");
 		assert(o.Look().size() == 10 && o.newOnes.size() == 1 && o.sent.size() == 9);
-		for (int i = 0; i < 300; ++i) o.Put("A", "fala " + std::to_string(i), "x");
-		assert(o.newOnes.size() == 60 && o.newOnes.back() == "A: fala 299" && util::ReadHeard("lixo\n\x02../x\nA: b\n").empty());
+		for (int i = 0; i < 300; ++i) o.Put("A", "line " + std::to_string(i), "x");
+		assert(o.newOnes.size() == 60 && o.newOnes.back() == "A: line 299" && util::ReadHeard("junk\n\x02../x\nA: b\n").empty());
 	}
 	{	// names of the radio's songs
 		using music::Title;
@@ -329,7 +329,7 @@ int main(int c, char** v)
 		const std::filesystem::path d = std::filesystem::path(game ? game : "") / "Data";
 		music::Read(d / "Fallout4.esm", n);
 		music::Read(d / "DLCNukaWorld.esm", n);
-		music::Read(d / "nao existe.esm", n);
+		music::Read(d / "missing.esm", n);
 		assert(!game || n.size() > 5000 && n.at({ "fallout4.esm", 0x1A7FF1 }) == "Skeeter Davis, The End Of The World" && n.at({ "fallout4.esm", 0x12DA4F }) == "Nat King Cole, Orange Colored Sky");
 		assert(!game || std::any_of(n.begin(), n.end(), [](const auto& x) { return x.first.first == "dlcnukaworld.esm" && x.second == "Red Eye, One Last Score"; }));
 	}
@@ -372,7 +372,7 @@ int main(int c, char** v)
 		assert(f.Text().size() <= facts::Account::MAX + 20 && f.Text().find("Enemy Number 7") != std::string::npos && f.Text().find(" and others") != std::string::npos && f.ReadyOne(2));  // full: goes out at once
 		assert(facts::Which("Mines Disarmed")->group == facts::DeedsDone && facts::Which("Critical Strikes")->group == facts::Criticals && !facts::Which("Hours Slept") && !facts::Which(nullptr));
 		for (const auto& k : facts::TALLIES) { assert(facts::Which(k.name) == &k && std::string(k.sentence).find_first_of("<>[]()\n") == std::string::npos); }
-		for (std::size_t i = 0; i < facts::GROUPS; ++i) { assert(std::string(facts::OPTIONS[i]).starts_with(facts::Unreal(i) ? "bIr" : "bFato")); }
+		for (std::size_t i = 0; i < facts::GROUPS; ++i) { assert(std::string(facts::OPTIONS[i]).starts_with(facts::Unreal(i) ? "bUnreal" : "bFact")); }
 		util::Heard o;
 		assert(o.Note("What happened: the player killed Raider", "Day 3, 14:10, Concord") && o.newOnes.back() == "(Day 3, 14:10, Concord. What happened: the player killed Raider)");
 	}
@@ -380,7 +380,7 @@ int main(int c, char** v)
 		std::ifstream f("../package/F4SE/Plugins/FullAICompanions/gestures/game.txt"); std::vector<gestures::SetOf> c; gestures::Read(f, c);
 		assert(c.size() == 8 && c[0].name == "handy" && c[0].races.size() == 1 && c[0].races[0].number == 0x359F4 && c[0].gestures.size() == 19 && c[2].body == "actors\\character\\" && c[2].gestures.size() == 41 && c[7].gestures.size() == 35);
 		const auto& d = c[0].gestures[14]; assert(d.name == "dust" && d.pieces.size() == 3 && d.pieces[1].number == 0x17B3B0 && d.pieces[1].waiting == 5 && d.pieces[1].file == "fallout4.esm" && d.pieces[2].waiting == 0);
-		const auto x = gestures::Pieces("1A@My Mod.esp:2 2B@Other One.esl"); assert(x.size() == 2 && x[0].file == "my mod.esp" && x[0].waiting == 2 && x[1].file == "other one.esl" && gestures::Pieces("lixo").empty() && gestures::Pieces("@").empty());
+		const auto x = gestures::Pieces("1A@My Mod.esp:2 2B@Other One.esl"); assert(x.size() == 2 && x[0].file == "my mod.esp" && x[0].waiting == 2 && x[1].file == "other one.esl" && gestures::Pieces("junk").empty() && gestures::Pieces("@").empty());
 		std::istringstream m("[handy]\nwave = 1@a.esp\nBAD<x> = 1@a.esp\n[new]\nbody = actors\\x\\\n"); gestures::Read(m, c); assert(c.size() == 9 && c[0].gestures.size() == 20 && c[0].gestures.back().name == "wave");
 	}
 	{	// what the program beside needs to know about the game
@@ -399,5 +399,5 @@ int main(int c, char** v)
 	}
 	for (int i = 1; i < c; ++i) { auto a = util::ReadWav(*util::Read(v[i])); assert(a); std::printf("%s: %.2f s, %u Hz\n", v[i], a->SecondsOf(), a->rate); }
 	assert(util::AcceptsTemperature(0, "") && util::AcceptsTemperature(3, "") && util::AcceptsTemperature(5, "") && !util::AcceptsTemperature(6, "") && !util::AcceptsTemperature(7, "") && !util::AcceptsTemperature(8, "") && util::AcceptsTemperature(4, "") && util::AcceptsTemperature(4, "http://127.0.0.1:8080/v1/chat/completions") && !util::AcceptsTemperature(4, "https://x.y/v1/messages/?a=1") && !util::AcceptsTemperature(4, "https://x.y/v1/responses") && !util::AcceptsTemperature(4, "https://api.openai.com/v1/chat/completions"));
-	std::puts("TUDO CERTO");
+	std::puts("ALL RIGHT");
 }

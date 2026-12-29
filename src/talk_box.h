@@ -186,7 +186,7 @@ public:
 		readyOne = g && g->LoadMovie(*this, uiMovie, "FullAICompanionsTalk", nullptr, RE::Scaleform::GFx::Movie::ScaleModeType::kShowAll, 0.0F) && uiMovie && (symbol ? icon.CreateOnScreen(*uiMovie, symbolX, symbolY, symbolSize) : Assemble());
 		dictated = false;
 		if (!readyOne) {
-			logger::error("caixa de texto: nao consegui montar");
+			logger::error("text box: could not build it");
 		}
 		{
 			std::scoped_lock l(guard);
@@ -531,13 +531,13 @@ private:
 		const auto m = uiMovie->asMovieRoot.get();
 		ValueOf root, background, g;
 		if (!m || !uiMovie->GetVariable(&root, "root") || !root.IsObject()) {
-			logger::error("caixa de texto: o filme nao tem raiz");
+			logger::error("text box: the movie has no root");
 			return false;
 		}
 		constexpr double X = 230, Y = 500, L = 820, A = 150;
 		m->CreateObject(&background, "flash.display.Shape");
 		if (!background.IsObject() || !background.GetMember("graphics", &g) || !g.IsObject()) {
-			logger::error("caixa de texto: sem fundo");
+			logger::error("text box: no background");
 			return false;
 		}
 		const auto filled = [&](std::uint32_t a_c, double a_f, double x, double y, double l, double a) {
@@ -560,7 +560,7 @@ private:
 		                Text(root, field, X + 20 + M, Y + 38, L - 40 - M, 82, 21, "left", "", 1.0) &&
 		                Text(root, footer, X + 20, Y + A - 30, L - 40, 24, 15, "right", hint.c_str(), 0.75);
 		if (!ok) {
-			logger::error("caixa de texto: sem os textos");
+			logger::error("text box: no texts");
 		}
 		return ok;
 	}

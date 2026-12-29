@@ -38,7 +38,7 @@ The others in the base game have none. Write the line without the backslash.
 - `addressMale` and `addressFemale` are what the companion calls the player. Leave them out to let the profile decide.
 - `locks` and `terminals` are optional: what this companion can open. See [Locks and terminals](#locks-and-terminals).
 - `speech=no` is for an animal. No voice and no subtitles: the model answers only with gestures and orders. It gets short rules of its own and only what an animal would notice, and no memory summaries are written. Dogmeat is the example.
-- Each companion can be turned off by itself: the setting is `bQuem_<id>`, on when it is not there. To put a switch in the menu, add an entry with that id to `MCM/Config/FullAICompanions/config.json`, as Codsworth has.
+- Each companion can be turned off by itself: the setting is `bWho_<id>`, on when it is not there. To put a switch in the menu, add an entry with that id to `MCM/Config/FullAICompanions/config.json`, as Codsworth has.
 
 ## profile.txt
 

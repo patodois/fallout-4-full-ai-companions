@@ -39,13 +39,13 @@ The project is called Fallout 4 Full AI Companions. Files, folders and settings 
 | `test.cpp` | Tests without the game |
 | `build.py` | Joins the plugin, `package/` and a built framework into one mod folder |
 
-Comments and names in the code are in Portuguese for now. Everything a player or a mod author reads is in English.
+Everything is in English: names, comments, log lines, setting names, file names and guides.
 
 ## Rules
 
 1. **The game thread is sacred.** No network, disk or model work in the game's main thread. Work that repeats is a few reads, not a scan. The camera for pictures exists only for the frame of the picture.
 2. **Every feature has an option in the menu**: the entry in `config.json`, its default in `settings.ini`, and the code that reads it. All three, or it does not work. Keep existing ids, or players lose their settings.
-3. **A character is a folder**, not code: `package/F4SE/Plugins/FullAICompanions/companions/<id>/`, plus one switch in the menu, `bQuem_<id>`. A character that is off is the game's own character: ask `Ator`, never the game directly, so that it stays that way.
+3. **A character is a folder**, not code: `package/F4SE/Plugins/FullAICompanions/companions/<id>/`, plus one switch in the menu, `bWho_<id>`. A character that is off is the game's own character: ask `Ator`, never the game directly, so that it stays that way.
 4. **Profiles** are in English, in your own words, about 300 of them, adult characters only. Never paste lines from the game. Keep out whatever the game or another mod can change: clothes, weapons, parts, who is alive, what happened in the story, who the player is.
 5. **Never commit** keys, recordings, voice samples, anything taken from the game's files, or paths of your own PC. Nothing the player says goes into a log.
 6. **Text for the model:** state facts and let it decide. Do not force length, questions or mood, do not give sample lines, and do not claim what the game or another mod may change. What `game.h` sends stays identical between lines, so the provider can cache it.

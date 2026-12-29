@@ -28,7 +28,7 @@ public:
 			std::ifstream f(p);
 			gestures::Read(f, everyone);
 		}
-		logger::info("gestos: {} conjuntos de {} arquivos", everyone.size(), v.size());
+		logger::info("gestures: {} sets from {} files", everyone.size(), v.size());
 	}
 
 	// The body of now (it changes with the robot workbench and with power armor).
@@ -72,14 +72,14 @@ public:
 		std::scoped_lock l(guard);
 		if (v != voice) {
 			voice = v;
-			logger::info("voz do jogo: {}", voice);
+			logger::info("voice in the game: {}", voice);
 		}
 		const auto before = body;
 		body = c;
 		faces = hasFace ? r : nullptr;
 		list = "\nBody.emotes=" + join(body) + "\nBody.faces=" + join(faces);
 		if (body != before) {
-			logger::info("gestos: corpo '{}'{}", body ? body->name : "nenhum", faces ? " com rosto" : "");
+			logger::info("gestures: body '{}'{}", body ? body->name : "none", faces ? " with a face" : "");
 		}
 	}
 

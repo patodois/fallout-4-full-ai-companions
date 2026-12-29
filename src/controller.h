@@ -38,14 +38,14 @@ public:
 			return Holding(a_b, a_pairOf, a_now, a_fired);
 		}
 		const bool view = (a_b & VIEW) != 0;
-		const bool par = a_pairOf && (a_b & a_pairOf) != 0;
+		const bool pairDown = a_pairOf && (a_b & a_pairOf) != 0;
 		if (!a_pairOf) {
 			mode = Mode::FreeOne;
 			return a_b;
 		}
 		switch (mode) {
 		case Mode::FreeOne:
-			if (view && par) {  // the other button was already pressed: it is not the shortcut
+			if (view && pairDown) {  // the other button was already pressed: it is not the shortcut
 				mode = Mode::Released;
 				return a_b;
 			}
@@ -59,7 +59,7 @@ public:
 			}
 			return a_b;
 		case Mode::Waiting:
-			if (view && par) {
+			if (view && pairDown) {
 				mode = Mode::PairOf;
 				a_fired = true;
 				return a_b & ~(VIEW | a_pairOf);
@@ -80,7 +80,7 @@ public:
 			}
 			return a_b;
 		case Mode::PairOf:
-			if (!view && !par) {
+			if (!view && !pairDown) {
 				mode = Mode::FreeOne;
 				return a_b;
 			}

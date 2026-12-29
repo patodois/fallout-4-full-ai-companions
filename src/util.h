@@ -37,12 +37,12 @@ namespace util
 		if (!q || x.size() < q * 30) {
 			return;
 		}
-		const auto strength = [&](std::size_t de, std::size_t until) {
+		const auto strength = [&](std::size_t origin, std::size_t until) {
 			double s = 0;
-			for (std::size_t i = de; i < until; ++i) {
+			for (std::size_t i = origin; i < until; ++i) {
 				s += static_cast<double>(x[i]) * x[i];
 			}
-			return std::sqrt(s / static_cast<double>(until - de));
+			return std::sqrt(s / static_cast<double>(until - origin));
 		};
 		std::vector<double> f;
 		for (std::size_t i = 0; i + q <= x.size(); i += q) {

@@ -74,10 +74,10 @@ namespace stream
 				const std::size_t entire = mutedOnes * q, shortOne = SHORT_ONE * q;
 				const auto must = entire <= shortOne ? entire : shortOne + static_cast<std::size_t>(static_cast<float>(entire - shortOne) * stay);
 				const auto remains = must - BEGINNING * q;
-				const auto de = a_until - remains, cutAt = a_until - (mutedOnes - BEGINNING) * q;
+				const auto origin = a_until - remains, cutAt = a_until - (mutedOnes - BEGINNING) * q;
 				for (std::size_t k = 0; k < remains; ++k) {
-					const float g = de == cutAt || k >= q ? 1.0F : static_cast<float>(k) / static_cast<float>(q);
-					a_s.push_back(static_cast<std::int16_t>(static_cast<float>(x[cutAt + (std::min)(k, remains - 1)]) * (1 - g) + static_cast<float>(x[de + k]) * g));
+					const float g = origin == cutAt || k >= q ? 1.0F : static_cast<float>(k) / static_cast<float>(q);
+					a_s.push_back(static_cast<std::int16_t>(static_cast<float>(x[cutAt + (std::min)(k, remains - 1)]) * (1 - g) + static_cast<float>(x[origin + k]) * g));
 				}
 			}
 			mutedOnes = 0;

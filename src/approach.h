@@ -30,7 +30,7 @@ public:
 	void Begin(RE::Actor* a_it)
 	{
 		if (whom && whom != a_it->GetFormID()) {
-			Release("outro companion");
+			Release("another companion");
 		}
 		if (!whom) {
 			arrived = false;
@@ -85,17 +85,17 @@ public:
 			return;
 		}
 		if (now > until + (come && !arrived && !gaveUp ? 30000 : 0)) {  // whoever is on the way finishes arriving
-			return Release("fim da conversa");
+			return Release("end of the conversation");
 		}
 		if (world::InCombat(a) || world::InCombat(j) || world::Hostile(a, j)) {
 			return Release("combate");
 		}
 		if (a->GetCurrentScene() || !world::SamePlace(a, j)) {
-			return Release("cena ou outro lugar");
+			return Release("a scene or another place");
 		}
 		const float d = world::DistanceOf(a, j);
 		if (d > 2800 || (arrived && d > WENT)) {
-			return Release("o jogador se afastou");
+			return Release("the player moved away");
 		}
 		if (!look) {
 			TurnTo(a, j);
@@ -122,7 +122,7 @@ public:
 				standing = now;
 			} else if (standing && now - standing > 6000) {
 				gaveUp = true;  // something is in the way: talks from where they are
-				logger::info("encontro: sem caminho, parou a {:.0f}", d);
+				logger::info("meeting: no path, stopped at {:.0f}", d);
 				return;
 			}
 			standing = standing ? standing : now;
@@ -131,7 +131,7 @@ public:
 		if (!arrived) {
 			arrived = true;
 			until = (std::max)(until.load(), now + 5000);
-			logger::info("encontro: chegou a {:.0f}", d);
+			logger::info("meeting: arrived at {:.0f}", d);
 		}
 		smallest = 1.0e9F;
 		standing = 0;
@@ -149,7 +149,7 @@ public:
 			if (!look) {
 				reinterpret_cast<void (*)(void*, RE::Actor*)>(world::Rva(0xE45500))(a->currentProcess, a);
 			}
-			logger::info("encontro: soltou ({})", a_per);
+			logger::info("meeting: let go ({})", a_per);
 		}
 		whom = 0;
 	}

@@ -2,7 +2,7 @@
   "modName": "FullAICompanions",
   "keybinds": [
     {
-      "id": "falar",
+      "id": "talk",
       "desc": "Talk to the companion",
       "action": { "type": "SendEvent", "form": "Fallout4.esm|1", "event": "FullAICompanions_Talk" }
     }

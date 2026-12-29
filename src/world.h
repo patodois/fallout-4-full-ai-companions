@@ -537,7 +537,7 @@ namespace world
 	struct Gaze
 	{
 		pointTo::Radius radius;
-		RE::NiPointer<RE::TESObjectREFR> em;  // where the view landed, if it is something of the game and not a wall or the floor
+		RE::NiPointer<RE::TESObjectREFR> insideOf;  // where the view landed, if it is something of the game and not a wall or the floor
 	};
 	// A ray through the center of the screen, with the same layers as the game's crosshair (UpdatePickRef, 9DE450). Main thread only.
 	inline std::optional<Gaze> WhereLooking(RE::PlayerCharacter* a_j)
@@ -557,10 +557,10 @@ namespace world
 		}
 		// In third person the view starts at the player: what is between them and the camera does not matter.
 		const float advanceBy = std::clamp(pointTo::Times({ p.x - c.x, p.y - c.y, p.z + 100 - c.z }, o.radius.heading), 0.0F, 1000.0F);
-		o.radius.de = { c.x + f.x * advanceBy, c.y + f.y * advanceBy, c.z + f.z * advanceBy };
+		o.radius.origin = { c.x + f.x * advanceBy, c.y + f.y * advanceBy, c.z + f.z * advanceBy };
 		o.radius.until = 10000;  // about 140 meters
 		const auto finishAt = o.radius.Period();
-		const RE::NiPoint3 de{ o.radius.de.x, o.radius.de.y, o.radius.de.z }, until{ finishAt.x, finishAt.y, finishAt.z };
+		const RE::NiPoint3 origin{ o.radius.origin.x, o.radius.origin.y, o.radius.origin.z }, until{ finishAt.x, finishAt.y, finishAt.z };
 		std::uint32_t group = 6;
 		if (reinterpret_cast<void* (*)(RE::Actor*)>(Rva(0xD73A00))(a_j)) {  // it has a body in the physics: the ray goes through it
 			std::uint32_t filter = 0;
@@ -569,7 +569,7 @@ namespace world
 		}
 		alignas(16) std::byte q[0xE0]{};  // bhkPickData
 		reinterpret_cast<void* (*)(void*)>(Rva(0x1F760))(q);
-		reinterpret_cast<void (*)(void*, const RE::NiPoint3&, const RE::NiPoint3&)>(Rva(0x266C0))(q, de, until);
+		reinterpret_cast<void (*)(void*, const RE::NiPoint3&, const RE::NiPoint3&)>(Rva(0x266C0))(q, origin, until);
 		*reinterpret_cast<std::uint32_t*>(q + 0x0C) = group << 16;
 		*reinterpret_cast<std::uint64_t*>(q + 0xC8) = 0x37C0EEF7EULL;
 		q[0xDD] = std::byte{ 0 };  // it cannot give up for lack of time in the frame
@@ -577,7 +577,7 @@ namespace world
 			o.radius.hitIt = true;
 			o.radius.until *= std::clamp(*reinterpret_cast<const float*>(q + 0x80), 0.0F, 1.0F);
 			if (const auto n = reinterpret_cast<void* (*)(const void*, const void*)>(Rva(0x1D72D40))(q, q + 0x60)) {
-				o.em.reset(reinterpret_cast<RE::TESObjectREFR* (*)(void*)>(Rva(0x408580))(n));
+				o.insideOf.reset(reinterpret_cast<RE::TESObjectREFR* (*)(void*)>(Rva(0x408580))(n));
 			}
 		}
 		reinterpret_cast<void (*)(void*)>(Rva(0x203F0))(q);
@@ -688,7 +688,7 @@ namespace world
 	// What they look at this moment: what the game marked, or where the view lands, or what goes closest to the center of the screen.
 	inline RE::NiPointer<RE::TESObjectREFR> LookedAt(RE::Actor* a_me, RE::PlayerCharacter* a_j, const Gaze& a_that, const std::vector<Nearby>& a_v, bool& a_hiddenOne)
 	{
-		for (const auto& r : { Marked(), a_that.em }) {
+		for (const auto& r : { Marked(), a_that.insideOf }) {
 			if (r && (r.get() == a_me || Describe(a_me, a_j, r.get(), &a_hiddenOne))) {
 				return r;
 			}
@@ -764,11 +764,11 @@ namespace world
 			were.push_back(a_p);
 			s += fmt::format(FMT_STRING("{}{} {}, {} m{}{})"), s.empty() ? "" : ", ", g_list.size(), a_p.text, static_cast<int>(a_p.farAway / 70.0F + 0.5F), g_positions ? "," : "", g_positions ? Position(a_p.r.get(), a_j) : "");
 		};
-		constexpr std::size_t CABE = 2600;  // with many dressed people the list would grow too much; the farthest stay out
-		for (std::size_t i = 0; i < std::min<std::size_t>(people.size(), 10) && s.size() < CABE; ++i) {
+		constexpr std::size_t ROOM_FOR_LIST = 2600;  // with many dressed people the list would grow too much; the farthest stay out
+		for (std::size_t i = 0; i < std::min<std::size_t>(people.size(), 10) && s.size() < ROOM_FOR_LIST; ++i) {
 			put(people[i]);
 		}
-		for (std::size_t i = 0; i < std::min<std::size_t>(things.size(), 16) && s.size() < CABE; ++i) {
+		for (std::size_t i = 0; i < std::min<std::size_t>(things.size(), 16) && s.size() < ROOM_FOR_LIST; ++i) {
 			put(things[i]);
 		}
 		// What they look at enters the list even far from the companion or after the cut.
@@ -799,7 +799,7 @@ namespace world
 			d.nearby = d.n || o->radius.hitIt;
 			d.heading = Trail::Heading(o->radius.heading.x, o->radius.heading.y) + (o->radius.heading.z > 0.35F ? ", upwards"s : o->radius.heading.z < -0.35F ? ", downwards"s : ""s);
 			const auto period = d.n ? Middle(r.get()).middle : o->radius.Period();
-			d.em = d.n ? Name(r->As<RE::Actor>() ? static_cast<const RE::TESForm*>(r->As<RE::Actor>()->GetNPC()) : r->data.objectReference) : o->em && !d.hiddenOne && !o->em->As<RE::Actor>() ? Name(o->em->data.objectReference) : ""s;
+			d.insideOf = d.n ? Name(r->As<RE::Actor>() ? static_cast<const RE::TESForm*>(r->As<RE::Actor>()->GetNPC()) : r->data.objectReference) : o->insideOf && !d.hiddenOne && !o->insideOf->As<RE::Actor>() ? Name(o->insideOf->data.objectReference) : ""s;
 			if (g_positions) {
 				const auto& p = a_j->data.location;
 				d.period = Trail::PairOf({ period.x, period.y, period.z }, { p.x, p.y, p.z });
@@ -812,7 +812,7 @@ namespace world
 				d.neighbors.emplace_back(i + 1, m / 70.0F);
 			}
 			look = pointTo::Text(d);
-			logger::info("olhar do jogador: numero {}, {} m, {} vizinhas{}{}", d.n, static_cast<int>(o->radius.until / 70.0F), d.neighbors.size(), d.inHim ? ", no companion" : "", d.hiddenOne ? ", em quem ele nao ve" : "");
+			logger::info("the player's gaze: number {}, {} m, {} neighbors{}{}", d.n, static_cast<int>(o->radius.until / 70.0F), d.neighbors.size(), d.inHim ? ", no companion" : "", d.hiddenOne ? ", on someone they do not see" : "");
 		}
 		if (s.empty()) {
 			return look + " Nothing of note nearby.";

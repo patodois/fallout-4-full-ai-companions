@@ -127,7 +127,7 @@ namespace facts
 		Counts,
 		GROUPS
 	};
-	inline constexpr const char* OPTIONS[GROUPS]{ "bFatoRendicao", "bFatoFeitos", "bFatoLuta", "bFatoDia", "bFatoCrime", "bFatoLugares", "bFatoSorte", "bIrCritico", "bIrNivel", "bIrRelacao", "bIrLendario", "bIrTampinhas", "bIrColonia", "bIrContas" };
+	inline constexpr const char* OPTIONS[GROUPS]{ "bFactSurrender", "bFactDeeds", "bFactFight", "bFactDay", "bFactCrime", "bFactPlaces", "bFactLuck", "bUnrealCritical", "bUnrealLevel", "bUnrealRelation", "bUnrealLegendary", "bUnrealCaps", "bUnrealSettlement", "bUnrealCounts" };
 	constexpr bool Unreal(std::size_t a_g) { return a_g >= Criticals; }
 
 	// What the player picks up from the floor, a piece of furniture or a body never becomes a note. The game's trigger still yields a remark now and then,

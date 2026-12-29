@@ -53,7 +53,7 @@ namespace remarks
 	inline std::function<void(RE::Actor*, Request)> ask, note;
 	inline std::function<bool(const std::string&)> repeatedOne;  // does this reason already become a note some other way?
 
-	constexpr auto MUTED = "Data\\Sound\\Voice\\FullAICompanions\\mudo.wav";
+	constexpr auto MUTED = "Data\\Sound\\Voice\\FullAICompanions\\silent.wav";
 
 	// "key = sentence", one per line; # starts a comment.
 	inline std::map<std::string, std::string> ReadPairs(const std::filesystem::path& a_p)
@@ -183,13 +183,13 @@ namespace remarks
 					a_remarkNote += (a_remarkNote.empty() ? "" : " ") + g.sentence;
 				}
 			}
-			logger::info("motivo: {}", name);
+			logger::info("reason: {}", name);
 			return sentence;
 		}
 		if (kind == 5 && (sub == 0x43 || sub == 0x45)) {
 			const auto k = sub == 0x43 ? "combat over" : "enemy lost";
 			const auto f = g_fights ? Occasion(k) : std::string{};
-			logger::info("motivo: {}", k);
+			logger::info("reason: {}", k);
 			a_remarkNote = repeatedOne && repeatedOne(k) ? std::string{} : f;
 			return f;
 		}
@@ -197,7 +197,7 @@ namespace remarks
 			const std::string name(a_t->subtypeKeyword->formEditorID.c_str() ? a_t->subtypeKeyword->formEditorID.c_str() : "");
 			const auto k = Lowercase(name.c_str());
 			const auto f = (k.starts_with("aot_") ? g_places : g_deeds) ? Occasion(k) : std::string{};
-			logger::info("motivo: {}", name);
+			logger::info("reason: {}", name);
 			a_remarkNote = repeatedOne && repeatedOne(k) ? std::string{} : f;
 			return f;
 		}

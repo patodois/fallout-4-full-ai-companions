@@ -104,7 +104,7 @@ private:
 		const bool command = reinterpret_cast<bool (*)(RE::Actor*, bool)>(world::Rva(0xDA74B0))(a, true) && !reinterpret_cast<bool (*)(const RE::Actor*)>(world::Rva(0xCA55D0))(a);
 		const auto life = (*reinterpret_cast<const std::uint32_t*>(reinterpret_cast<const std::byte*>(a) + 0x130) >> 17) & 0xF;
 		// If the conversation changes companion by itself again, this line tells in what state it started.
-		logger::info("opcao: '{}' em {:08X}; comando={} viaja={} cena={} conversa aberta={} vida={}", a_r->GetFormID() ? "normal" : "", a_r->GetFormID(), command, world::Travels(a), a->GetCurrentScene() != nullptr, isOpen, life);
+		logger::info("option: '{}' on {:08X}; command={} travels={} scene={} open conversation={} health={}", a_r->GetFormID() ? "normal" : "", a_r->GetFormID(), command, world::Travels(a), a->GetCurrentScene() != nullptr, isOpen, life);
 		if (!command) {
 			reinterpret_cast<bool (*)(RE::PlayerCharacter*)>(world::Rva(0xEACF30))(j);
 			return;
