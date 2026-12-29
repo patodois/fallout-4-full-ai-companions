@@ -17,7 +17,7 @@ Codsworth and Curie are ready to play, Curie both as a robot and as a synth. Dog
 - **Ask what they see.** They look at you, ahead, at the sky or behind you, and tell you about it.
 - **Be remembered.** Each playthrough has its own memory. Load an older save and they only know what they knew then.
 - **Travel with someone who notices.** Fights, places, the weather, your wounds, a stolen teddy bear. Now and then they speak up on their own, and when you do something they like or dislike, they tell you why.
-- **Hear them.** An optional voice runs on your PC, with gestures and expressions to go with the words. It is a separate download, and no voice recordings come with it.
+- **Hear them.** An optional voice runs on your PC, with gestures and expressions to go with the words. No voice recordings come with it.
 
 Everything has a switch in the Mod Configuration Menu. Turn a companion off there and you get the original one back.
 
@@ -30,7 +30,7 @@ Everything has a switch in the Mod Configuration Menu. Turn a companion off ther
   - **Online, with your ChatGPT plan:** you sign in on OpenAI's page, and lines count towards the usage of your plan.
   - **On your PC:** Ollama or LM Studio. No key and no bill, but it shares your graphics card or processor with the game.
 
-The voice and the microphone are optional, and are not in the main file: see [Voice and microphone](#voice-and-microphone).
+The voice and the microphone are optional. The mod comes in two versions, with voice and without: download only one. See [Voice and microphone](#voice-and-microphone).
 
 ## First steps
 
@@ -43,17 +43,19 @@ You can change the key and the button in the same menu.
 
 ## Voice and microphone
 
-Without these, companions answer in subtitles and you type.
+Without them, companions answer in subtitles and you type.
 
 ### The voice
 
 A line starts to play while the rest of it is still being made, so the wait is shorter. If your PC is slow at it, the start waits just long enough to avoid gaps. To always hear whole sentences instead, turn off **Start Speaking Sooner** in the menu.
 
-**From Nexus Mods:** the mod will have a second file there, **Full AI Companions - Voice** (about 1.5 GB). Install it like any other mod, beside the main one. It brings the engine and the model below, already in place.
+**There are two downloads, and you need only one of them.** Both are the whole mod:
+- **With voice** (about 1.5 GB): the engine and the model below are already in place. There is nothing else to install.
+- **Without voice** (a few MB): companions answer in subtitles. To hear them later, install the other one over it.
 
-**Either way, the companion's own voice comes from your game.** The first time you load a save, the mod copies the few recordings it needs out of your own Fallout 4, a matter of seconds, and keeps them in the `voices` folder on your PC. There is nothing to prepare. It only happens once, and **Take Voices From My Game** in the menu turns it off. If you put recordings of your own there, they are left alone: see [Voice](package/F4SE/Plugins/FullAICompanions/HOW-TO-ADD-A-COMPANION.md#voice).
+**The companion's own voice comes from your game.** The first time you load a save, the mod copies the few recordings it needs out of your own Fallout 4, a matter of seconds, and keeps them in the `voices` folder on your PC. There is nothing to prepare. It only happens once, and **Take Voices From My Game** in the menu turns it off. If you put recordings of your own there, they are left alone: see [Voice](package/F4SE/Plugins/FullAICompanions/HOW-TO-ADD-A-COMPANION.md#voice).
 
-**By hand:** it is the same thing, in two downloads. In the menu, **Open Folder** opens `Documents\My Games\Fallout4\FullAICompanions`. Inside it, make a folder called `engine`. Unzip all of the engine into it, then put the model there too and rename it to `voice.gguf`.
+**By hand:** you can also add the voice to the version without it, in two downloads. In the menu, **Open Folder** opens `Documents\My Games\Fallout4\FullAICompanions`. Inside it, make a folder called `engine`. Unzip all of the engine into it, then put the model there too and rename it to `voice.gguf`.
 
 This is the approved model, the one the mod was tuned and tested with. It is only good in English:
 
@@ -67,7 +69,7 @@ This is the approved model, the one the mod was tuned and tested with. It is onl
 
 ### The microphone
 
-It uses the same engine as the voice. Install the voice first, or only the engine by hand.
+It uses the same engine as the voice. The version with voice already has it; for the other one, add only the engine by hand, as above. The model that understands speech is a separate download.
 
 In `Documents\My Games\Fallout4\FullAICompanions`, make a folder `engine\speech` and put in it one or more of these, from [this page](https://huggingface.co/audio-cpp/audio.cpp-gguf/tree/main):
 - `cohere-transcribe-2.0-nano-q8_0.gguf` (0.5 GB): the most accurate, ten languages.
