@@ -441,6 +441,15 @@
 					}
 				},
 				{
+					"id": "bOlhar:Geral",
+					"text": "Knows What You Look At",
+					"type": "switcher",
+					"help": "When you talk, your AI model is told which person or thing you are looking at, the exact spot, and what is closest to it. So you can say \"take that one\" or \"who is that over there?\".",
+					"valueOptions": {
+						"sourceType": "ModSettingBool"
+					}
+				},
+				{
 					"id": "bRastro:Geral",
 					"text": "Senses Movement",
 					"type": "switcher",

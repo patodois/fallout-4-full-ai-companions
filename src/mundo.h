@@ -2,6 +2,7 @@
 // O que o companion percebe do jogo e o que ele consegue fazer nele. Tudo no fio principal.
 // As acoes usam os proprios scripts e funcoes do jogo, com as regras dele: afinidade com os gostos e a espera de cada
 // companion, dispensa, distancia, ordens. Enderecos: Fallout 4 1.10.163.
+#include "aponta.h"
 #include "rastro.h"
 #include <cmath>
 #include <cstddef>
@@ -187,22 +188,28 @@ namespace mundo
 		}
 		RE::BSAutoLock l(m->equippedItemsLock);
 		for (const auto& e : m->equippedItems) {
-			if (e.item.object && e.item.object->Is(RE::ENUM_FORM_ID::kWEAP)) {
+			if (e.item.object && e.equipIndex.index != 2 && e.item.object->Is(RE::ENUM_FORM_ID::kWEAP)) {  // 2 = a granada, que nao esta na mao
 				return Nome(e.item.object);
 			}
 		}
 		return {};
 	}
 
+	// Sacando ou ja sacada; guardar e guardada contam como fora da mao.
+	inline bool NaMao(const RE::Actor* a_a)
+	{
+		return a_a->weaponState >= RE::WEAPON_STATE::kWantToDraw && a_a->weaponState <= RE::WEAPON_STATE::kDrawn;
+	}
+
 	// As roupas e armaduras no corpo, sem repetir.
-	inline std::string Veste(const RE::TESObjectREFR* a_r)
+	inline std::string Veste(const RE::TESObjectREFR* a_r, int a_max = 8)
 	{
 		std::string s;
 		int n = 0;
 		if (const auto i = a_r->inventoryList) {
 			RE::BSAutoReadLock l(i->rwLock);
 			for (const auto& e : i->data) {
-				if (!e.object || !e.object->Is(RE::ENUM_FORM_ID::kARMO) || n == 8) {
+				if (!e.object || !e.object->Is(RE::ENUM_FORM_ID::kARMO) || n == a_max) {
 					continue;
 				}
 				for (auto p = e.stackData.get(); p; p = p->nextStack.get()) {
@@ -510,94 +517,283 @@ namespace mundo
 	inline bool CabeNaArmadura(const RE::Actor* a_a) { return a_a && g_veste && Marca(a_a, 0x13794) && !Marca(a_a, 0x6D7B6) && !Marca(a_a, 0x2CB73); }
 	constexpr std::uint32_t ARMADURA_VAZIA = 0x3430B;  // FurnitureTypePowerArmor
 
-	inline std::string Lista(RE::Actor* a_eu, RE::PlayerCharacter* a_j)
+	// ------------------------------------------------------------ para onde o jogador olha
+	inline std::atomic<bool> g_olhar{ true };
+	inline Handle g_antes;                  // o que ele olhava ao abrir a conversa...
+	inline std::uint64_t g_antesHora = 0;   // ...e quando
+
+	// O que esta marcado para ativar, inclusive o alvo escolhido por mods de selecao (eles gravam no mesmo lugar).
+	inline RE::NiPointer<RE::TESObjectREFR> Marcado()
 	{
-		const bool cabe = CabeNaArmadura(a_eu);
+		const auto v = *reinterpret_cast<void**>(Rva(0x58E2B30));
+		RE::ObjectRefHandle h;
+		if (v) {
+			reinterpret_cast<void* (*)(void*, RE::ObjectRefHandle*)>(Rva(0x9DDDF0))(v, &h);
+		}
+		return h.get();
+	}
+
+	struct Olhar
+	{
+		aponta::Raio raio;
+		RE::NiPointer<RE::TESObjectREFR> em;  // onde a vista bateu, se for algo do jogo e nao parede ou chao
+	};
+	// Um raio pelo centro da tela, com as mesmas camadas da mira do jogo (UpdatePickRef, 9DE450). So no fio principal.
+	inline std::optional<Olhar> OndeOlha(RE::PlayerCharacter* a_j)
+	{
+		const auto tela = *reinterpret_cast<const RE::NiAVObject* const*>(Rva(0x6723238));
+		const auto mundo = a_j && a_j->parentCell ? reinterpret_cast<void* (*)(void*)>(Rva(0x3B49A0))(a_j->parentCell) : nullptr;
+		if (!tela || !mundo) {
+			return std::nullopt;
+		}
+		const auto& c = tela->world.translate;
+		const auto& p = a_j->data.location;
+		const auto& f = tela->world.rotate.entry[0].v;
+		Olhar o;
+		o.raio.rumo = { f.x, f.y, f.z };
+		if (std::abs(aponta::Mede(o.raio.rumo) - 1) > 0.05F) {
+			return std::nullopt;
+		}
+		// Em terceira pessoa a vista comeca na altura do jogador: o que esta entre ele e a camera nao interessa.
+		const float adianta = std::clamp(aponta::Vezes({ p.x - c.x, p.y - c.y, p.z + 100 - c.z }, o.raio.rumo), 0.0F, 1000.0F);
+		o.raio.de = { c.x + f.x * adianta, c.y + f.y * adianta, c.z + f.z * adianta };
+		o.raio.ate = 10000;  // uns 140 metros
+		const auto fim = o.raio.Ponto();
+		const RE::NiPoint3 de{ o.raio.de.x, o.raio.de.y, o.raio.de.z }, ate{ fim.x, fim.y, fim.z };
+		std::uint32_t grupo = 6;
+		if (reinterpret_cast<void* (*)(RE::Actor*)>(Rva(0xD73A00))(a_j)) {  // tem corpo na fisica: o raio passa por ele
+			std::uint32_t filtro = 0;
+			reinterpret_cast<std::uint32_t* (*)(const RE::Actor*, std::uint32_t*)>(Rva(0xD961B0))(a_j, &filtro);
+			grupo = filtro >> 16;
+		}
+		alignas(16) std::byte q[0xE0]{};  // bhkPickData
+		reinterpret_cast<void* (*)(void*)>(Rva(0x1F760))(q);
+		reinterpret_cast<void (*)(void*, const RE::NiPoint3&, const RE::NiPoint3&)>(Rva(0x266C0))(q, de, ate);
+		*reinterpret_cast<std::uint32_t*>(q + 0x0C) = grupo << 16;
+		*reinterpret_cast<std::uint64_t*>(q + 0xC8) = 0x37C0EEF7EULL;
+		q[0xDD] = std::byte{ 0 };  // nao pode desistir por falta de tempo no quadro
+		if (reinterpret_cast<bool (*)(void*, void*)>(Rva(0x1D70640))(mundo, q)) {
+			o.raio.bateu = true;
+			o.raio.ate *= std::clamp(*reinterpret_cast<const float*>(q + 0x80), 0.0F, 1.0F);
+			if (const auto n = reinterpret_cast<void* (*)(const void*, const void*)>(Rva(0x1D72D40))(q, q + 0x60)) {
+				o.em.reset(reinterpret_cast<RE::TESObjectREFR* (*)(void*)>(Rva(0x408580))(n));
+			}
+		}
+		reinterpret_cast<void (*)(void*)>(Rva(0x203F0))(q);
+		return o;
+	}
+
+	// So o que se ve nela: a roupa, e a arma quando esta na mao. Nunca o que carrega.
+	inline std::string EmUso(const RE::Actor* a_a, bool a_morto)
+	{
+		const std::string roupa = Veste(a_a, 5), arma = !a_morto && NaMao(a_a) ? Arma(a_a) : ""s;
+		return (roupa.empty() ? "" : ", wearing " + roupa) + (arma.empty() ? "" : ", in hand: " + arma);
+	}
+
+	// Uma pessoa ou coisa como ela entra na lista. Vazio = nao entra; a_escondido = e um inimigo que ele nao ve dali.
+	inline std::optional<Perto> Descreve(RE::Actor* a_eu, RE::PlayerCharacter* a_j, RE::TESObjectREFR* a_r, bool* a_escondido = nullptr)
+	{
 		using T = RE::ENUM_FORM_ID;
-		std::vector<Perto> gente, coisas;
-		const auto processos = *reinterpret_cast<std::byte**>(Rva(0x58CEE98));
-		if (processos) {
+		if (!a_r || a_r == a_eu || a_r == a_j || (a_r->formFlags & 0x820) || !a_r->data.objectReference || !a_r->Get3D()) {
+			return std::nullopt;
+		}
+		const float d = Distancia(a_eu, a_r);
+		if (const auto a = a_r->As<RE::Actor>()) {
+			const auto n = Nome(a->GetNPC());
+			if (n.empty()) {
+				return std::nullopt;
+			}
+			const bool morto = a->IsDead(false);
+			const bool inimigo = !morto && Hostil(a, a_j);
+			const auto cedeu = morto ? nullptr : Rendido(a);
+			if (inimigo && !Ve(a_eu, a)) {
+				if (a_escondido) {
+					*a_escondido = true;
+				}
+				return std::nullopt;
+			}
+			// A raca so quando o nome ja nao diz. Um sintetico disfarcado tem raca humana no jogo, entao o segredo fica guardado.
+			auto raca = Raca(a);
+			std::string baixo = n;
+			std::transform(baixo.begin(), baixo.end(), baixo.begin(), [](unsigned char c) { return static_cast<char>(c < 0x80 ? std::tolower(c) : c); });
+			raca = raca.empty() || baixo.find(raca) != baixo.npos ? "" : raca + ", ";
+			return Perto{ d, RE::NiPointer<RE::TESObjectREFR>(a_r), n + " (" + raca + (!morto && g_lendario && Lendario(a) ? "legendary, " : "") + (morto ? "dead" : cedeu ? cedeu : inimigo ? "hostile" : Viaja(a) ? "travels with you" : "peaceful") + EmUso(a, morto) };
+		}
+		const char* tipo = "";
+		switch (a_r->data.objectReference->GetFormType()) {
+		case T::kCONT: tipo = "container"; break;
+		case T::kDOOR: tipo = "door"; break;
+		case T::kTERM: tipo = "terminal"; break;
+		case T::kACTI: case T::kTACT: tipo = "device"; break;
+		case T::kFLOR: case T::kTREE: tipo = "plant"; break;
+		case T::kWEAP: tipo = "weapon"; break;
+		case T::kARMO: tipo = "clothing"; break;
+		case T::kALCH: tipo = "aid"; break;
+		case T::kAMMO: tipo = "ammo"; break;
+		case T::kBOOK: case T::kNOTE: tipo = "reading"; break;
+		case T::kKEYM: case T::kMISC: tipo = "item"; break;
+		case T::kFURN:
+			if (Marca(a_r, 0x102152)) {
+				tipo = "cooking station";
+				break;
+			}
+			tipo = Marca(a_r, ARMADURA_VAZIA) ? CabeNaArmadura(a_eu) ? "empty power armor" : "empty power armor, not made for you" : "furniture";
+			break;
+		default: return std::nullopt;
+		}
+		const auto n = Nome(a_r->data.objectReference);
+		return n.empty() ? std::nullopt : std::optional(Perto{ d, RE::NiPointer<RE::TESObjectREFR>(a_r), n + " (" + tipo });
+	}
+
+	inline aponta::Coisa Meio(const RE::TESObjectREFR* a_r)
+	{
+		const auto& p = a_r->data.location;
+		if (const auto o = a_r->Get3D()) {
+			const auto& b = o->worldBound;
+			if (std::hypot(b.center.x - p.x, b.center.y - p.y, b.center.z - p.z) < 300) {
+				return { { b.center.x, b.center.y, b.center.z }, b.fRadius };
+			}
+		}
+		return { { p.x, p.y, p.z + 40 }, 40 };
+	}
+
+	// O que ele olha neste momento: o que o jogo marcou, senao onde a vista bate, senao o que passa mais perto do centro da tela.
+	inline RE::NiPointer<RE::TESObjectREFR> Olhado(RE::Actor* a_eu, RE::PlayerCharacter* a_j, const Olhar& a_o, const std::vector<Perto>& a_v, bool& a_escondido)
+	{
+		for (const auto& r : { Marcado(), a_o.em }) {
+			if (r && (r.get() == a_eu || Descreve(a_eu, a_j, r.get(), &a_escondido))) {
+				return r;
+			}
+			if (a_escondido) {
+				return nullptr;
+			}
+		}
+		std::vector<aponta::Coisa> c;
+		for (const auto& p : a_v) {
+			c.push_back(Meio(p.r.get()));
+		}
+		c.push_back(Meio(a_eu));
+		const auto i = static_cast<std::size_t>(aponta::Qual(a_o.raio, c));
+		return i < a_v.size() ? a_v[i].r : i == a_v.size() ? RE::NiPointer<RE::TESObjectREFR>(a_eu) : nullptr;
+	}
+
+	inline void PertoDele(RE::Actor* a_eu, RE::PlayerCharacter* a_j, std::vector<Perto>& a_gente, std::vector<Perto>& a_coisas)
+	{
+		if (const auto processos = *reinterpret_cast<std::byte**>(Rva(0x58CEE98))) {
 			for (const auto& h : *reinterpret_cast<RE::BSTArray<RE::ActorHandle>*>(processos + 0x40)) {
 				const auto a = h.get();
-				if (!a || a.get() == a_eu || a.get() == a_j || (a->formFlags & 0x820) || !a->Get3D()) {
-					continue;
-				}
-				const float d = Distancia(a_eu, a.get());
-				const auto n = Nome(a->GetNPC());
-				if (d < 4200 && !n.empty()) {
-					const bool morto = a->IsDead(false);
-					const bool inimigo = !morto && Hostil(a.get(), a_j);
-					const auto cedeu = morto ? nullptr : Rendido(a.get());
-					if (inimigo && !Ve(a_eu, a.get())) {
-						continue;
+				if (a && Distancia(a_eu, a.get()) < 4200) {
+					if (auto p = Descreve(a_eu, a_j, a.get())) {
+						a_gente.push_back(std::move(*p));
 					}
-					// A raca so quando o nome ja nao diz. Um sintetico disfarcado tem raca humana no jogo, entao o segredo fica guardado.
-					auto raca = Raca(a.get());
-					std::string baixo = n;
-					std::transform(baixo.begin(), baixo.end(), baixo.begin(), [](unsigned char c) { return static_cast<char>(c < 0x80 ? std::tolower(c) : c); });
-					raca = raca.empty() || baixo.find(raca) != baixo.npos ? "" : raca + ", ";
-					gente.push_back({ d, RE::NiPointer<RE::TESObjectREFR>(a.get()), n + " (" + raca + (!morto && g_lendario && Lendario(a.get()) ? "legendary, " : "") + (morto ? "dead" : cedeu ? cedeu : inimigo ? "hostile" : Viaja(a.get()) ? "travels with you" : "peaceful") });
 				}
 			}
 		}
 		if (const auto c = a_eu->GetParentCell()) {
 			RE::BSAutoLock l(c->spinLock);
 			for (const auto& r : c->references) {
-				if (!r || (r->formFlags & 0x820) || !r->data.objectReference || !r->Get3D()) {
-					continue;
-				}
-				const float d = Distancia(a_eu, r.get());
-				if (d > 1400) {
-					continue;
-				}
-				const char* tipo = "";
-				switch (r->data.objectReference->GetFormType()) {
-				case T::kCONT: tipo = "container"; break;
-				case T::kDOOR: tipo = "door"; break;
-				case T::kTERM: tipo = "terminal"; break;
-				case T::kACTI: tipo = "device"; break;
-				case T::kWEAP: tipo = "weapon"; break;
-				case T::kARMO: tipo = "clothing"; break;
-				case T::kALCH: tipo = "aid"; break;
-				case T::kAMMO: tipo = "ammo"; break;
-				case T::kBOOK: case T::kNOTE: tipo = "reading"; break;
-				case T::kKEYM: case T::kMISC: tipo = "item"; break;
-				case T::kFURN:
-					if (Marca(r.get(), 0x102152)) {
-						tipo = "cooking station";
-						break;
+				if (r && !r->As<RE::Actor>() && Distancia(a_eu, r.get()) <= 1400) {
+					if (auto p = Descreve(a_eu, a_j, r.get())) {
+						a_coisas.push_back(std::move(*p));
 					}
-					if (!cabe || !Marca(r.get(), ARMADURA_VAZIA)) {
-						continue;
-					}
-					tipo = "empty power armor";
-					break;
-				default: continue;
-				}
-				if (const auto n = Nome(r->data.objectReference); !n.empty()) {
-					coisas.push_back({ d, r, n + " (" + tipo });
 				}
 			}
 		}
-		g_lista.clear();
-		std::string s;
-		const auto junta = [&](std::vector<Perto>& a_v, std::size_t a_max) {
-			std::sort(a_v.begin(), a_v.end(), [](const auto& a, const auto& b) { return a.longe < b.longe; });
-			for (std::size_t i = 0; i < std::min(a_v.size(), a_max); ++i) {
-				g_lista.emplace_back(a_v[i].r.get());
-				s += fmt::format(FMT_STRING("{}{} {}, {} m{}{})"), s.empty() ? "" : ", ", g_lista.size(), a_v[i].texto, static_cast<int>(a_v[i].longe / 70.0F + 0.5F), g_posicoes ? "," : "", g_posicoes ? Posicao(a_v[i].r.get(), a_j) : "");
+		for (const auto v : { &a_gente, &a_coisas }) {
+			std::sort(v->begin(), v->end(), [](const auto& a, const auto& b) { return a.longe < b.longe; });
+		}
+	}
+
+	// Ao abrir a conversa: com a voz e sem pausa, ele pode virar a cabeca antes de terminar a frase.
+	inline void GuardaOlhar(RE::Actor* a_eu, RE::PlayerCharacter* a_j)
+	{
+		g_antes = {};
+		if (!g_olhar || !a_eu || !a_j) {
+			return;
+		}
+		if (const auto o = OndeOlha(a_j)) {
+			std::vector<Perto> v, coisas;
+			PertoDele(a_eu, a_j, v, coisas);
+			v.insert(v.end(), coisas.begin(), coisas.end());
+			bool escondido = false;
+			if (const auto r = Olhado(a_eu, a_j, *o, v, escondido); r && r.get() != a_eu) {
+				g_antes = Handle(r.get());
+				g_antesHora = GetTickCount64();
 			}
+		}
+	}
+
+	// a_olhar: a fala e do jogador, entao "aquele" precisa de um alvo.
+	inline std::string Lista(RE::Actor* a_eu, RE::PlayerCharacter* a_j, bool a_olhar = false)
+	{
+		std::vector<Perto> gente, coisas;
+		PertoDele(a_eu, a_j, gente, coisas);
+		g_lista.clear();
+		std::vector<Perto> foram;
+		std::string s;
+		const auto poe = [&](const Perto& a_p) {
+			g_lista.emplace_back(a_p.r.get());
+			foram.push_back(a_p);
+			s += fmt::format(FMT_STRING("{}{} {}, {} m{}{})"), s.empty() ? "" : ", ", g_lista.size(), a_p.texto, static_cast<int>(a_p.longe / 70.0F + 0.5F), g_posicoes ? "," : "", g_posicoes ? Posicao(a_p.r.get(), a_j) : "");
 		};
-		junta(gente, 10);
-		junta(coisas, 12);
+		constexpr std::size_t CABE = 2600;  // com muita gente vestida a lista cresceria demais; os mais longe ficam de fora
+		for (std::size_t i = 0; i < std::min<std::size_t>(gente.size(), 10) && s.size() < CABE; ++i) {
+			poe(gente[i]);
+		}
+		for (std::size_t i = 0; i < std::min<std::size_t>(coisas.size(), 16) && s.size() < CABE; ++i) {
+			poe(coisas[i]);
+		}
+		// O que ele olha entra na lista mesmo longe do companion ou depois do corte.
+		const auto numero = [&](RE::TESObjectREFR* a_r) {
+			for (std::size_t i = 0; a_r && i < foram.size(); ++i) {
+				if (foram[i].r.get() == a_r) {
+					return static_cast<int>(i + 1);
+				}
+			}
+			const auto p = Descreve(a_eu, a_j, a_r);
+			if (!p) {
+				return 0;
+			}
+			poe(*p);
+			return static_cast<int>(foram.size());
+		};
+		std::string olha;
+		if (const auto o = a_olhar && g_olhar ? OndeOlha(a_j) : std::nullopt) {
+			auto todos = gente;
+			todos.insert(todos.end(), coisas.begin(), coisas.end());
+			aponta::Dito d;
+			const auto r = Olhado(a_eu, a_j, *o, todos, d.escondido);
+			d.nele = r.get() == a_eu;
+			d.n = d.nele ? 0 : numero(r.get());
+			if (const auto a = GetTickCount64() - g_antesHora < 60000 ? g_antes.get() : nullptr) {
+				d.antes = numero(a.get());
+			}
+			d.perto = d.n || o->raio.bateu;
+			d.rumo = Rastro::Rumo(o->raio.rumo.x, o->raio.rumo.y) + (o->raio.rumo.z > 0.35F ? ", upwards"s : o->raio.rumo.z < -0.35F ? ", downwards"s : ""s);
+			const auto ponto = d.n ? Meio(r.get()).meio : o->raio.Ponto();
+			d.em = d.n ? Nome(r->As<RE::Actor>() ? static_cast<const RE::TESForm*>(r->As<RE::Actor>()->GetNPC()) : r->data.objectReference) : o->em && !d.escondido && !o->em->As<RE::Actor>() ? Nome(o->em->data.objectReference) : ""s;
+			if (g_posicoes) {
+				const auto& p = a_j->data.location;
+				d.ponto = Rastro::Par({ ponto.x, ponto.y, ponto.z }, { p.x, p.y, p.z });
+			}
+			std::vector<aponta::Coisa> c;
+			for (const auto& p : foram) {
+				c.push_back(Meio(p.r.get()));
+			}
+			for (const auto& [i, m] : aponta::Vizinhas(ponto, c, d.n - 1, 2, 350)) {
+				d.vizinhas.emplace_back(i + 1, m / 70.0F);
+			}
+			olha = aponta::Texto(d);
+			logger::info("olhar do jogador: numero {}, {} m, {} vizinhas{}{}", d.n, static_cast<int>(o->raio.ate / 70.0F), d.vizinhas.size(), d.nele ? ", no companion" : "", d.escondido ? ", em quem ele nao ve" : "");
+		}
 		if (s.empty()) {
-			return " Nothing of note nearby.";
+			return olha + " Nothing of note nearby.";
 		}
 		if (!g_posicoes) {
-			return " Nearby: " + s + ".";
+			return olha + " Nearby: " + s + ".";
 		}
 		const auto g = a_j->data.angle.z;
-		return " Nearby, each with its distance from you and its position, as (east, north, up) in meters from the player, who is facing "s + Rastro::Rumo(std::sin(g), std::cos(g)) + "; you are at" + Posicao(a_eu, a_j) + ": " + s + ".";
+		return olha + " Nearby, each with its distance from you and its position, as (east, north, up) in meters from the player, who is facing "s + Rastro::Rumo(std::sin(g), std::cos(g)) + "; you are at" + Posicao(a_eu, a_j) + ": " + s + ".";
 	}
 
 	inline bool Fala(const std::string& a_t, std::initializer_list<const char*> a_p)
@@ -608,12 +804,6 @@ namespace mundo
 	}
 
 	// O que muda pouco. Roupa e bolso so entram quando mudaram ou quando o assunto pede: o resto do tempo distraem o modelo.
-	// Sacando ou ja sacada; guardar e guardada contam como fora da mao.
-	inline bool NaMao(const RE::Actor* a_a)
-	{
-		return a_a->weaponState >= RE::WEAPON_STATE::kWantToDraw && a_a->weaponState <= RE::WEAPON_STATE::kDrawn;
-	}
-
 	inline std::string Fixo(RE::Actor* a_eu, RE::PlayerCharacter* a_j, const std::string& a_dito, std::uint32_t a_carga)
 	{
 		static std::map<std::uint32_t, std::string> antes;  // por companion
@@ -637,10 +827,9 @@ namespace mundo
 		if (const auto a = Arma(a_eu); !a.empty()) {
 			s += fmt::format(FMT_STRING(" Your weapon: {}."), a);
 		}
-		if (const auto a = Arma(a_j); !a.empty()) {
-			s += fmt::format(FMT_STRING(" The player's weapon: {} ({})."), a, NaMao(a_j) ? "in hand" : "put away");
-		} else if (NaMao(a_j)) {
-			s += " The player has bare fists raised.";
+		if (NaMao(a_j)) {  // guardada nao se ve
+			const auto a = Arma(a_j);
+			s += a.empty() ? " The player has bare fists raised."s : fmt::format(FMT_STRING(" The player has a weapon in hand: {}."), a);
 		}
 		std::string roupa;
 		if (const auto a = Veste(a_j); !a.empty()) {
@@ -656,9 +845,6 @@ namespace mundo
 		}
 		if (RE::PowerArmor::ActorInPowerArmor(*a_eu)) {
 			s += " You are inside power armor.";
-		}
-		if (Fala(a_dito, { "cap", "money", "pay", "paid", "buy", "sell", "sold", "owe", "price", "cost", "afford", "debt", "rich", "poor", "stimpak", "heal", "hurt", "wound", "medic", "supplies" })) {
-			s += fmt::format(FMT_STRING(" The player carries {} caps and {} stimpaks."), Quantos(a_j, 0xF), Quantos(a_j, 0x23736));
 		}
 		return s;
 	}
@@ -747,7 +933,7 @@ namespace mundo
 	}
 
 	// O que muda sempre.
-	inline std::string Estado(RE::Actor* a_eu, RE::PlayerCharacter* a_j)
+	inline std::string Estado(RE::Actor* a_eu, RE::PlayerCharacter* a_j, bool a_olhar)
 	{
 		std::string s;
 		if (const auto t = Tempo(); *t && a_j->GetParentCell() && !a_j->GetParentCell()->IsInterior()) {
@@ -781,7 +967,7 @@ namespace mundo
 			s += alvo && !Nome(alvo->GetNPC()).empty() ? fmt::format(FMT_STRING(" You are fighting {}."), Nome(alvo->GetNPC())) : " You are in a fight.";
 		}
 		const auto tem = Presente(a_eu) + (g_maos ? g_maos(a_eu, a_j) : ""s);
-		s += Irreais(a_j) + tem + (Viaja(a_eu) ? fmt::format(FMT_STRING(" You have nothing {}to give the player, whatever they ask for."), tem.empty() ? "" : "else ") : ""s) + Missoes(a_j) + Lista(a_eu, a_j);
+		s += Irreais(a_j) + tem + (Viaja(a_eu) ? fmt::format(FMT_STRING(" You have nothing {}to give the player, whatever they ask for."), tem.empty() ? "" : "else ") : ""s) + Missoes(a_j) + Lista(a_eu, a_j, a_olhar);
 		if (!g_feito.empty()) {
 			s += " What came of your last action: " + std::exchange(g_feito, {});
 		}
@@ -789,7 +975,7 @@ namespace mundo
 	}
 
 	// A cena para um animal: so o que ele ve, ouve e fareja. Sem nomes de lugares, missoes, dinheiro ou horas.
-	inline std::string DeBicho(RE::Actor* a_eu, RE::PlayerCharacter* a_j)
+	inline std::string DeBicho(RE::Actor* a_eu, RE::PlayerCharacter* a_j, bool a_olhar)
 	{
 		const auto metros = [](float a_d) { return std::max(1, static_cast<int>(a_d / 70.0F + 0.5F)); };
 		const auto ferido = [](RE::Actor* a_a) {
@@ -822,7 +1008,7 @@ namespace mundo
 			s += fmt::format(FMT_STRING(" You smell danger: {} close, the nearest {} m from the player."), n == 1 ? "one enemy is"s : fmt::format(FMT_STRING("{} enemies are"), n), metros(longe));
 			s += Nivel(a_j) == Alerta::Hidden ? " They have not noticed you. Any noise would give you away." : "";
 		}
-		s += Lista(a_eu, a_j);
+		s += Lista(a_eu, a_j, a_olhar);
 		if (!g_feito.empty()) {
 			s += " What came of your last action: " + std::exchange(g_feito, {});
 		}
@@ -962,6 +1148,10 @@ namespace mundo
 		if (verbo == "wear") {
 			return "nothing: " + nome + " is not power armor.";
 		}
+		const auto forma = alvo->data.objectReference->GetFormType();
+		if (forma == RE::ENUM_FORM_ID::kFURN) {
+			return "nothing: " + nome + " is for the player to use.";
+		}
 		if (gente && !gente->IsDead(false)) {
 			return "nothing: " + nome + " is alive and would object.";
 		}
@@ -969,7 +1159,7 @@ namespace mundo
 			return "you did not touch " + nome + ": it belongs to someone.";
 		}
 		// Recipiente e corpo: o jogo manda buscar o que ha dentro. O resto e usar (5).
-		const bool usa = verbo == "open" && !gente && !alvo->data.objectReference->Is(RE::ENUM_FORM_ID::kCONT);
+		const bool usa = forma == RE::ENUM_FORM_ID::kFLOR || forma == RE::ENUM_FORM_ID::kTREE || (verbo == "open" && !gente && forma != RE::ENUM_FORM_ID::kCONT);
 		Ordem(a_eu, alvo.get(), usa ? 5 : 6);
 		return "you went to " + verbo + " " + nome + ".";
 	}

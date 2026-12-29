@@ -93,7 +93,7 @@ In `Documents\My Games\Fallout4\FullAICompanions`, make a folder `engine\speech`
 The mod is free. An online model charges your own account there. The menu limits how many lines you can send per minute and per session, and can keep a record of what each one used. A model on your PC costs nothing per line.
 
 **What leaves my PC?**
-With an online model: your words, what is going on around you in the game, and the companion's notes about you. A small picture goes too when the companion looks at something. You can turn that off with *Can Look*. With a model on your PC, nothing leaves it.
+With an online model: your words, what is going on around you in the game, and the companion's notes about you. What is going on includes the people and usable things nearby, where they are, what people wear, the weapon they hold, and what you are looking at. What people or containers carry is never sent, except what your companion has to give, use or cook with. A small picture goes too when the companion looks at something. You can turn that off with *Can Look*. With a model on your PC, nothing leaves it.
 
 **Is the microphone always listening?**
 No. It is off until you turn it on in the menu, it opens only when you press the talk button, and it stops when you go quiet. Your voice is turned into text on your PC and is never saved or sent.

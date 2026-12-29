@@ -353,6 +353,7 @@ namespace
 		g_rastroCada = std::clamp(le("fRastroCada", 2), 0.5F, 30.0F);
 		g_rastroQuantas = static_cast<int>(std::clamp(le("fRastroQuantas", 5), 2.0F, 10.0F));
 		mundo::g_posicoes = le("bPosicoes", 1) != 0;
+		mundo::g_olhar = le("bOlhar", 1) != 0;
 		Foto::comCeu = le("bCeu", 1) != 0;
 		mundo::g_da = a.acoes && le("bPresente", 1) != 0;
 		g_encara = a.ativo && le("bEncara", 1) != 0;
@@ -580,7 +581,7 @@ namespace
 			return {};
 		}
 		if (!Fala(a_quem)) {
-			return mundo::DeBicho(c, j);
+			return mundo::DeBicho(c, j, !a_dito.empty());
 		}
 		std::string s;
 		if (const auto n = j->GetNPC()) {
@@ -613,7 +614,7 @@ namespace
 			};
 			s += fmt::format(FMT_STRING(" Player health: {}%. Your own condition: {}%."), vida(j), vida(c));
 		}
-		s += radio::Agora(c, j) + mundo::Estado(c, j);
+		s += radio::Agora(c, j) + mundo::Estado(c, j, !a_dito.empty());
 		if (g_rastroLiga && static_cast<std::size_t>(a_quem) < g_rastro.size() && mundo::MesmoLugar(c, j)) {
 			s += g_rastro[static_cast<std::size_t>(a_quem)].Texto(Lugar3(j), Lugar3(c), Mapa(j), static_cast<std::size_t>(g_rastroQuantas.load()), g_rastroCada);
 		}
@@ -1540,6 +1541,7 @@ namespace
 				g_encontro.Comeca(a);
 			}
 		};
+		mundo::GuardaOlhar(Ator(quem), j);
 		Caixa::Mostra(true);
 		// So agora a voz ocupa a placa e a memoria: quem nao conversa nao paga por ela. As outras gravacoes so se preparam com a partida pausada.
 		std::thread([id, parado = Caixa::pausa] {

@@ -406,7 +406,11 @@ private:
 			const auto& m = tela->world;
 			const auto& f = m.rotate.entry[0].v;
 			if (a_p.alvo == Alvo::kAdiante) {
-				para = { m.translate.x + f.x * 1500, m.translate.y + f.y * 1500, m.translate.z + f.z * 1500 };
+				// O ponto que o jogador olha, visto dali. Se for o proprio companion, ou longe demais, vale so a direcao.
+				const auto o = mundo::OndeOlha(const_cast<RE::PlayerCharacter*>(j));
+				const auto p = o ? o->raio.Ponto() : aponta::P{};
+				const bool ve = o && o->raio.bateu && o->em.get() != c && Mede({ p.x - de.x, p.y - de.y, p.z - de.z }) > 120;
+				para = ve ? V3{ p.x, p.y, p.z } : V3{ m.translate.x + f.x * 1500, m.translate.y + f.y * 1500, m.translate.z + f.z * 1500 };
 			} else {
 				const auto a = a_p.alvo;
 				const auto g = std::atan2(f.x, f.y) + (a == Alvo::kDireita ? 1.5708F : a == Alvo::kEsquerda ? -1.5708F : a == Alvo::kAtras ? 3.14159F : 0.0F);

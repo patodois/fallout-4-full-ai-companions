@@ -13,15 +13,9 @@ public:
 	static inline std::function<bool(RE::TESObjectREFR*)> serve;    // e um companion com quem se pode falar agora?
 	static inline std::function<void(std::uint32_t)> aoEscolher;    // recebe o numero da referencia
 
-	// O que esta marcado para ativar, inclusive o alvo escolhido por mods de selecao (eles gravam no mesmo lugar).
 	static RE::NiPointer<RE::TESObjectREFR> Alvo()
 	{
-		const auto v = *reinterpret_cast<void**>(mundo::Rva(0x58E2B30));
-		RE::ObjectRefHandle h;
-		if (v) {
-			reinterpret_cast<void* (*)(void*, RE::ObjectRefHandle*)>(mundo::Rva(0x9DDDF0))(v, &h);
-		}
-		return h.get();
+		return mundo::Marcado();
 	}
 
 	// Uma vez, no fio principal, com a partida ja aberta.

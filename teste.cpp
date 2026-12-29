@@ -11,6 +11,7 @@
 #include "src/rastro.h"
 #include "src/opiniao.h"
 #include "src/arco.h"
+#include "src/aponta.h"
 #include <cassert>
 #include <cstdio>
 #undef NDEBUG
@@ -27,6 +28,34 @@ int main(int c, char** v)
 		const auto w = xwm::Le(*util::Le(v[2]));
 		std::ofstream(v[3], std::ios::binary) << (w.amostras.empty() ? std::string{} : util::FazWav(w));
 		return 0;
+	}
+	{
+		using namespace aponta;
+		// Tres copos na mesa a 3 m, um sofa grande atras, e uma parede onde a vista bate a 4 m.
+		Raio r{ { 0, 0, 120 }, { 0, 1, 0 }, 280, true };
+		const std::vector<Coisa> c{ { { -30, 210, 118 }, 6 }, { { 1, 210, 118 }, 6 }, { { 35, 210, 118 }, 6 }, { { 20, 260, 90 }, 90 }, { { 0, 900, 120 }, 40 }, { { 0, -200, 120 }, 40 } };
+		assert(Qual(r, c) == 1);
+		r.rumo = { 0.1625F, 0.9867F, 0 };
+		assert(Qual(r, c) == 2);
+		r.rumo = { 0, 0, 1 };
+		assert(Qual(r, c) == -1);  // para o ceu
+		r.rumo = { 0, 1, 0 };
+		assert(Qual(r, { c[4] }) == -1 && Qual(r, { c[5] }) == -1);  // atras da parede; as costas
+		r.ate = 10000;
+		assert(Qual(r, { c[4] }) == 0);
+		const auto v = Vizinhas(c[1].meio, c, 1, 2, 350);
+		assert(v.size() == 2 && v[0].first == 0 && v[1].first == 2 && std::abs(v[0].second - 31) < 0.1F);
+		Dito d;
+		d.n = 2, d.em = "Glass", d.ponto = " (0,3,2)", d.vizinhas = { { 1, 0.44F }, { 3, 0.5F } };
+		assert(Texto(d).starts_with(" The player is looking at 2 (Glass), at (0,3,2); closest to that spot: 1 (0.4 m), 3 (0.5 m)."));
+		d.antes = 2;
+		assert(Texto(d).find("began") == std::string::npos);
+		d.antes = 3;
+		assert(Texto(d).find("When they began to speak they were looking at 3.") != std::string::npos);
+		assert(Texto({ .nele = true, .ponto = " (1,1,1)" }).starts_with(" The player is looking at you. "));
+		assert(Texto({ .perto = false, .ponto = " (1,1,1)", .rumo = "north, upwards" }).starts_with(" The player is looking far away, to the north, upwards. "));
+		assert(Texto({ .escondido = true, .em = "Raider", .ponto = " (1,1,1)" }).find("Raider") == std::string::npos);
+		assert(Texto({ .em = "Sofa", .ponto = " (1,1,1)" }).starts_with(" The player is looking at something that is not on the list: Sofa, at (1,1,1). "));
 	}
 	{
 		using namespace gosto;
