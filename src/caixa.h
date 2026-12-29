@@ -9,6 +9,102 @@
 #include <functional>
 #include <mutex>
 
+// The microphone drawn with lines, bars on both sides and the short shadow the game's own texts have.
+class MicrophoneIcon
+{
+public:
+	enum class State
+	{
+		kIdle,
+		kListening,
+		kWriting
+	};
+	using Value = RE::Scaleform::GFx::Value;
+
+	bool Create(RE::Scaleform::GFx::Movie& a_movie, Value& a_parent, double a_x, double a_y, double a_scale = 1.0)
+	{
+		a_movie.asMovieRoot.get()->CreateObject(&shape, "flash.display.Shape");
+		if (!shape.IsObject() || !shape.GetMember("graphics", &pen) || !pen.IsObject()) {
+			return false;
+		}
+		shape.SetMember("x", Value(a_x));
+		shape.SetMember("y", Value(a_y));
+		shape.SetMember("scaleX", Value(a_scale));
+		shape.SetMember("scaleY", Value(a_scale));
+		return a_parent.Invoke("addChild", nullptr, &shape, 1);
+	}
+	// a_x and a_y go from 0 to 1, across the screen. The 1280x720 stage sits in the middle: a wider (21:9) or taller (16:10) screen has room around it.
+	bool CreateOnScreen(RE::Scaleform::GFx::Movie& a_movie, double a_x, double a_y, double a_scale)
+	{
+		Value root;
+		if (!a_movie.asMovieRoot || !a_movie.GetVariable(&root, "root") || !root.IsObject()) {
+			return false;
+		}
+		RECT t{};
+		GetClientRect(GetForegroundWindow(), &t);
+		const double wide = t.right > 0 && t.bottom > 0 ? std::clamp(static_cast<double>(t.right) / t.bottom, 1.0, 4.0) : 16.0 / 9.0;
+		return Create(a_movie, root, 640.0 + (a_x - 0.5) * std::max(1280.0, 720.0 * wide), 360.0 + (a_y - 0.5) * std::max(720.0, 1280.0 / wide), a_scale);
+	}
+	// a_level: 0 to 100. Draws again only when something changed.
+	void Draw(float a_dt, State a_state, int a_level, std::uint32_t color, float a_alpha)
+	{
+		clock += a_dt;
+		const bool writing = a_state == State::kWriting;
+		const float target = a_state == State::kListening ? static_cast<float>(std::max(a_level, 0)) / 100.0F : 0.0F;
+		bar += (target - bar) * std::min(1.0F, a_dt * (target > bar ? 18.0F : 7.0F));
+		const int now = static_cast<int>(bar * 60.0F) + (writing ? 100 + static_cast<int>(clock * 5.0F) % 4 : 0) + 1000 * static_cast<int>(a_alpha * 100.0F);
+		if (now == drawn) {
+			return;
+		}
+		drawn = now;
+		pen.Invoke("clear");
+		for (const bool shadow : { true, false }) {
+			const double d = shadow ? 1.6 : 0.0, alpha = (shadow ? 0.55 : 1.0) * a_alpha;
+			const std::uint32_t c = shadow ? 0x000000 : color;
+			const auto call = [&](const char* f, std::initializer_list<double> a) {
+				Value v[6];
+				UINT n = 0;
+				for (const auto x : a) {
+					v[n++] = Value(x);
+				}
+				pen.Invoke(f, nullptr, v, n);
+			};
+			const auto fill = [&](double x, double y, double l, double a, double r) {
+				const Value p[]{ c, alpha };
+				pen.Invoke("beginFill", nullptr, p, 2);
+				call("drawRoundRect", { x + d, y + d, l, a, r, r });
+				pen.Invoke("endFill");
+			};
+			fill(-7, -26, 14, 28, 14);
+			const Value p[]{ 2.5, c, alpha };
+			pen.Invoke("lineStyle", nullptr, p, 3);
+			call("moveTo", { -13 + d, -9 + d });
+			call("lineTo", { -13 + d, -4 + d });
+			call("curveTo", { -13 + d, 9 + d, 0 + d, 9 + d });
+			call("curveTo", { 13 + d, 9 + d, 13 + d, -4 + d });
+			call("lineTo", { 13 + d, -9 + d });
+			call("moveTo", { 0 + d, 9 + d });
+			call("lineTo", { 0 + d, 17 + d });
+			call("moveTo", { -8 + d, 17 + d });
+			call("lineTo", { 8 + d, 17 + d });
+			pen.Invoke("lineStyle");
+			for (int i = 0; i < 5; ++i) {
+				constexpr double height[]{ 0.75, 1.0, 0.6, 0.85, 0.45 };
+				// Writing: a wave of dots runs outwards. Listening: the height is the volume of the voice.
+				const double a = writing ? (static_cast<int>(clock * 5.0F) % 4 == i ? 8.0 : 3.0) : 3.0 + 31.0 * height[i] * bar;
+				for (const double side : { -1.0, 1.0 }) {
+					fill(side * (24.0 + 7.0 * i) - 1.5, -5.0 - a / 2, 3, a, 0);
+				}
+			}
+		}
+	}
+
+private:
+	Value pen, shape;
+	float bar{ 0 }, clock{ 0 };
+	int drawn{ -1 };
+};
+
 class Caixa : public RE::IMenu
 {
 public:
@@ -87,7 +183,8 @@ public:
 		}
 		depthPriority = RE::UI_DEPTH_PRIORITY::kDebug;
 		const auto g = RE::BSScaleformManager::GetSingleton();
-		pronta = g && g->LoadMovie(*this, uiMovie, "FullAICompanionsTalk", nullptr, RE::Scaleform::GFx::Movie::ScaleModeType::kShowAll, 0.0F) && uiMovie && (simbolo ? MontaSimbolo() : Monta());
+		pronta = g && g->LoadMovie(*this, uiMovie, "FullAICompanionsTalk", nullptr, RE::Scaleform::GFx::Movie::ScaleModeType::kShowAll, 0.0F) && uiMovie && (simbolo ? icon.CreateOnScreen(*uiMovie, simX, simY, simTam) : Monta());
+		ditou = false;
 		if (!pronta) {
 			logger::error("caixa de texto: nao consegui montar");
 		}
@@ -144,11 +241,11 @@ public:
 			ouve = Ouve::kEscreve;  // o programa parou sozinho
 		}
 		if (simbolo) {
-			Desenha(a_dt);
+			DrawIcon(a_dt);
 			return IMenu::AdvanceMovie(a_dt, a_t);
 		}
 		if (microfone) {
-			Desenha(a_dt);
+			DrawIcon(a_dt);
 		}
 		if (enviaEm && GetTickCount64() >= enviaEm) {
 			Manda();
@@ -187,15 +284,19 @@ private:
 	bool sozinha{ false };       // a escuta abriu com a caixa, sem o jogador apertar o botao de falar
 	std::uint64_t desde{ 0 };    // quando a escuta comecou
 	std::uint64_t enviaEm{ 0 };  // 0 = so quando o jogador mandar
-	Valor traco, forma;          // do simbolo
-	float barra{ 0 }, tempo{ 0 };
-	int desenhado{ -1 };
+	MicrophoneIcon icon;
 	std::string problema;
 
 	static inline std::mutex trava;
 	static inline std::string ouvido, erro;
 	static inline bool chegou{ false };
 	static inline std::atomic<int> volume{ 0 };
+
+	void DrawIcon(float a_dt)
+	{
+		using S = MicrophoneIcon::State;
+		icon.Draw(a_dt, ouve == Ouve::kSim ? S::kListening : ouve == Ouve::kEscreve ? S::kWriting : S::kIdle, volume, cor, simbolo ? forte : ouve == Ouve::kNao ? 0.35F : 1.0F);
+	}
 
 	// Com um controle ligado, so os botoes dele; sem controle, so as teclas.
 	std::string Dica() const
@@ -424,95 +525,6 @@ private:
 		return a_raiz.Invoke("addChild", nullptr, &a_campo, 1);
 	}
 
-	// O simbolo: um microfone de linhas com barras dos dois lados, sem fundo, com a sombra curta que os textos do jogo tem.
-	bool MontaSimbolo()
-	{
-		const auto m = uiMovie->asMovieRoot.get();
-		Valor raiz;
-		if (!m || !uiMovie->GetVariable(&raiz, "root") || !raiz.IsObject()) {
-			return false;
-		}
-		m->CreateObject(&forma, "flash.display.Shape");
-		if (!forma.IsObject() || !forma.GetMember("graphics", &traco) || !traco.IsObject()) {
-			return false;
-		}
-		// O palco de 1280x720 fica no meio; numa tela mais larga (21:9) ou mais alta (16:10) sobra em volta, e as bordas sao as da tela.
-		RECT t{};
-		GetClientRect(GetForegroundWindow(), &t);
-		const double larga = t.right > 0 && t.bottom > 0 ? std::clamp(static_cast<double>(t.right) / t.bottom, 1.0, 4.0) : 16.0 / 9.0;
-		forma.SetMember("x", Valor(640.0 + (static_cast<double>(simX) - 0.5) * std::max(1280.0, 720.0 * larga)));
-		forma.SetMember("y", Valor(360.0 + (static_cast<double>(simY) - 0.5) * std::max(720.0, 1280.0 / larga)));
-		forma.SetMember("scaleX", Valor(static_cast<double>(simTam)));
-		forma.SetMember("scaleY", Valor(static_cast<double>(simTam)));
-		ditou = false;
-		return raiz.Invoke("addChild", nullptr, &forma, 1);
-	}
-	// O mesmo microfone dentro da caixa, no meio de uma coluna so dele.
-	bool PoeMicrofone(Valor& a_raiz, double a_x, double a_y)
-	{
-		uiMovie->asMovieRoot.get()->CreateObject(&forma, "flash.display.Shape");
-		if (!forma.IsObject() || !forma.GetMember("graphics", &traco) || !traco.IsObject()) {
-			return false;
-		}
-		forma.SetMember("x", Valor(a_x));
-		forma.SetMember("y", Valor(a_y));
-		return a_raiz.Invoke("addChild", nullptr, &forma, 1);
-	}
-
-	void Desenha(float a_dt)
-	{
-		tempo += a_dt;
-		const bool escreve = ouve == Ouve::kEscreve;
-		const float quer = ouve == Ouve::kSim ? static_cast<float>(std::max(volume.load(), 0)) / 100.0F : 0.0F;
-		barra += (quer - barra) * std::min(1.0F, a_dt * (quer > barra ? 18.0F : 7.0F));
-		const bool apagado = !simbolo && ouve == Ouve::kNao;
-		const int agora = static_cast<int>(barra * 60.0F) + (escreve ? 100 + static_cast<int>(tempo * 5.0F) % 4 : apagado ? 200 : 0);
-		if (agora == desenhado) {
-			return;
-		}
-		desenhado = agora;
-		traco.Invoke("clear");
-		for (const bool sombra : { true, false }) {
-			const double d = sombra ? 1.6 : 0.0, alfa = (sombra ? 0.55 : 1.0) * (simbolo ? forte : apagado ? 0.35F : 1.0F);
-			const std::uint32_t c = sombra ? 0x000000 : cor;
-			const auto chama = [&](const char* f, std::initializer_list<double> a) {
-				Valor v[6];
-				UINT n = 0;
-				for (const auto x : a) {
-					v[n++] = Valor(x);
-				}
-				traco.Invoke(f, nullptr, v, n);
-			};
-			const auto cheio = [&](double x, double y, double l, double a, double r) {
-				const Valor p[]{ c, alfa };
-				traco.Invoke("beginFill", nullptr, p, 2);
-				chama("drawRoundRect", { x + d, y + d, l, a, r, r });
-				traco.Invoke("endFill");
-			};
-			cheio(-7, -26, 14, 28, 14);
-			const Valor p[]{ 2.5, c, alfa };
-			traco.Invoke("lineStyle", nullptr, p, 3);
-			chama("moveTo", { -13 + d, -9 + d });
-			chama("lineTo", { -13 + d, -4 + d });
-			chama("curveTo", { -13 + d, 9 + d, 0 + d, 9 + d });
-			chama("curveTo", { 13 + d, 9 + d, 13 + d, -4 + d });
-			chama("lineTo", { 13 + d, -9 + d });
-			chama("moveTo", { 0 + d, 9 + d });
-			chama("lineTo", { 0 + d, 17 + d });
-			chama("moveTo", { -8 + d, 17 + d });
-			chama("lineTo", { 8 + d, 17 + d });
-			traco.Invoke("lineStyle");
-			for (int i = 0; i < 5; ++i) {
-				constexpr double alto[]{ 0.75, 1.0, 0.6, 0.85, 0.45 };
-				// Escrevendo, uma onda de pontos corre para fora; ouvindo, a altura e a da voz.
-				const double a = escreve ? (static_cast<int>(tempo * 5.0F) % 4 == i ? 8.0 : 3.0) : 3.0 + 31.0 * alto[i] * barra;
-				for (const double lado : { -1.0, 1.0 }) {
-					cheio(lado * (24.0 + 7.0 * i) - 1.5, -5.0 - a / 2, 3, a, 0);
-				}
-			}
-		}
-	}
-
 	// Palco de 1280x720, centrado em qualquer proporcao de tela.
 	bool Monta()
 	{
@@ -543,7 +555,7 @@ private:
 		ditou = false;
 		const double M = microfone ? 118 : 0;  // a coluna do microfone, de 106 de largura
 		const bool ok = raiz.Invoke("addChild", nullptr, &fundo, 1) &&
-		                (!microfone || PoeMicrofone(raiz, X + 12 + M / 2, Y + A / 2 + 5)) &&
+		                (!microfone || icon.Create(*uiMovie, raiz, X + 12 + M / 2, Y + A / 2 + 5)) &&
 		                Texto(raiz, t, X + 20 + M, Y + 10, L - 40 - M, 26, 17, "left", titulo.c_str(), 0.75) &&
 		                Texto(raiz, campo, X + 20 + M, Y + 38, L - 40 - M, 82, 21, "left", "", 1.0) &&
 		                Texto(raiz, rodape, X + 20, Y + A - 30, L - 40, 24, 15, "right", dica.c_str(), 0.75);
@@ -552,4 +564,64 @@ private:
 		}
 		return ok;
 	}
+};
+
+// On screen while the player left the microphone open (listening without the button). Dim: open, nobody speaking.
+// Bars: it hears a voice. Running dots: writing it down. It takes no key and pauses nothing.
+class OpenMicrophoneMenu : public RE::IMenu
+{
+public:
+	static constexpr const char* NAME = "FullAICompanionsOpenMicrophoneMenu";
+	static inline std::atomic<int> level{ 0 };  // -1 = writing it down
+
+	static void Register()
+	{
+		if (const auto ui = RE::UI::GetSingleton()) {
+			ui->RegisterMenu(NAME, [](const RE::UIMessage&) -> RE::IMenu* { return new OpenMicrophoneMenu(); });
+		}
+	}
+	static void Show(bool a_open)
+	{
+		const auto ui = RE::UI::GetSingleton();
+		const auto queue = RE::UIMessageQueue::GetSingleton();
+		if (ui && queue && ui->GetMenuOpen(NAME) != a_open) {
+			queue->AddMessage(NAME, a_open ? RE::UI_MESSAGE_TYPE::kShow : RE::UI_MESSAGE_TYPE::kHide);
+		}
+	}
+
+	OpenMicrophoneMenu()
+	{
+		menuFlags.set(RE::UI_MENU_FLAGS::kAllowSaving);
+		depthPriority = RE::UI_DEPTH_PRIORITY::kDebug;
+		const auto g = RE::BSScaleformManager::GetSingleton();
+		ready = g && g->LoadMovie(*this, uiMovie, "FullAICompanionsTalk", nullptr, RE::Scaleform::GFx::Movie::ScaleModeType::kShowAll, 0.0F) && uiMovie && icon.CreateOnScreen(*uiMovie, Caixa::simX, Caixa::simY, Caixa::simTam);
+		if (!ready) {
+			logger::error("open microphone: could not draw the icon");
+		}
+	}
+	RE::UI_MESSAGE_RESULTS ProcessMessage(RE::UIMessage& a_m) override
+	{
+		switch (*a_m.type) {
+		case RE::UI_MESSAGE_TYPE::kShow:
+			return ready ? RE::UI_MESSAGE_RESULTS::kHandled : RE::UI_MESSAGE_RESULTS::kIgnore;
+		case RE::UI_MESSAGE_TYPE::kHide:
+		case RE::UI_MESSAGE_TYPE::kForceHide:
+			return RE::UI_MESSAGE_RESULTS::kHandled;
+		default:
+			return IMenu::ProcessMessage(a_m);
+		}
+	}
+	void AdvanceMovie(float a_dt, std::uint64_t a_t) override
+	{
+		if (ready) {
+			using S = MicrophoneIcon::State;
+			const int n = level;
+			icon.Draw(a_dt, n > 0 ? S::kListening : n < 0 ? S::kWriting : S::kIdle, n, Caixa::cor, Caixa::forte * (n ? 1.0F : 0.3F));
+		}
+		IMenu::AdvanceMovie(a_dt, a_t);
+	}
+
+private:
+	MicrophoneIcon icon;
+	bool ready{ false };
 };

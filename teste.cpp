@@ -14,6 +14,7 @@
 #include "src/opiniao.h"
 #include "src/arco.h"
 #include "src/aponta.h"
+#include "src/called.h"
 #include <cassert>
 #include <cstdio>
 #undef NDEBUG
@@ -22,6 +23,11 @@ namespace fs = std::filesystem;
 
 int main(int c, char** v)
 {
+	{
+		const std::vector<std::string> n{ "Codsworth", "Curie" };
+		assert(called::Who("Come here, Curie!", n) == 1 && called::Who("Curie, ask Codsworth.", n) == 1 && called::Who("Codsworth's hat", n) == 0 && called::Who("Curiel, wait", n) == -1 && called::Who("", n) == -1);
+		assert(called::OnlyTheName("Hey, Curie.", "Curie") && called::OnlyTheName("Curie?", "Curie") && !called::OnlyTheName("Curie, wait.", "Curie") && !called::OnlyTheName("Hey.", "Curie"));
+	}
 	if (c == 5 && std::string_view(v[1]) == "/ola") {  // para a prova: escreve a apresentacao e a lista de acoes como o plugin as manda
 		const auto o = jogo::Ola();
 		std::ofstream(v[2], std::ios::binary) << o.texto << '\n' << o.extra;

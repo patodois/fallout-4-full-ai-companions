@@ -178,9 +178,27 @@
 				},
 				{
 					"id": "bJaOuve:Geral",
-					"text": "Listen as Soon as I Talk",
+					"text": "Talk Button Also Opens the Microphone",
 					"type": "switcher",
-					"help": "The microphone opens as soon as you press the talk button, so you can speak right away. Start typing and it closes. Off: press Tab or X to speak.",
+					"help": "Press the talk button once and speak. It never opens on its own: only when you press the button. Start typing and it closes. Off: the button opens only the text box, and Tab or X starts the microphone.",
+					"valueOptions": {
+						"sourceType": "ModSettingBool"
+					}
+				},
+				{
+					"id": "bChama:Geral",
+					"text": "Answer When Called by Name",
+					"type": "switcher",
+					"help": "Talk without a button: say a line with the companion's name in it. The microphone stays open while you play, with its symbol on screen. Speech is written down on this PC, which uses the processor, and lines without the name are thrown away. Best with headphones.",
+					"valueOptions": {
+						"sourceType": "ModSettingBool"
+					}
+				},
+				{
+					"id": "bOuveTudo:Geral",
+					"text": "Listen to Everything",
+					"type": "switcher",
+					"help": "Like the option above, but no name is needed: everything you say near a companion who travels with you is sent as a line to them, so it costs more. Voices from your speakers may be heard as yours. Best with headphones.",
 					"valueOptions": {
 						"sourceType": "ModSettingBool"
 					}

@@ -17,6 +17,7 @@ struct Companion
 {
 	std::string id;         // nome da pasta
 	std::string nome;       // como aparece nas mensagens
+	std::string heardAs;    // heardAs=: how speech recognition tends to hear the name, each after a slash
 	std::string arquivo;    // plugin que traz o personagem, por exemplo Fallout4.esm
 	std::uint32_t ref{ 0 }; // numero da referencia dentro desse plugin
 	std::string ele, ela;   // como chama o jogador; vazio = o perfil decide
@@ -56,6 +57,11 @@ struct Companion
 		}
 		a_c.nome = le(L"name");
 		a_c.arquivo = le(L"plugin");
+		for (std::istringstream f(le(L"heardAs")); std::getline(f, a_c.heardAs, '\0');) {
+			std::erase(a_c.heardAs, '/');
+			std::replace(a_c.heardAs.begin(), a_c.heardAs.end(), ',', '/');
+			a_c.heardAs.insert(0, 1, '/');
+		}
 		a_c.ele = le(L"addressMale");
 		a_c.ela = le(L"addressFemale");
 		a_c.fala = le(L"speech") != "no";

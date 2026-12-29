@@ -12,6 +12,7 @@
 #include "comum/protocolo.h"
 #include "acontece.h"
 #include "caixa.h"
+#include "called.h"
 #include "foto.h"
 #include "chega.h"
 #include "comentario.h"
@@ -35,6 +36,7 @@
 #include <map>
 #include <mutex>
 #include <random>
+#include <source_location>
 #include <thread>
 
 namespace
@@ -51,6 +53,19 @@ namespace
 		std::uint8_t estado{ 0 };
 	};
 
+	// Runs a_f on the game's main thread and writes down the times it took long enough to be felt as a hitch.
+	template <class F>
+	void OnGameThread(F a_f, std::source_location a_where = std::source_location::current())
+	{
+		F4SE::GetTaskInterface()->AddTask([f = std::move(a_f), line = a_where.line()]() mutable {
+			const auto start = std::chrono::steady_clock::now();
+			f();
+			if (const auto ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count(); ms >= 3.0) {
+				logger::info("slow on the game's thread: {:.1f} ms, main.cpp line {}", ms, line);
+			}
+		});
+	}
+
 	struct Ajustes
 	{
 		bool ativo{ true };
@@ -62,11 +77,14 @@ namespace
 		bool acoes{ true };
 		bool afinidade{ true };
 		int controle{ 7 };  // 0 = desligado, 1 a 4 = View+A/B/X/Y, 5 = segurar R3, 6 = L3 parado, 7 = A duas vezes
+		bool operator==(const Ajustes&) const = default;
 	};
 
 	fs::path g_dados;
 	Ajustes g_aj;  // so o fio da tecla mexe
 	std::atomic<std::uint32_t> g_escuta{ 0 };    // idem, do microfone
+	std::atomic<std::uint32_t> g_openMic{ 0 };  // number of the open listening; 0 = closed
+	std::atomic<std::uint64_t> g_openMicRetry{ 0 };
 	std::atomic<char> g_ordem{ 0 };              // do microfone: nulo = ouvindo; '0' ja falei; 'x' desisti; 'n' o programa ja terminou
 	std::atomic<std::uint32_t> g_vez{ 0 };       // conversa em curso; o que chegar de outra e jogado fora
 	std::atomic<std::uint64_t> g_ocupado{ 0 };   // ate quando a nossa fala esta tocando
@@ -292,6 +310,7 @@ namespace
 
 	extern std::atomic<bool> g_lista;
 	std::atomic<bool> g_parados{ false };  // quem nao viaja com o jogador tambem comenta sozinho
+	std::atomic<bool> g_answerToName{ false }, g_hearEverything{ false };  // listening without the button
 	void LeAjustes()
 	{
 		// O que o jogador muda vai para Settings; os padroes ficam em Config.
@@ -319,12 +338,14 @@ namespace
 		if (const auto j = util::Le(g_dados / "MCM" / "Settings" / "Keybinds.json")) {
 			a.tecla = util::Tecla(*j, MOD, "falar").value_or(a.tecla);
 		}
-		if (std::memcmp(&a, &g_aj, sizeof(a)) != 0) {
+		if (!(a == g_aj)) {
 			logger::info("ajustes: ativo={} legenda={} volume={:.0f}% pausas={:.0f}% tecla={} controle={}", a.ativo, a.legenda, a.volume * 100, a.pausas * 100, a.tecla, a.controle);
 			g_aj = a;
 		}
 		constexpr std::uint16_t pares[]{ 0, XINPUT_GAMEPAD_A, XINPUT_GAMEPAD_B, XINPUT_GAMEPAD_X, XINPUT_GAMEPAD_Y, XINPUT_GAMEPAD_RIGHT_THUMB, XINPUT_GAMEPAD_LEFT_THUMB, Atalho::DUPLO };
 		g_acoes = a.acoes;
+		g_answerToName = a.ativo && le("bMicrofone", 0) != 0 && le("bChama", 0) != 0;
+		g_hearEverything = a.ativo && le("bMicrofone", 0) != 0 && le("bOuveTudo", 0) != 0;
 		g_afinidade = a.afinidade;
 		g_ouve = a.ativo && le("bOuvir", 1) != 0;
 		g_guarda = le("bMemoria", 1) != 0;
@@ -790,9 +811,10 @@ namespace
 	HANDLE g_ida = INVALID_HANDLE_VALUE;
 	std::atomic<int> g_abertas{ 0 };
 
+	void HeardOpenly(std::string a_text);
 	void AvisaDepois(std::string a_t)
 	{
-		F4SE::GetTaskInterface()->AddTask([aj = g_aj, t = std::move(a_t)] { Avisa(aj, t.c_str()); });
+		OnGameThread([aj = g_aj, t = std::move(a_t)] { Avisa(aj, t.c_str()); });
 	}
 
 	// O modelo pediu algo. Uma acao e um sentimento por resposta, e nada se o jogador ja falou outra coisa ou carregou um save.
@@ -910,6 +932,21 @@ namespace
 				}
 				continue;
 			}
+			if (g_openMic && q.id == g_openMic && (q.tipo == canal::kDitado || q.tipo == canal::kNivel)) {
+				if (q.tipo == canal::kNivel) {
+					OpenMicrophoneMenu::level = q.texto == "-" ? -1 : std::atoi(q.texto.c_str());
+					continue;
+				}
+				OpenMicrophoneMenu::level = 0;
+				if (!q.extra.empty()) {  // it closed by itself: no microphone or no model
+					g_openMic = 0;
+					g_openMicRetry = GetTickCount64() + 60000;
+					AvisaDepois(q.extra);
+				} else if (!q.texto.empty()) {
+					OnGameThread([t = std::move(q.texto)]() mutable { HeardOpenly(std::move(t)); });
+				}
+				continue;
+			}
 			if (q.tipo == canal::kDitado || q.tipo == canal::kNivel) {
 				if (q.id != g_escuta) {
 					continue;  // de uma escuta que o jogador ja largou
@@ -995,7 +1032,7 @@ namespace
 				std::scoped_lock l(g_filaTrava);
 				g_fila.push_back({ q.id, std::move(q.texto), std::move(w), 0, std::exchange(gestos, {}) });
 			} else if (q.tipo == canal::kAcao) {
-				F4SE::GetTaskInterface()->AddTask([id = q.id, t = std::move(q.texto)] { Acao(id, t); });
+				OnGameThread([id = q.id, t = std::move(q.texto)] { Acao(id, t); });
 			} else if (q.tipo == canal::kOlha) {
 				Foto::Pede(q.id, g_quem, Foto::Qual(q.texto));
 			} else if (q.tipo == canal::kAviso) {
@@ -1065,6 +1102,7 @@ namespace
 		}
 		CloseHandle(pi.hProcess);
 		g_ida = ida;
+		g_openMic = 0;  // the new program knows nothing of the old one's microphone
 		canal::Manda(g_ida, jogo::Ola());
 		canal::Manda(g_ida, { canal::kAjustes, 0, AjustesDoPrograma(), {} });
 		std::thread(Escuta, volta).detach();
@@ -1120,7 +1158,7 @@ namespace
 							std::atomic<bool> pronto{ false };
 						};
 						const auto p = std::make_shared<Pedido>();
-						F4SE::GetTaskInterface()->AddTask([p, r, l, i] {
+						OnGameThread([p, r, l, i] {
 							const auto a = std::chrono::steady_clock::now();
 							p->crua = gravacoes::Pega(Forma(l.ref, r.arquivo), l, r, AtorMesmo(i));
 							p->levou = static_cast<std::uint64_t>(std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::steady_clock::now() - a).count());
@@ -1158,7 +1196,7 @@ namespace
 				fs::remove_all(nova, ec);
 				logger::info("voz de {}: {} ocasioes tiradas do jogo em {} ms, maior parada {:.1f} ms{}", c.id, feitas, GetTickCount64() - comeco, static_cast<double>(pior) / 1000.0, ok ? "" : "; NAO deu");
 				if (!ok) {
-					F4SE::GetTaskInterface()->AddTask([aj, nome = c.nome] { Avisa(aj, (nome + "'s voice could not be read from your game. See FullAICompanions.log.").c_str()); });
+					OnGameThread([aj, nome = c.nome] { Avisa(aj, (nome + "'s voice could not be read from your game. See FullAICompanions.log.").c_str()); });
 				}
 			}
 			andando = false;
@@ -1289,7 +1327,7 @@ namespace
 	// O comentario nao vai sair: diz o do jogo, se ainda faz sentido.
 	void Falhou(std::uint32_t a_id)
 	{
-		F4SE::GetTaskInterface()->AddTask([a_id] {
+		OnGameThread([a_id] {
 			Pendente p;
 			{
 				std::scoped_lock l(g_pendenteTrava);
@@ -1482,7 +1520,7 @@ namespace
 			return;
 		}
 		logger::info("idiot savant: x{:.1f}", *a_n / antes);
-		F4SE::GetTaskInterface()->AddTask([] {
+		OnGameThread([] {
 			const auto m = comentario::Ocasiao("idiot savant");
 			const auto j = RE::PlayerCharacter::GetSingleton();
 			for (int i = 0; !m.empty() && g_idiota && g_emJogo && j && i < static_cast<int>(g_todos.size()); ++i) {
@@ -1616,6 +1654,55 @@ namespace
 		reinterpret_cast<mostra_t*>(RVA(0x12AD4E0))(caixas, "", "Talk to whom?", &volta, 0x1A, botoes, true, false);
 	}
 
+	// Names worth writing correctly: the companions, this place, whoever and whatever is nearby, and the world's own list.
+	std::string NamesAround(int a_who)
+	{
+		std::string r;
+		for (const auto& t : g_todos) {
+			r += t.c.nome + "\n";
+		}
+		const auto player = RE::PlayerCharacter::GetSingleton();
+		r += mundo::Nome(player->currentLocation) + "\n";
+		mundo::Lista(Ator(a_who), player);
+		for (const auto& h : mundo::g_lista) {
+			if (const auto ref = h.get(); ref && ref->data.objectReference) {
+				r += mundo::Nome(ref->data.objectReference) + "\n";
+			}
+		}
+		return r + NomesDoMundo();
+	}
+
+	// Only now the voice takes graphics memory: who never talks never pays for it. The other recordings are prepared only while the game is paused.
+	void WakeVoice(const std::string& a_id, bool a_paused)
+	{
+		std::thread([a_id, a_paused] {
+			std::scoped_lock l(g_canoTrava);
+			if (Liga()) {
+				canal::Manda(g_ida, { canal::kAjustes, 0, AjustesDoPrograma(), {} });
+				canal::Manda(g_ida, { canal::kPrepara, 0, a_id, a_paused ? "1" : "0" });
+			}
+		}).detach();
+	}
+
+	void SayTo(int a_who, std::string a_text, bool a_spoken)
+	{
+		const auto id = g_todos[static_cast<std::size_t>(a_who)].c.id;
+		logger::info("linha enviada a {} ({} letras)", id, a_text.size());
+		if (g_quem != a_who && g_legenda.exchange(0)) {
+			EscondeLegenda();  // the previous companion's
+		}
+		g_quem = a_who;
+		g_espera = GetTickCount64();
+		auto scene = Situacao(a_who, a_text);
+		if (a_spoken) {
+			scene += " The player's line was written down from speech: a word or a name may be wrong. Take the meaning that fits, and never mention it.";
+		}
+		Envia({ canal::kLinha, ++g_vez, std::move(a_text), id + "\n" + Quando(id) + "\n" + Ouviu(id) + scene });
+		if (const auto a = Ator(a_who)) {
+			g_encontro.Comeca(a);
+		}
+	}
+
 	// a_forma: a referencia escolhida na tela; 0 = o atalho: so quem viaja com o jogador, ou a lista de quem esta por perto.
 	std::atomic<bool> g_lista{ false };
 	void AbreCaixa(const Ajustes& a_aj, std::uint32_t a_forma = 0)
@@ -1706,48 +1793,139 @@ namespace
 		Caixa::simTam = numero("fSimTam", "100", 40, 300) / 100;
 		Caixa::simX = numero("fSimX", "50", 0, 100) / 100;
 		Caixa::simY = numero("fSimY", "72", 0, 100) / 100;
-		std::string nomes;
-		if (Caixa::microfone) {  // para o reconhecedor escrever certo os nomes de quem esta aqui
-			for (const auto& t : g_todos) {
-				nomes += t.c.nome + "\n";
-			}
-			nomes += mundo::Nome(j->currentLocation) + "\n";
-			mundo::Lista(Ator(quem), j);
-			for (const auto& h : mundo::g_lista) {
-				if (const auto r = h.get(); r && r->data.objectReference) {
-					nomes += mundo::Nome(r->data.objectReference) + "\n";
-				}
-			}
-			nomes += NomesDoMundo();
-		}
+		const auto nomes = Caixa::microfone ? NamesAround(quem) : std::string{};
 		Caixa::aoFalar = [nomes](const char* a_ordem) { Microfone(a_ordem[0], nomes); };
 		Caixa::aoErro = [a_aj](std::string t) { Avisa(a_aj, t.c_str()); };
-		Caixa::aoEnviar = [quem, id](std::string t) {
-			logger::info("linha enviada a {} ({} letras)", id, t.size());
-			if (g_quem != quem && g_legenda.exchange(0)) {
-				EscondeLegenda();  // a do companion anterior
-			}
-			g_quem = quem;
-			g_espera = GetTickCount64();
-			auto cena = Situacao(quem, t);
-			if (Caixa::ditou) {
-				cena += " The player's line was written down from speech: a word or a name may be wrong. Take the meaning that fits, and never mention it.";
-			}
-			Envia({ canal::kLinha, ++g_vez, std::move(t), id + "\n" + Quando(id) + "\n" + Ouviu(id) + cena });
-			if (const auto a = Ator(quem)) {
-				g_encontro.Comeca(a);
-			}
-		};
+		Caixa::aoEnviar = [quem](std::string t) { SayTo(quem, std::move(t), Caixa::ditou); };
 		mundo::GuardaOlhar(Ator(quem), j);
 		Caixa::Mostra(true);
-		// So agora a voz ocupa a placa e a memoria: quem nao conversa nao paga por ela. As outras gravacoes so se preparam com a partida pausada.
-		std::thread([id, parado = Caixa::pausa] {
+		WakeVoice(id, Caixa::pausa);
+	}
+
+	// ------------------------------------------------------------ listening without the button
+	// Off by default. The microphone stays open while the game runs, a companion is near and no screen is open, and closes when the player
+	// leaves the game's window. Their voice coming out of the speakers must not answer itself: while it plays, the ears are covered.
+	bool JanelaDoJogo();
+
+	void CloseMicrophone()
+	{
+		OpenMicrophoneMenu::Show(false);
+		if (const auto id = g_openMic.exchange(0)) {
+			std::thread([id] {
+				std::scoped_lock l(g_canoTrava);
+				if (g_ida != INVALID_HANDLE_VALUE) {
+					canal::Manda(g_ida, { canal::kMicrofone, id, "x", {} });
+				}
+			}).detach();
+		}
+	}
+
+	// Who may be spoken to without a button: the same ones the talk key reaches.
+	std::vector<int> Reachable()
+	{
+		std::vector<int> r;
+		const auto player = RE::PlayerCharacter::GetSingleton();
+		for (int i = 0; player && i < static_cast<int>(g_todos.size()); ++i) {
+			const auto a = Desligado(i) ? nullptr : Ator(i);
+			if (PorPerto(a) && mundo::Distancia(a, player) < 2500.0F && (mundo::Viaja(a) || (g_lista && !mundo::EmCombate(a) && !mundo::Hostil(a, player)))) {
+				r.push_back(i);
+			}
+		}
+		std::stable_sort(r.begin(), r.end(), [&](int a, int b) { return mundo::Distancia(Ator(a), player) < mundo::Distancia(Ator(b), player); });
+		return r;
+	}
+
+	// Twice a second, on the game's main thread.
+	void KeepMicrophone()
+	{
+		static std::string opened;  // who could be called when it was opened
+		const bool wanted = (g_answerToName || g_hearEverything) && g_aj.ativo && g_emJogo && !TelaAberta() && JanelaDoJogo() && GetTickCount64() >= g_openMicRetry;
+		const auto who = wanted ? Reachable() : std::vector<int>{};
+		if (who.empty()) {
+			return CloseMicrophone();
+		}
+		std::string names;
+		for (auto sorted = who; std::sort(sorted.begin(), sorted.end()), !sorted.empty(); sorted.pop_back()) {
+			const auto& c = g_todos[static_cast<std::size_t>(sorted.back())].c;
+			names += (names.empty() ? "" : ", ") + c.nome + c.heardAs;
+		}
+		const auto now = (g_hearEverything ? "*" : "") + names;
+		if (g_openMic && now == opened) {
+			return;
+		}
+		CloseMicrophone();
+		opened = now;
+		Caixa::simTam = std::clamp(static_cast<float>(std::atof(DoMenu("fSimTam", "100").c_str())), 40.0F, 300.0F) / 100;
+		Caixa::simX = std::clamp(static_cast<float>(std::atof(DoMenu("fSimX", "50").c_str())), 0.0F, 100.0F) / 100;
+		Caixa::simY = std::clamp(static_cast<float>(std::atof(DoMenu("fSimY", "72").c_str())), 0.0F, 100.0F) / 100;
+		OpenMicrophoneMenu::level = 0;
+		OpenMicrophoneMenu::Show(true);
+		const auto id = ++g_escuta;
+		g_openMic = id;
+		std::thread([id, extra = (g_hearEverything ? "" : names) + "\n" + NamesAround(who.front())] {
 			std::scoped_lock l(g_canoTrava);
-			if (Liga()) {
-				canal::Manda(g_ida, { canal::kAjustes, 0, AjustesDoPrograma(), {} });
-				canal::Manda(g_ida, { canal::kPrepara, 0, id, parado ? "1" : "0" });
+			if (!(Liga() && canal::Manda(g_ida, { canal::kAjustes, 0, AjustesDoPrograma(), {} }) && canal::Manda(g_ida, { canal::kMicrofone, id, "2", extra }))) {
+				g_openMicRetry = GetTickCount64() + 30000;
+				g_openMic = 0;
 			}
 		}).detach();
+	}
+
+	// Every 20 ms, away from the main thread.
+	void CoverEars()
+	{
+		static std::uint32_t whose = 0;
+		static bool covered = false;
+		const std::uint32_t id = g_openMic;
+		if (whose != id) {
+			whose = id;
+			covered = false;
+		}
+		if (const bool speaking = GetTickCount64() < g_ocupado + 400; id && speaking != covered) {
+			covered = speaking;
+			std::scoped_lock l(g_canoTrava);
+			if (g_ida != INVALID_HANDLE_VALUE) {
+				canal::Manda(g_ida, { canal::kMicrofone, id, speaking ? "-" : "+", {} });
+			}
+		}
+	}
+
+	// A sentence heard by the open microphone, on the main thread.
+	void HeardOpenly(std::string a_text)
+	{
+		const auto who = g_openMic && !TelaAberta() ? Reachable() : std::vector<int>{};
+		if (who.empty()) {
+			return;
+		}
+		std::vector<std::string> names;
+		for (const int i : who) {
+			names.push_back(g_todos[static_cast<std::size_t>(i)].c.nome);
+		}
+		const int named = called::Who(a_text, names);
+		if (named < 0 && !g_hearEverything) {
+			return;
+		}
+		const int i = who[static_cast<std::size_t>(std::max(named, 0))];
+		const auto& t = g_todos[static_cast<std::size_t>(i)];
+		if (named >= 0 && called::OnlyTheName(a_text, t.c.nome)) {  // "Hey, Curie": now say the rest
+			AbreCaixa(g_aj, t.forma);
+			Caixa::jaOuve = true;
+			return;
+		}
+		// Two sentences with a pause between them are one line, when the first has no answer yet.
+		static std::string last;
+		static std::uint32_t lastTurn = 0;
+		if (g_espera && lastTurn && lastTurn == g_vez && g_quem == i) {
+			a_text = last + " " + a_text;
+		}
+		last = a_text;
+		Avisa(g_aj, ("You: " + (a_text.size() > 90 ? a_text.substr(0, 90) + "..." : a_text)).c_str());
+		Corpo::Veste(Ator(i));
+		g_vestido = i;
+		mundo::GuardaOlhar(Ator(i), RE::PlayerCharacter::GetSingleton());
+		SayTo(i, std::move(a_text), true);
+		lastTurn = g_vez;
+		WakeVoice(t.c.id, false);
 	}
 
 	// ------------------------------------------------------------ fila das falas (fio proprio, nunca segura o jogo)
@@ -1768,7 +1946,7 @@ namespace
 			const auto agora = GetTickCount64();
 			g_ocupado = agora + a_ms;
 			g_legenda = g_legenda ? agora + a_legenda : 0;
-			F4SE::GetTaskInterface()->AddTask([f = std::exchange(toca.f, nullptr), a_ms] {
+			OnGameThread([f = std::exchange(toca.f, nullptr), a_ms] {
 				som::Termina(f, a_ms);
 				g_encontro.Falou(0);
 				if (const auto a = AtorMesmo(g_quem); a && a->currentProcess) {
@@ -1803,7 +1981,7 @@ namespace
 					if (agora < m.quando) {
 						return false;
 					}
-					F4SE::GetTaskInterface()->AddTask([id = m.id, t = m.oque] { Gesto(id, t); });
+					OnGameThread([id = m.id, t = m.oque] { Gesto(id, t); });
 					return true;
 				});
 			}
@@ -1852,7 +2030,7 @@ namespace
 								m.quando = agora + static_cast<std::uint64_t>(std::max(0.0F, m.onde * total - foi) * 1000.0F);
 							}
 						}
-						F4SE::GetTaskInterface()->AddTask([falta = std::max(0.1F, total - foi)] {
+						OnGameThread([falta = std::max(0.1F, total - foi)] {
 							if (const auto a = AtorMesmo(g_quem); a && a->currentProcess) {
 								reinterpret_cast<void (*)(void*, float)>(RVA(0xE3B360))(a->currentProcess, falta);
 							}
@@ -1862,7 +2040,7 @@ namespace
 			}
 			if (g_rosto && agora > g_ocupado + 2500) {
 				g_rosto = false;
-				F4SE::GetTaskInterface()->AddTask([] {
+				OnGameThread([] {
 					if (const auto a = AtorMesmo(g_quem); PorPerto(a)) {
 						Corpo::Rosto(a, {});
 					}
@@ -1870,11 +2048,11 @@ namespace
 			}
 			if (static std::uint64_t passo = 0; g_encontro.Ativo() && agora - passo >= 200) {
 				passo = agora;
-				F4SE::GetTaskInterface()->AddTask([] { g_encontro.Passo(RE::PlayerCharacter::GetSingleton()); });
+				OnGameThread([] { g_encontro.Passo(RE::PlayerCharacter::GetSingleton()); });
 			}
 			if (static std::uint64_t olhei = 0; agora - olhei >= 250) {
 				olhei = agora;
-				F4SE::GetTaskInterface()->AddTask([] {
+				OnGameThread([] {
 					Encarou();
 					Gostou();
 					maos::Passo(RE::PlayerCharacter::GetSingleton());
@@ -1884,7 +2062,7 @@ namespace
 			}
 			if (const auto l = g_legenda.load(); l && agora >= l) {
 				g_legenda = 0;
-				F4SE::GetTaskInterface()->AddTask(EscondeLegenda);
+				OnGameThread(EscondeLegenda);
 			}
 			if (agora < g_ocupado + 120) {
 				continue;
@@ -1955,7 +2133,7 @@ namespace
 				}
 			}
 			g_resposta = 0;
-			F4SE::GetTaskInterface()->AddTask([aj = g_aj, id = p.id, arquivo, texto = p.texto, seg, vem = aosPoucos && !arquivo.empty() ? p.vem : nullptr] { Fala(aj, id, arquivo, texto, seg, vem); });
+			OnGameThread([aj = g_aj, id = p.id, arquivo, texto = p.texto, seg, vem = aosPoucos && !arquivo.empty() ? p.vem : nullptr] { Fala(aj, id, arquivo, texto, seg, vem); });
 			for (int i = 0; i < 250 && !g_resposta; ++i) {
 				Sleep(10);
 			}
@@ -2085,10 +2263,14 @@ namespace
 		bool antes = false;
 		for (std::uint32_t n = 0;; ++n) {
 			Sleep(20);
+			CoverEars();
+			if (n % 25 == 0 && (g_openMic || ((g_answerToName || g_hearEverything) && g_emJogo))) {
+				OnGameThread(KeepMicrophone);
+			}
 			if (n % 50 == 0) {
 				LeAjustes();
 				if (static std::atomic<bool> posta{ false }; g_emJogo && !posta) {
-					F4SE::GetTaskInterface()->AddTask([] {
+					OnGameThread([] {
 						if (!posta && Opcao::Liga()) {
 							posta = true;
 							logger::info("opcao de falar: ligada");
@@ -2097,14 +2279,14 @@ namespace
 				}
 			}
 			if (const auto ui = RE::UI::GetSingleton(); g_escolhido && ui && !ui->menuMode) {
-				F4SE::GetTaskInterface()->AddTask([aj = g_aj, f = g_escolhido.exchange(0)] { AbreCaixa(aj, f); });
+				OnGameThread([aj = g_aj, f = g_escolhido.exchange(0)] { AbreCaixa(aj, f); });
 			}
 			const bool agora = (GetAsyncKeyState(g_aj.tecla) & 0x8000) != 0;
 			// Ao soltar a tecla, para a letra dela nao cair dentro da caixa.
 			const bool apertou = (!agora && antes) || g_doControle.exchange(false);
 			antes = agora;
 			if (apertou && g_aj.ativo && g_emJogo && JanelaDoJogo()) {
-				F4SE::GetTaskInterface()->AddTask([aj = g_aj] {
+				OnGameThread([aj = g_aj] {
 					if (Caixa::aberta && Caixa::simbolo) {
 						Caixa::Termina();  // o mesmo atalho diz que acabou de falar
 					} else {
@@ -2269,11 +2451,12 @@ namespace
 					}
 					radio::Prepara(g_dados);
 					Caixa::Registra();
+					OpenMicrophoneMenu::Register();
 					acontece::Liga();
 					Opcao::serve = ServeOpcao;
 					comentario::decide = Decide;
 					comentario::pede = [](RE::Actor* a_a, comentario::Pedido a_p) {
-						F4SE::GetTaskInterface()->AddTask([i = Qual(a_a), p = std::move(a_p)] { Comenta(i, p); });
+						OnGameThread([i = Qual(a_a), p = std::move(a_p)] { Comenta(i, p); });
 					};
 					comentario::opiniao = TiraOpiniao;
 					mundo::g_maos = maos::Diz;
@@ -2284,7 +2467,7 @@ namespace
 					};
 					comentario::repetido = [](const std::string& a_k) { if (fatos::Pegou(a_k)) { return true; } const auto g = fatos::JaConta(a_k); return g < fatos::GRUPOS && acontece::Quer(static_cast<fatos::Grupo>(g)); };
 					comentario::anota = [](RE::Actor* a_a, comentario::Pedido a_p) {
-						F4SE::GetTaskInterface()->AddTask([i = Qual(a_a), t = std::move(a_p.nota)] {
+						OnGameThread([i = Qual(a_a), t = std::move(a_p.nota)] {
 							if (i < 0 || !g_emJogo) {
 								return;
 							}
@@ -2294,7 +2477,7 @@ namespace
 							logger::info("guardou para si: {}", novo ? "anotado" : "ja estava anotado");
 						});
 					};
-					Opcao::aoEscolher = [](std::uint32_t a_f) { F4SE::GetTaskInterface()->AddTask([aj = g_aj, a_f] { AbreCaixa(aj, a_f); }); };
+					Opcao::aoEscolher = [](std::uint32_t a_f) { OnGameThread([aj = g_aj, a_f] { AbreCaixa(aj, a_f); }); };
 					std::thread(Vigia).detach();
 					std::thread(Fila).detach();
 				});
@@ -2302,6 +2485,7 @@ namespace
 			}
 		case F4SE::MessagingInterface::kPreLoadGame:
 			g_emJogo = false;
+			CloseMicrophone();
 			if (Caixa::aberta) {
 				Caixa::Mostra(false);
 			}
