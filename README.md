@@ -25,19 +25,45 @@ Everything has a switch in the Mod Configuration Menu. Turn a companion off ther
 - Fallout 4 version 1.10.163, on Windows
 - [F4SE](https://f4se.silverlock.org/) and Mod Configuration Menu
 - An AI model to do the thinking. Choose one:
-  - **Online:** DeepSeek or OpenRouter, with a key from your own account there. Light on your PC, and you pay them for what you use.
+  - **Online, with a key:** DeepSeek, OpenRouter, OpenAI or Claude, with a key from your own account there. Light on your PC, and you pay them for what you use.
+  - **Online, with your ChatGPT plan:** you sign in on OpenAI's page, and lines count towards the usage of your plan.
   - **On your PC:** Ollama or LM Studio. No key and no bill, but it shares your graphics card or processor with the game.
 
-The voice and the microphone are optional, and need [audio.cpp](https://github.com/0xShug0/audio.cpp) and its models, which you download yourself.
+The voice and the microphone are optional. Neither comes with the mod: see [Voice and microphone](#voice-and-microphone).
 
 ## First steps
 
 1. Install the mod like any other. There is nothing else to install for text conversations.
 2. In the game, open the Mod Configuration Menu, choose **AI Companion**, then **AI Model**.
-3. Choose the service. If it is online, press **AI Key** and paste your key in the window that opens.
+3. Choose the service. If it is online, press **AI Key**. The mod's window opens where you paste your key, or sign in with your ChatGPT plan.
 4. Go up to Codsworth or Curie, look at them and choose **Talk (AI)**. For the one travelling with you, press **K** instead, or tap **A** twice on a controller.
 
 You can change the key and the button in the same menu.
+
+## Voice and microphone
+
+Without these, companions answer in subtitles and you type. In the menu, **Open Folder** opens `Documents\My Games\Fallout4\FullAICompanions`. Inside it, make a folder called `engine`.
+
+1. **The engine, for both.** Download the Windows `vulkan` zip of [audio.cpp](https://github.com/0xShug0/audio.cpp/releases) and unzip all of it into `engine`.
+2. **The voice.** Download the `q8_0` file of [Audio8 TTS Realistic](https://huggingface.co/audio-cpp/Audio8-TTS-Realistic-0.6b-GGUF) (1.4 GB) into `engine` and rename it to `voice.gguf`. It is only good in English.
+3. **The microphone.** Make a folder `engine\speech` and put in it one or more of these, from [this page](https://huggingface.co/audio-cpp/audio.cpp-gguf/tree/main):
+   - `cohere-transcribe-2.0-nano-q8_0.gguf` (0.5 GB): the most accurate, ten languages.
+   - `parakeet-tdt-0.6b-v3-q8_0.gguf` (0.9 GB): eight languages, Russian among them.
+   - `moonshine-streaming-small-q8_0.gguf` (0.3 GB): the lightest, English only.
+
+**Changing the microphone's model:** choose it in the menu, under **Speech Recognition**. **Best Available** takes the most accurate one you have.
+
+**Using a different voice, or a speech model that is not in the menu:** write it in `settings.ini`, in that same folder, and start the game again:
+
+    [Voice]
+    model=C:\path\to\another-voice.gguf
+    family=longcat_audiodit2
+
+    [Microphone]
+    model=C:\path\to\another-model.gguf
+    family=granite_speech5
+
+`family` is the kind of model: the name of its file in `engine\model_specs`, without `.json`. The voice has to be one that can copy a recording. Take the lines out to go back.
 
 ## Questions
 
@@ -51,7 +77,7 @@ With an online model: your words, what is going on around you in the game, and t
 No. It is off until you turn it on in the menu, it opens only when you press the talk button, and it stops when you go quiet. Your voice is turned into text on your PC and is never saved or sent.
 
 **Where is my key kept?**
-In the Windows Credential Manager. Never in the mod, in a save or in a log.
+In the Windows Credential Manager. A ChatGPT connection is kept in one file, encrypted for your Windows user. Neither is ever in the mod, in a save or in a log.
 
 **Can I read or change what they remember?**
 Yes. It is plain text, in `Documents\My Games\Fallout4\FullAICompanions\memory`. Correct it, delete it, or turn memory off in the menu.

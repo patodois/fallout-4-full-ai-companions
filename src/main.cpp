@@ -221,6 +221,9 @@ namespace
 
 	constexpr int CONTA = 5;  // na lista do menu: a conta do jogador, em vez de uma chave
 	bool PorConta() { return std::atoi(DoMenu("iServico", "0").c_str()) == CONTA; }
+	constexpr const char* ENDERECO_DA_CONTA = "https://fiandra.app/api/games";
+	constexpr int PLANO = 8;  // e o plano do ChatGPT do jogador, tambem sem chave
+	bool PeloPlano() { return std::atoi(DoMenu("iServico", "0").c_str()) == PLANO; }
 
 	// Servico escolhido no menu: endereco e modelo.
 	std::pair<std::string, std::string> Servico()
@@ -230,12 +233,17 @@ namespace
 			{ "https://openrouter.ai/api/v1/chat/completions", "openrouter/auto" },
 			{ "http://127.0.0.1:11434/v1/chat/completions", "" },  // Ollama
 			{ "http://127.0.0.1:1234/v1/chat/completions", "" },   // LM Studio
+			{ nullptr, "" },                                        // o endereco escrito a mao
+			{ nullptr, "" },                                        // CONTA
+			{ "https://api.openai.com/v1/responses", "gpt-6-luna" },
+			{ "https://api.anthropic.com/v1/messages", "claude-haiku-5-5" },
+			{ "https://api.openai.com/v1/responses", "auto" },      // PLANO: o programa escolhe entre os que a conta tem
 		};
 		if (PorConta()) {
-			return { "https://fiandra.app/api/games", "account" };  // o modelo e do servidor
+			return { ENDERECO_DA_CONTA, "account" };  // o modelo e do servidor
 		}
 		const int n = std::atoi(DoMenu("iServico", "0").c_str());
-		const bool meu = n < 0 || n >= static_cast<int>(std::size(todos));
+		const bool meu = n < 0 || n >= static_cast<int>(std::size(todos)) || !todos[n].first;
 		const auto modelo = DoMenu("sModelo");
 		return { meu ? DoMenu("sEndereco") : todos[n].first, !modelo.empty() ? modelo : meu ? "" : todos[n].second };
 	}
@@ -264,7 +272,7 @@ namespace
 		// Na ordem do menu. Vazio = a do jogador.
 		constexpr const char* LINGUAS[]{ "", "English", "Brazilian Portuguese", "Spanish", "French", "German", "Italian", "Polish", "Russian", "Simplified Chinese", "Japanese", "Korean" };
 		const auto l = static_cast<std::size_t>(std::atoi(DoMenu("iLingua", "0").c_str()));
-		return "Model.kind="s + (PorConta() ? "account" : "chat") + "\nModel.url=" + url + "\nModel.model=" + modelo + "\nModel.language=" + LINGUAS[l < std::size(LINGUAS) ? l : 0] + "\nLimits.perMinute=" + numero("fPorMinuto", 12) + "\nLimits.perSession=" + numero("fPorPartida", 300) + "\nModel.costLog=" + liga("bCusto") +
+		return "Model.kind="s + (PorConta() ? "account" : PeloPlano() ? "chatgpt" : "chat") + "\nModel.url=" + url + "\nModel.model=" + modelo + "\nModel.language=" + LINGUAS[l < std::size(LINGUAS) ? l : 0] + "\nLimits.perMinute=" + numero("fPorMinuto", 12) + "\nLimits.perSession=" + numero("fPorPartida", 300) + "\nModel.costLog=" + liga("bCusto") +
 		       "\nModel.temperature=" + DoMenu("fTempModelo", "1.0") + "\nGame.actions=" + liga("bAcoes") + "\nBody.speech=" + (fala ? "1" : "0") + "\nGame.actionList=" + (fala ? jogo::Acoes(liga("bAlcanca")[0] == '1', mundo::CabeNaArmadura(Ator(deste)), liga("bDestino")[0] == '1', maos::g_entrega, maos::g_aplica, maos::g_granada, maos::g_cozinha) : jogo::AcoesDeBicho(liga("bAlcanca")[0] == '1')) + "\nGame.actionNotes=" + jogo::NOTAS_DAS_ACOES + "\nGame.sight=" + liga("bVisao") + "\nGame.feelings=" + liga("bAfinidade") + "\nMemory.enabled=" + liga("bMemoria") + "\nMemory.aboutPlayer=" + liga("bResumo") + "\nGame.mirror=" + liga("bEspelho") + "\nGame.lookAround=" + liga("bLados") + Transcricao() + "\nVoice.device=" + (DoMenu("iVozOnde", "0") == "1" ? "cpu" : "gpu") + "\nVoice.gpu=" + DoMenu("iPlaca", "0") + "\nModel.context=" + numero("fContexto", 8000) + "\nVoice.maxSeconds=" + numero("fResposta", 60) + "\nVoice.temperature=" + DoMenu("fTemperatura", "1.8") +
 		       (liga("bGestos")[0] == '1' ? "\nBody.look=1" + (liga("bVem")[0] == '1' ? "\nBody.come=1"s : ""s) + Corpo::Lista() : "\nBody.look=0") + Corpo::Voz() + "\n";
 	}
@@ -1816,31 +1824,27 @@ namespace
 	}
 	std::wstring Larga(const std::string& a_s) { return { a_s.begin(), a_s.end() }; }  // so enderecos, nomes e numeros
 
+	// A janela do programa e uma so: chave, plano, conta e microfone sao secoes dela. Leva os ajustes de agora, e a cara de um terminal do jogo.
+	void AbreSecao(const wchar_t* a_secao)
+	{
+		std::string so = "Window.title=Full AI Companions\nWindow.look=terminal\nWindow.color=18,255,21\nAccount.url="s + ENDERECO_DA_CONTA + "\nAccount.device=Fallout 4 Full AI Companions";
+		std::istringstream f(AjustesDoPrograma());
+		for (std::string l; std::getline(f, l);) {
+			if ((l.starts_with("Microphone.") || l.starts_with("Model.") || l.starts_with("Voice.backend=")) && l.find('"') == std::string::npos) {
+				so += "\n" + l;
+			}
+		}
+		AbreJanela(L"/window "s + a_secao + L" /settings \"" + Larga(so) + L"\"");
+	}
 	class AbreChave : public RE::Scaleform::GFx::FunctionHandler
 	{
 	public:
-		void Call(const Params&) override
-		{
-			const auto [url, modelo] = Servico();
-			AbreJanela(L"/key \"" + Larga(url) + L"\" \"" + Larga(modelo) + L"\"" + (PorConta() ? L" /account \"Fallout 4 Full AI Companions\"" : L""));
-		}
+		void Call(const Params&) override { AbreSecao(L"service"); }
 	};
-
-	// Escolher o microfone e testar, com os ajustes de agora do menu.
 	class AbreMicrofone : public RE::Scaleform::GFx::FunctionHandler
 	{
 	public:
-		void Call(const Params&) override
-		{
-			std::string so;
-			std::istringstream f(AjustesDoPrograma());
-			for (std::string l; std::getline(f, l);) {
-				if ((l.starts_with("Microphone.") || l.starts_with("Model.language=") || l.starts_with("Voice.backend=")) && l.find('"') == std::string::npos) {
-					so += (so.empty() ? "" : "\n") + l;
-				}
-			}
-			AbreJanela(L"/microphone /settings \"" + Larga(so) + L"\"");
-		}
+		void Call(const Params&) override { AbreSecao(L"microphone"); }
 	};
 
 	// Botao "Open Folder": Documentos\My Games\Fallout4\FullAICompanions, onde ficam as vozes e o motor.

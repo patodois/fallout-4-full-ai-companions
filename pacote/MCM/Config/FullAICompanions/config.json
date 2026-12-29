@@ -179,7 +179,7 @@
 				{
 					"type": "button",
 					"text": "Choose and Test Microphone",
-					"help": "Opens a small window over the game. Pick the microphone, see its volume as you speak, read what was understood and hear the sound back. Use the mouse, or Tab and Enter.",
+					"help": "Opens the mod's window at Microphone. Pick the microphone, see its volume as you speak, read what was understood and hear the sound back. Use the mouse, or Tab and Enter.",
 					"action": {
 						"type": "CallExternalFunction",
 						"plugin": "FullAICompanions",
@@ -938,7 +938,7 @@
 					"type": "dropdown",
 					"id": "iServico:Geral",
 					"text": "Service",
-					"help": "Who runs the AI. DeepSeek and OpenRouter need a key of your own. Ollama and LM Studio run on this PC and need no key. Fiandra uses your account at fiandra.app instead of a key: choose it, then press AI Key to connect.",
+					"help": "Who runs the AI. DeepSeek, OpenRouter, OpenAI and Claude need a key of your own, and you pay them for what you use. ChatGPT plan uses the ChatGPT plan you already have: choose it, then press AI Key to sign in. Ollama and LM Studio run on this PC and need no key. Fiandra uses your account at fiandra.app: choose it, then press AI Key to connect.",
 					"valueOptions": {
 						"sourceType": "ModSettingInt",
 						"options": [
@@ -947,14 +947,17 @@
 							"Ollama (this PC)",
 							"LM Studio (this PC)",
 							"Custom Address",
-							"Fiandra (your account)"
+							"Fiandra (your account)",
+							"OpenAI",
+							"Claude (Anthropic)",
+							"ChatGPT plan"
 						]
 					}
 				},
 				{
 					"type": "button",
 					"text": "AI Key",
-					"help": "Opens a small window over the game where you paste the key for the service above. With Fiandra, the same window connects your account: it shows a code, and you confirm it in your browser. Either way it is kept in the Windows Credential Manager, never in the mod or in your saves.",
+					"help": "Opens a small window over the game where you paste the key for the service above. A key is kept in the Windows Credential Manager. With Fiandra, the same window shows a code that you confirm in your browser. With ChatGPT plan, you sign in on the OpenAI page in your browser, and Manage Usage shows how much of your plan is used. Nothing of this is ever in the mod or in your saves.",
 					"action": {
 						"type": "CallExternalFunction",
 						"plugin": "FullAICompanions",
@@ -965,7 +968,7 @@
 					"type": "textinput",
 					"id": "sModelo:Geral",
 					"text": "Model Name",
-					"help": "Leave empty to use the usual model of DeepSeek or OpenRouter. For Ollama, write the name of a model you have installed. Not used with Fiandra.",
+					"help": "Leave empty for the usual model: deepseek-flash, openrouter/auto, gpt-6-luna on OpenAI, claude-haiku-5-5 on Claude, or the fastest one your ChatGPT plan offers. Bigger models cost more and take longer to answer. For Ollama, write the name of a model you have installed. Not used with Fiandra.",
 					"valueOptions": {
 						"sourceType": "ModSettingString"
 					}
@@ -974,7 +977,7 @@
 					"type": "textinput",
 					"id": "sEndereco:Geral",
 					"text": "Custom Address",
-					"help": "Only for Custom Address: a full address in the OpenAI chat format. It must start with https, unless it is on this PC.",
+					"help": "Only for Custom Address: a full address that ends in /chat/completions, /responses (OpenAI) or /messages (Anthropic). It must start with https, unless it is on this PC.",
 					"valueOptions": {
 						"sourceType": "ModSettingString"
 					}
