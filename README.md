@@ -61,9 +61,9 @@ Without these, companions answer in subtitles and you type. In the menu, **Open 
 
     [Microphone]
     model=C:\path\to\another-model.gguf
-    family=granite_speech5
+    family=granite5asr
 
-`family` is the kind of model: the name of its file in `engine\model_specs`, without `.json`. The voice has to be one that can copy a recording. Take the lines out to go back.
+`family` is the kind of model: the name of its file in `engine\model_specs`, without `.json`. The voice has to be one that can copy a recording. The microphone's window says when the model did not start. Take the lines out to go back.
 
 ## Questions
 
