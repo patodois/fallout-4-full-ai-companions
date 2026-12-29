@@ -47,6 +47,8 @@ Without these, companions answer in subtitles and you type.
 
 ### The voice
 
+A line starts to play while the rest of it is still being made, so the wait is shorter. If your PC is slow at it, the start waits just long enough to avoid gaps. To always hear whole sentences instead, turn off **Start Speaking Sooner** in the menu.
+
 **From Nexus Mods:** the mod will have a second file there, **Full AI Companions - Voice** (about 1.5 GB). Install it like any other mod, beside the main one. It brings the engine and the model below, already in place.
 
 **Either way, the companion's own voice comes from you:** a few recordings from your copy of the game, in the `voices` folder. [How to add them](pacote/F4SE/Plugins/FullAICompanions/HOW-TO-ADD-A-COMPANION.md) says which names they need. Without them, that companion keeps speaking in subtitles.

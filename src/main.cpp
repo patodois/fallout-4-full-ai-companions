@@ -18,6 +18,7 @@
 #include "controle.h"
 #include "corpo.h"
 #include "mundo.h"
+#include "som.h"
 #include "gosto.h"
 #include "maos.h"
 #include "opcao.h"
@@ -85,12 +86,15 @@ namespace
 		util::Wav som;
 		std::uint64_t desde;
 		std::vector<std::pair<std::string, float>> gestos{};  // o que fazer e em que ponto da fala, de 0 a 1
+		std::shared_ptr<corrente::Fala> vem{};                // a voz ainda esta chegando, ja com pausas e volume
+		bool pronto{ false };                                 // som ja passou por pausas e volume
 	};
 	struct Marcado
 	{
 		std::uint64_t quando;
 		std::uint32_t id;
 		std::string oque;
+		float onde{ -1.0F };  // ponto da fala que esta tocando, para acertar a hora quando se souber quanto ela dura
 	};
 	std::mutex g_agendaTrava;
 	std::vector<Marcado> g_agenda;             // gestos com hora marcada
@@ -100,6 +104,10 @@ namespace
 	std::deque<Pronta> g_fila;
 	std::atomic<int> g_resposta{ 0 };  // da ultima tentativa de falar: 0 = esperando, 1 = falou, 2 = tente de novo, 3 = desista
 	std::atomic<bool> g_emJogo{ false };
+	std::atomic<bool> g_pedacos{ true };      // no MCM: a voz comeca antes de estar inteira
+	std::atomic<bool> g_semPedacos{ false };  // este jogo nao deixou: ate fechar, so a frase inteira
+	std::mutex g_ritmoTrava;
+	corrente::Ritmo g_ritmo;
 	std::atomic<bool> g_rastroLiga{ true };
 	std::atomic<float> g_rastroCada{ 2.0F };
 	std::atomic<int> g_rastroQuantas{ 5 };
@@ -323,6 +331,7 @@ namespace
 		g_lista = le("iAtalhoQuem", 0) != 0;
 		g_parados = le("bParados", 0) != 0;
 		g_corpo = le("bGestos", 1) != 0;
+		g_pedacos = le("bPedacos", 1) != 0;
 		g_trancas = le("bTrancas", 1) != 0;
 		g_comenta = a.ativo && le("bComentarios", 1) != 0;
 		comentario::g_lugares = le("bComLugares", 1) != 0;
@@ -498,7 +507,7 @@ namespace
 	}
 	void Guarda(int a_i, const std::string& a_nome, const std::string& a_t) { Guarda(a_i, a_nome, a_t.c_str()); }
 
-	void Fala(const Ajustes& a_aj, std::uint32_t a_vez, const std::string& a_arquivo, const std::string& a_texto, float a_seg)
+	void Fala(const Ajustes& a_aj, std::uint32_t a_vez, const std::string& a_arquivo, const std::string& a_texto, float a_seg, const std::shared_ptr<corrente::Fala>& a_vem = {})
 	{
 		const int quem = g_quem;
 		const auto a = Ator(quem);
@@ -515,16 +524,19 @@ namespace
 			return;
 		}
 		if (!a_arquivo.empty()) {
-			SomDoJogo som;
+			SomDoJogo sai;
 			using speak_t = float(RE::Actor*, const char*, SomDoJogo&, void*, int, bool, void*, bool, bool, bool);
-			const float r = reinterpret_cast<speak_t*>(RVA(0xD92090))(a, a_arquivo.c_str(), som, nullptr, static_cast<int>(a_texto.size()), false, nullptr, false, false, false);
-			logger::info("fala: '{}' {:.2f} s, retorno {:.2f}, som {:08X}", a_arquivo, a_seg, r, som.id);
+			const float r = reinterpret_cast<speak_t*>(RVA(0xD92090))(a, a_arquivo.c_str(), sai, nullptr, static_cast<int>(a_texto.size()), false, nullptr, false, false, false);
+			logger::info("fala: '{}' {:.2f} s, retorno {:.2f}, som {:08X}", a_arquivo, a_seg, r, sai.id);
 			if (r <= 0.0F) {  // 0 = o jogo segurou (outra fala no meio); -1 = longe demais
 				if (r < 0.0F) {
 					Avisa(a_aj, (g_todos[static_cast<std::size_t>(quem)].c.nome + " is too far away.").c_str());
 				}
 				g_resposta = r < 0.0F ? 3 : 2;
 				return;
+			}
+			if (a_vem) {
+				som::Comeca(a_vem, sai.id);
 			}
 			const auto proc = reinterpret_cast<std::byte*>(a->currentProcess);
 			reinterpret_cast<void (*)(void*, bool)>(RVA(0xE3B320))(proc, true);
@@ -863,6 +875,17 @@ namespace
 		std::vector<std::pair<std::string, float>> gestos;  // os da proxima fala
 		std::uint32_t deQuem = 0;
 		canal::Quadro q;
+		// A frase que esta chegando em pedacos.
+		std::shared_ptr<corrente::Fala> vem;
+		std::unique_ptr<corrente::Pausas> pausas;
+		std::size_t letras = 0;
+		float primeiro = 0;
+		const auto larga = [&] {  // o resto nao vem mais
+			if (vem) {
+				vem->fim = true;
+				vem.reset();
+			}
+		};
 		while (canal::Recebe(a_volta, q)) {
 			if (q.tipo == canal::kOla) {
 				logger::info("{}, ligacao {}", q.texto, q.id);
@@ -897,6 +920,7 @@ namespace
 			if (deQuem != q.id) {
 				deQuem = q.id;
 				gestos.clear();
+				larga();
 			}
 			if (q.tipo == canal::kFalhou) {
 				Falhou(q.id);
@@ -912,6 +936,44 @@ namespace
 			if (q.tipo == canal::kFim && !gestos.empty()) {  // depois da ultima palavra
 				std::scoped_lock l(g_filaTrava);
 				g_fila.push_back({ q.id, {}, {}, 0, std::exchange(gestos, {}) });
+				continue;
+			}
+			if (q.tipo == canal::kPedaco) {
+				auto w = util::LeWav(q.extra).value_or(util::Wav{});
+				if (!q.texto.empty()) {
+					larga();
+					vem = std::make_shared<corrente::Fala>();
+					vem->taxa = w.taxa;
+					vem->desde = GetTickCount64();
+					pausas = std::make_unique<corrente::Pausas>(w.taxa, g_aj.pausas);
+					letras = q.texto.size();
+				}
+				if (!vem || !vem->taxa || (!w.amostras.empty() && w.taxa != vem->taxa)) {
+					continue;
+				}
+				const bool fim = q.extra.empty();
+				util::Wav bom{ vem->taxa, pausas->Mais(w.amostras, fim) };
+				util::Volume(bom, g_aj.volume);
+				{
+					std::scoped_lock l(vem->trava);
+					vem->som.insert(vem->som.end(), bom.amostras.begin(), bom.amostras.end());
+				}
+				if (!q.texto.empty()) {
+					primeiro = vem->Segundos();
+					if (!g_guarda) {
+						std::scoped_lock l(g_memoriaTrava);
+						for (auto& [quem, o] : g_ouvido) {
+							o.enviadas.clear();
+						}
+					}
+					std::scoped_lock l(g_filaTrava);
+					g_fila.push_back({ q.id, std::move(q.texto), {}, 0, std::exchange(gestos, {}), vem });
+				}
+				if (fim) {
+					std::scoped_lock l(g_ritmoTrava);
+					g_ritmo.Aprende(letras, vem->Segundos(), vem->Segundos() - primeiro, static_cast<float>(GetTickCount64() - vem->desde) / 1000.0F);
+					larga();
+				}
 				continue;
 			}
 			if (q.tipo == canal::kFala) {
@@ -932,6 +994,7 @@ namespace
 				AvisaDepois(q.texto);
 			}
 		}
+		larga();
 		CloseHandle(a_volta);
 		std::scoped_lock l(g_canoTrava);
 		if (g_ida != INVALID_HANDLE_VALUE) {
@@ -1574,6 +1637,27 @@ namespace
 	{
 		static std::uint32_t vaga = 0;
 		std::uint32_t olhou = 0;  // a ultima resposta que ja comecou com uma olhada
+		// A fala que comecou antes de estar inteira.
+		struct
+		{
+			std::shared_ptr<corrente::Fala> f;
+			std::uint32_t id{ 0 };
+			std::uint64_t comecou{ 0 };
+			std::string texto;
+			bool acertou{ false };
+		} toca;
+		const auto termina = [&](std::uint16_t a_ms, std::uint64_t a_legenda) {
+			const auto agora = GetTickCount64();
+			g_ocupado = agora + a_ms;
+			g_legenda = g_legenda ? agora + a_legenda : 0;
+			F4SE::GetTaskInterface()->AddTask([f = std::exchange(toca.f, nullptr), a_ms] {
+				som::Termina(f, a_ms);
+				g_encontro.Falou(0);
+				if (const auto a = AtorMesmo(g_quem); a && a->currentProcess) {
+					reinterpret_cast<void (*)(void*, float)>(RVA(0xE3B360))(a->currentProcess, 0.0F);
+				}
+			});
+		};
 		for (;;) {
 			Sleep(20);
 			const auto ui = RE::UI::GetSingleton();
@@ -1584,6 +1668,7 @@ namespace
 				g_ocupado = g_ocupado ? g_ocupado + 20 : 0;
 				g_legenda = g_legenda ? g_legenda + 20 : 0;
 				g_encontro.Pausa(20);
+				toca.comecou += 20;
 				std::scoped_lock l(g_agendaTrava);
 				for (auto& m : g_agenda) {
 					m.quando += 20;
@@ -1603,6 +1688,59 @@ namespace
 					F4SE::GetTaskInterface()->AddTask([id = m.id, t = m.oque] { Gesto(id, t); });
 					return true;
 				});
+			}
+			if (toca.f) {
+				auto& f = *toca.f;
+				const bool parou = !f.viva && agora - toca.comecou > 2500;
+				if (toca.id != g_vez && !f.fim) {  // o jogador ja disse outra coisa, e o resto nao vem
+					termina(150, 200);
+				} else if (f.naoDa || parou) {
+					// O jogo abriu o som de outro jeito: toca so o comeco. O que faltou sai como uma fala comum, e as proximas vem inteiras.
+					g_semPedacos = true;
+					if (f.fim) {
+						logger::warn("fala aos poucos: o som nao aceitou o resto ({}); volto para a frase inteira", f.naoDa ? "aberto de outro jeito" : "parado");
+						Pronta r{ toca.id, toca.texto, {}, 0 };
+						{
+							std::scoped_lock l(f.trava);
+							r.som = { f.taxa, { f.som.begin() + static_cast<std::ptrdiff_t>(f.lido), f.som.end() } };
+							f.lido = f.som.size();
+						}
+						r.pronto = true;
+						if (r.som.Segundos() > 0.2F && r.id == g_vez) {
+							std::scoped_lock l(g_filaTrava);
+							g_fila.push_front(std::move(r));
+						}
+						termina(60, 400);
+					} else {
+						g_ocupado = agora + 200;
+					}
+				} else if (f.Acabou() || agora - toca.comecou > 60000) {
+					logger::info("fala aos poucos: {:.1f} s, faltou som {} vezes ({:.2f} s)", f.Segundos(), f.vezes, static_cast<float>(f.faltou) / static_cast<float>(f.taxa));
+					termina(40, 400);
+				} else {
+					g_ocupado = agora + 200;
+					g_legenda = g_legenda ? agora + 1000 : 0;
+					if (f.fim && f.viva && !toca.acertou) {  // agora se sabe quanto ela dura: os gestos que faltam vao para a hora certa
+						toca.acertou = true;
+						float total = 0, foi = 0;
+						{
+							std::scoped_lock l(f.trava);
+							total = static_cast<float>(f.som.size() + f.faltou) / static_cast<float>(f.taxa);
+							foi = static_cast<float>(f.cursor) / static_cast<float>(f.taxa);
+						}
+						std::scoped_lock l(g_agendaTrava);
+						for (auto& m : g_agenda) {
+							if (m.id == toca.id && m.onde >= 0) {
+								m.quando = agora + static_cast<std::uint64_t>(std::max(0.0F, m.onde * total - foi) * 1000.0F);
+							}
+						}
+						F4SE::GetTaskInterface()->AddTask([falta = std::max(0.1F, total - foi)] {
+							if (const auto a = AtorMesmo(g_quem); a && a->currentProcess) {
+								reinterpret_cast<void (*)(void*, float)>(RVA(0xE3B360))(a->currentProcess, falta);
+							}
+						});
+					}
+				}
 			}
 			if (g_rosto && agora > g_ocupado + 2500) {
 				g_rosto = false;
@@ -1639,7 +1777,7 @@ namespace
 				if (g_fila.empty()) {
 					continue;
 				}
-				if (!g_fila.front().desde) {
+				if (auto& u = g_fila.front(); !u.desde || (u.vem && !u.vem->fim)) {  // o prazo so conta depois que a voz chegou toda
 					g_fila.front().desde = agora;
 				}
 				p = g_fila.front();
@@ -1655,7 +1793,7 @@ namespace
 					g_agenda.push_back({ ja + 150, p.id, "glance" });
 				}
 				for (const auto& [t, onde] : p.gestos) {
-					g_agenda.push_back({ ja + static_cast<std::uint64_t>(onde * a_seg * 1000.0F), p.id, t });
+					g_agenda.push_back({ ja + static_cast<std::uint64_t>(onde * a_seg * 1000.0F), p.id, t, onde });
 				}
 			};
 			if (p.texto.empty()) {
@@ -1664,23 +1802,50 @@ namespace
 			}
 			std::string arquivo;
 			float seg = std::clamp(static_cast<float>(p.texto.size()) / 14.0F, 1.5F, 12.0F);
+			bool aosPoucos = false;
+			float total = 0;
+			if (p.vem) {
+				const bool inteira = p.vem->fim;
+				{
+					std::scoped_lock l(g_ritmoTrava, p.vem->trava);
+					const float tem = p.vem->Segundos();
+					if (!inteira && (g_semPedacos || !g_pedacos || !g_ritmo.Pode(p.texto.size(), tem))) {
+						continue;  // junta mais um pouco
+					}
+					p.som = { p.vem->taxa, p.vem->som };
+					aosPoucos = !inteira;
+					total = std::max(tem + 0.5F, g_ritmo.Total(p.texto.size()));
+					if (aosPoucos) {
+						p.vem->lido = p.vem->escrito = p.som.amostras.size();
+						p.vem->cabe = std::max(corrente::Cabe(p.texto.size(), p.som.taxa), p.som.amostras.size() + p.som.taxa * 5);
+						p.som.amostras.resize(p.vem->cabe);
+					}
+				}
+				p.pronto = true;
+			}
 			if (!p.som.amostras.empty()) {
-				util::Pausas(p.som, g_aj.pausas);
-				util::Volume(p.som, g_aj.volume);
+				if (!p.pronto) {
+					util::Pausas(p.som, g_aj.pausas);
+					util::Volume(p.som, g_aj.volume);
+				}
 				const auto nome = fmt::format(FMT_STRING("vaga{}.wav"), vaga++ % VAGAS);
 				if (util::GravaWav(g_dados / "Sound" / "Voice" / MOD / nome, p.som)) {
 					arquivo = fmt::format(FMT_STRING("Voice\\{}\\{}"), MOD, nome);
-					seg = p.som.Segundos();
+					seg = aosPoucos ? total : p.som.Segundos();
 				} else {
 					logger::warn("nao consegui gravar {}", nome);
 				}
 			}
 			g_resposta = 0;
-			F4SE::GetTaskInterface()->AddTask([aj = g_aj, id = p.id, arquivo, texto = p.texto, seg] { Fala(aj, id, arquivo, texto, seg); });
+			F4SE::GetTaskInterface()->AddTask([aj = g_aj, id = p.id, arquivo, texto = p.texto, seg, vem = aosPoucos && !arquivo.empty() ? p.vem : nullptr] { Fala(aj, id, arquivo, texto, seg, vem); });
 			for (int i = 0; i < 250 && !g_resposta; ++i) {
 				Sleep(10);
 			}
 			if (g_resposta == 1) {
+				if (aosPoucos && !arquivo.empty()) {
+					toca = { p.vem, p.id, GetTickCount64(), p.texto, false };
+					logger::info("fala aos poucos: comecou {} ms depois do primeiro pedaco", GetTickCount64() - p.vem->desde);
+				}
 				marca(seg);
 			}
 			const bool tira = g_resposta == 1 || g_resposta == 3 || agora - p.desde > 15000;
@@ -1976,6 +2141,14 @@ namespace
 					CarregaCompanions();
 					mundo::g_roboFechadura = Forma(0x8BF6, "DLCRobot.esm");  // DLC01_Ability_Lockpicking e _Hacking; 0 sem o DLC
 					mundo::g_roboTerminal = Forma(0x8BF5, "DLCRobot.esm");
+					{
+						std::vector<std::string> nossos;
+						for (int i = 0; i < VAGAS; ++i) {
+							nossos.push_back(fmt::format(FMT_STRING("Sound\\Voice\\{}\\vaga{}.wav"), MOD, i));
+						}
+						g_semPedacos = !som::Instala(nossos);
+						logger::info("fala aos poucos: {}", g_semPedacos ? "outro mod ja mexeu ali; a voz espera a frase inteira" : "pronta");
+					}
 					radio::Prepara(g_dados);
 					Caixa::Registra();
 					acontece::Liga();

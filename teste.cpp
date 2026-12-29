@@ -1,4 +1,5 @@
 #define NOMINMAX
+#include "src/corrente.h"
 #include "src/companion.h"
 #include "src/edita.h"
 #include "src/controle.h"
@@ -92,6 +93,52 @@ int main(int c, char** v)
 		std::size_t alto = 0; for (const auto a : m.amostras) alto += std::abs(a) > 4000; assert(alto + 400 > T && alto <= T);  // a voz fica inteira
 		auto z = faz(true); util::Pausas(z, 0.0F); assert(z.Segundos() < m.Segundos() && z.Segundos() > 1.1F);
 		util::Wav vazio{ T, {} }, curto{ T, std::vector<std::int16_t>(2000, 9) }, mudo{ T, std::vector<std::int16_t>(T, 0) }; util::Pausas(vazio, 0.3F); util::Pausas(curto, 0.3F); util::Pausas(mudo, 0.3F); assert(curto.amostras.size() == 2000);
+	}
+	{	// aos pedacos: as mesmas pausas que a fala inteira, venha o som como vier
+		constexpr std::uint32_t T = 44100;
+		std::vector<std::int16_t> x;
+		for (std::uint32_t i = 0; i < T * 4 + T * 46 / 1000; ++i) { const double s = double(i) / T; const bool v = (s > 0.2 && s < 1) || (s > 1.1 && s < 1.6) || (s > 2.6 && s < 3.5) || s >= 4; x.push_back(static_cast<std::int16_t>(v ? (i % 100 < 50 ? 8000 : -8000) : i % 3)); }
+		for (const float f : { 0.0F, 0.35F, 1.0F }) {
+			util::Wav certo{ T, x }; util::Pausas(certo, f);
+			for (const std::size_t n : { std::size_t(500), std::size_t(22050), x.size() }) {
+				corrente::Pausas c(T, f); std::vector<std::int16_t> y;
+				for (std::size_t i = 0; i < x.size(); i += n) { const auto ate = std::min(x.size(), i + n); const auto z = c.Mais({ x.begin() + std::ptrdiff_t(i), x.begin() + std::ptrdiff_t(ate) }, false); y.insert(y.end(), z.begin(), z.end()); }
+				const auto z = c.Mais({}, true); y.insert(y.end(), z.begin(), z.end());
+				assert(std::abs(double(y.size()) - double(certo.amostras.size())) < T * 0.03);
+				std::size_t a = 0, b = 0; for (const auto v : y) a += std::abs(v) > 4000; for (const auto v : certo.amostras) b += std::abs(v) > 4000; assert(a + 900 > b && a < b + 900);
+			}
+		}
+		corrente::Pausas nada(T, 0.3F); assert(nada.Mais({}, false).empty() && nada.Mais({}, true).empty());
+		// o jogo tocando: chega em dia, ou atrasado; nunca escreve atras do que ja tocou, e nada da voz se perde
+		for (const double demora : { 0.7, 0.98, 1.5 }) {
+			std::vector<std::int16_t> voz(T * 5); for (std::size_t i = 0; i < voz.size(); ++i) voz[i] = static_cast<std::int16_t>(1000 + i / 100);
+			corrente::Ritmo r; r.demora = static_cast<float>(demora); r.porLetra = 0.05F;
+			corrente::Fala f; f.taxa = T; std::size_t chegou = 0; double agora = 0;
+			while (chegou < voz.size() && !r.Pode(100, f.Segundos())) { agora += 0.5 * demora; chegou = std::min(voz.size(), chegou + T / 2); f.som.assign(voz.begin(), voz.begin() + std::ptrdiff_t(chegou)); }
+			const double comeco = agora; std::vector<std::int16_t> mem(corrente::Cabe(100, T)), saiu;
+			std::copy(f.som.begin(), f.som.end(), mem.begin()); f.lido = f.escrito = f.som.size();
+			double proximo = agora + 0.5 * demora;
+			for (; !f.Acabou(); agora += 0.01) {
+				if (chegou < voz.size() && agora >= proximo) { proximo += 0.5 * demora; chegou = std::min(voz.size(), chegou + T / 2); f.som.assign(voz.begin(), voz.begin() + std::ptrdiff_t(chegou)); f.fim = chegou == voz.size(); }
+				const auto t = static_cast<std::size_t>((agora - comeco) * T); assert(t < mem.size());
+				while (saiu.size() < t) saiu.push_back(mem[saiu.size()]);
+				const auto antes = mem; f.Enche(mem.data(), mem.size(), t);
+				assert(std::equal(mem.begin(), mem.begin() + std::ptrdiff_t(t), antes.begin()));
+			}
+			assert(f.lido == voz.size() && f.vezes == 0 && f.faltou == 0 && comeco < 5 * demora);
+			assert(std::equal(voz.begin(), voz.begin() + std::ptrdiff_t(T * 9 / 2), saiu.begin()));
+		}
+		{	// o motor para no meio: some de leve, espera juntar e volta de onde parou
+			corrente::Fala f; f.taxa = T; f.som.assign(T, 5000); std::vector<std::int16_t> mem(T * 6); std::copy(f.som.begin(), f.som.end(), mem.begin()); f.lido = f.escrito = T;
+			for (std::size_t t = 0; t < T * 2; t += T / 100) f.Enche(mem.data(), mem.size(), t);
+			assert(mem[T - 1] < 100 && mem[T - 400] == 5000 && f.vezes == 0);
+			f.som.resize(T + T / 10, 5000); f.Enche(mem.data(), mem.size(), T * 2); assert(f.lido == T);
+			f.som.resize(T * 2, 5000); f.Enche(mem.data(), mem.size(), T * 2); assert(f.lido == T * 2 && f.vezes == 1 && f.escrito == T * 3 + T * 6 / 100 && mem[T * 2 + T * 6 / 100] == 0 && mem[f.escrito - 1] == 5000);
+			assert(!f.Acabou()); f.fim = true; f.cursor = static_cast<std::uint32_t>(f.escrito); assert(f.Acabou());
+			f.som.resize(T * 9, 5000); f.Enche(mem.data(), mem.size(), T * 3); assert(f.escrito == mem.size() && f.lido == T * 9 - (T * 7 - (T * 6 - (T * 3 + T * 6 / 100))));
+			f.Enche(mem.data(), mem.size(), T * 4); assert(f.lido == f.som.size());
+		}
+		corrente::Ritmo r; assert(r.Pode(20, 0.8F) && !r.Pode(20, 0.5F)); r.demora = 2; assert(!r.Pode(200, 3)); r.Aprende(100, 5, 4, 2); assert(r.demora < 2 && r.porLetra < 0.06F); r.Aprende(3, 0, 0, 0);
 	}
 	{
 		std::string p; std::map<std::string, std::uint32_t> m;

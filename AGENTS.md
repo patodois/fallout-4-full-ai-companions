@@ -60,6 +60,7 @@ Comments and names in the code are in Portuguese for now. Everything a player or
 - **A new event to notice:** a line in the table of `src/fatos.h`, or a listener and a case in `Diz`, in `src/acontece.h`. `fatos.h` merges events per companion and names the menu option of each group.
 - **A new action:** its name and meaning in `src/jogo.h`, what it does in `src/mundo.h` (or `src/maos.h` when it takes a few seconds), always through the game's own functions, with a line for how it ended.
 - **Who can open locks or hack terminals:** `locks=` and `terminals=` in each `companion.ini`; the values are in `HOW-TO-ADD-A-COMPANION.md`. The words the model reads are in `src/tranca.h`, with tests in `teste.cpp`. How the game does it is `Arromba` in `src/mundo.h`: the game's order event for who the game allows, its own scene for the others.
+- **The voice while it is still being made:** `src/corrente.h` decides when there is enough to start and has the tests; `src/som.h` writes what arrives into the sound the game is playing. Where the game does not allow it, whole sentences are used until it closes.
 - **Gestures for another race:** a `.txt` in `gestures/`. The format is at the top of `game.txt`.
 
 ## Before you say it works

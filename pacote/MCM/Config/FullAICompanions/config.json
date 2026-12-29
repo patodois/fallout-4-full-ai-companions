@@ -1157,6 +1157,15 @@
 					"text": "Performance"
 				},
 				{
+					"id": "bPedacos:Geral",
+					"text": "Start Speaking Sooner",
+					"type": "switcher",
+					"help": "The voice starts as soon as there is enough of the sentence to play without a gap, while the rest is still being made. Off: it waits for the whole sentence. Try it off if you hear pauses in the middle of words.",
+					"valueOptions": {
+						"sourceType": "ModSettingBool"
+					}
+				},
+				{
 					"id": "iVozOnde:Geral",
 					"text": "Voice Runs On",
 					"type": "dropdown",
