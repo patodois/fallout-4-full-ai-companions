@@ -24,6 +24,7 @@ struct Companion
 	std::string giftFile;       // where the list of what they give the player from time to time comes from...
 	std::uint32_t gift{ 0 };       // ...and its number; 0 = gives nothing
 	bool speech{ true };                 // speech=no: an animal. No voice and no subtitle; answers only with gestures and orders
+	bool knowsSecrets{ false };          // knowsSecrets=yes: someone from the Institute, for whom it is no mystery
 	int locks{ -1 }, terminals{ -1 };  // locks= and terminals=: -1 = whatever the game allows, 0 = does not know how, 1 to 4 = up to which level
 	std::vector<std::uint32_t> keep;  // lines of the game that announce something real: never replaced
 
@@ -65,6 +66,7 @@ struct Companion
 		a_c.he = read(L"addressMale");
 		a_c.she = read(L"addressFemale");
 		a_c.speech = read(L"speech") != "no";
+		a_c.knowsSecrets = read(L"knowsSecrets") == "yes";
 		for (const auto& [key, where] : { std::pair{ L"locks", &a_c.locks }, std::pair{ L"terminals", &a_c.terminals } }) {
 			const auto n = lockOf::Read(read(key));
 			if (!n) {

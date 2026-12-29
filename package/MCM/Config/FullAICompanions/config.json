@@ -542,6 +542,15 @@
 					"valueOptions": {
 						"sourceType": "ModSettingBool"
 					}
+				},
+				{
+					"type": "switcher",
+					"id": "bSecrets:General",
+					"text": "Does Not Know the Big Secrets",
+					"help": "Companions do not give away the secrets of the story, such as who leads the Institute, until you tell them or they hear it. Turn it off if you do not mind spoilers. It does not count yet when you play with Fiandra.",
+					"valueOptions": {
+						"sourceType": "ModSettingBool"
+					}
 				}
 			]
 		},

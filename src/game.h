@@ -40,6 +40,10 @@ namespace game
 			"World.feelings=nice, mean, generous, selfish, peaceful, violent\n"
 			"World.languageNote=If you say \"sir\" or \"mum\", use the word this language has for it.\n"
 			"World.pictureNote=It shows plain colours without light, shadow, glass or fire, so do not judge how bright the place is by it. Land that is very far away is missing and looks like sky.\n"
+			// Measured with nine characters. Who leads the Institute was given away in 12 answers of 162 without it and in none with it; other secrets
+			// of the story in 24 of 237 and in 6. It opens with "Until your notes...", or some deny what the player has already told them.
+			// Whoever is from the Institute does not get it: knowsSecrets=yes in companion.ini.
+			"World.nobodyKnows=Until your notes or the conversation say more, the Institute is a mystery to everyone in the Commonwealth, and to you: you have heard no name for its leader, and no word of where it is or how its people come and go. Anyone else you have not met is a stranger to you, unless the whole Commonwealth talks about them.\n"
 			"World.memoryExample=The player is looking for a son named Shaun. || they took my son Shaun from the vault\n";
 		const auto u8 = [](const wchar_t* a_t) {
 			const int n = WideCharToMultiByte(CP_UTF8, 0, a_t, -1, nullptr, 0, nullptr, nullptr);

@@ -289,6 +289,7 @@ namespace
 	// What the program needs to know from the menu. The key never passes through here.
 	RE::Actor* Actor(int a_i);
 	bool Speech(int a_i);
+	bool KnowsSecrets(int a_i);
 	std::atomic<bool> g_tastes{ true };        // in the MCM
 	std::atomic<std::uint64_t> g_felt{ 0 };  // when we ourselves send a feeling to the game: that one was already talked about
 	std::atomic<int> g_dressed{ 0 };  // who the conversation or the remark that is starting is with
@@ -306,7 +307,7 @@ namespace
 		constexpr const char* LANGUAGES[]{ "", "English", "Brazilian Portuguese", "Spanish", "French", "German", "Italian", "Polish", "Russian", "Simplified Chinese", "Japanese", "Korean" };
 		const auto l = static_cast<std::size_t>(std::atoi(MenuValue("iLanguage", "0").c_str()));
 		return "Model.kind="s + (UsesAccount() ? "account" : UsesPlan() ? "chatgpt" : "chat") + "\nModel.url=" + url + "\nModel.model=" + model + "\nModel.language=" + LANGUAGES[l < std::size(LANGUAGES) ? l : 0] + "\nLimits.perMinute=" + number("fPerMinute", 12) + "\nLimits.perSession=" + number("fPerSession", 300) + "\nModel.costLog=" + turnOn("bCostLog") +
-		       "\nModel.temperature=" + MenuValue("fModelTemperature", "1.0") + "\nGame.actions=" + turnOn("bActions") + "\nBody.speech=" + (speech ? "1" : "0") + "\nGame.actionList=" + (speech ? game::Actions(turnOn("bCatchUp")[0] == '1', world::FitsPowerArmor(Actor(ofThis)), turnOn("bDestination")[0] == '1', hands::g_handOver, hands::g_apply, hands::g_grenade, hands::g_cook, knows.enabled && knows.locks, knows.enabled && knows.terminals) : game::AnimalActions(turnOn("bCatchUp")[0] == '1')) + "\nGame.actionNotes=" + game::ACTION_NOTES + (speech ? " " + lockOf::RemarkNote(knows) : ""s) + "\nGame.sight=" + turnOn("bSight") + "\nGame.feelings=" + turnOn("bAffinity") + "\nMemory.enabled=" + turnOn("bMemory") + "\nMemory.aboutPlayer=" + turnOn("bAboutPlayer") + "\nGame.mirror=" + turnOn("bMirror") + "\nGame.lookAround=" + turnOn("bLookAround") + Transcription() + "\nVoice.device=" + (MenuValue("iVoiceDevice", "0") == "1" ? "cpu" : "gpu") + "\nVoice.gpu=" + MenuValue("iCardPriority", "0") + "\nModel.context=" + number("fContext", 8000) + "\nVoice.maxSeconds=" + number("fAnswerSeconds", 60) + "\nVoice.temperature=" + MenuValue("fTemperature", "1.8") + "\nVoice.stream=" + (g_noChunks ? "0" : turnOn("bStream")) +
+		       "\nModel.temperature=" + MenuValue("fModelTemperature", "1.0") + "\nGame.actions=" + turnOn("bActions") + "\nBody.speech=" + (speech ? "1" : "0") + "\nGame.actionList=" + (speech ? game::Actions(turnOn("bCatchUp")[0] == '1', world::FitsPowerArmor(Actor(ofThis)), turnOn("bDestination")[0] == '1', hands::g_handOver, hands::g_apply, hands::g_grenade, hands::g_cook, knows.enabled && knows.locks, knows.enabled && knows.terminals) : game::AnimalActions(turnOn("bCatchUp")[0] == '1')) + "\nGame.actionNotes=" + game::ACTION_NOTES + (speech ? " " + lockOf::RemarkNote(knows) : ""s) + "\nGame.sight=" + turnOn("bSight") + "\nGame.feelings=" + turnOn("bAffinity") + "\nGame.nobodyKnows=" + (KnowsSecrets(ofThis) ? "0" : turnOn("bSecrets")) + "\nMemory.enabled=" + turnOn("bMemory") + "\nMemory.aboutPlayer=" + turnOn("bAboutPlayer") + "\nGame.mirror=" + turnOn("bMirror") + "\nGame.lookAround=" + turnOn("bLookAround") + Transcription() + "\nVoice.device=" + (MenuValue("iVoiceDevice", "0") == "1" ? "cpu" : "gpu") + "\nVoice.gpu=" + MenuValue("iCardPriority", "0") + "\nModel.context=" + number("fContext", 8000) + "\nVoice.maxSeconds=" + number("fAnswerSeconds", 60) + "\nVoice.temperature=" + MenuValue("fTemperature", "1.8") + "\nVoice.stream=" + (g_noChunks ? "0" : turnOn("bStream")) +
 		       (turnOn("bGestures")[0] == '1' ? "\nBody.look=1" + (turnOn("bCome")[0] == '1' ? "\nBody.come=1"s : ""s) + Body::List() : "\nBody.look=0") + Body::Voice() + "\n";
 	}
 
@@ -426,6 +427,7 @@ namespace
 	}
 
 	// Off in the menu = for us they do not exist: they do not hear, make no remarks, and show neither in the list nor on the screen.
+	bool KnowsSecrets(int a_i) { return a_i >= 0 && a_i < static_cast<int>(g_everyone.size()) && g_everyone[static_cast<std::size_t>(a_i)].c.knowsSecrets; }
 	bool Speech(int a_i) { return a_i < 0 || a_i >= static_cast<int>(g_everyone.size()) || g_everyone[static_cast<std::size_t>(a_i)].c.speech; }
 	RE::Actor* Actor(int a_i) { return TurnedOff(a_i) ? nullptr : ActorItself(a_i); }
 

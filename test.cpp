@@ -272,6 +272,7 @@ int main(int c, char** v)
 		const auto [et, ct] = build("lock", "[Companion]\nname=A\nplugin=A.esp\nreference=1\nlocks=Expert\nterminals=no\n", true);
 		assert(et.empty() && ct.locks == 3 && ct.terminals == 0);
 		assert(!build("lock", "[Companion]\nname=A\nplugin=A.esp\nreference=1\nlocks=5\n", true).first.empty());
+		assert(!ct.knowsSecrets && build("lock", "[Companion]\nname=A\nplugin=A.esp\nreference=1\nknowsSecrets=yes\n", true).second.knowsSecrets);
 		fs::remove_all(r / "lock");
 		const auto [e1, c1] = build("good", "[Companion]\nname=Curie\nplugin=A.esp\nreference=0x00102249\naddressMale=monsieur\n", true);
 		assert(e1.empty() && c1.id == "good" && c1.name == "Curie" && c1.ref == 0x102249 && c1.he == "monsieur" && c1.she.empty() && c1.locks == -1 && c1.terminals == -1);
