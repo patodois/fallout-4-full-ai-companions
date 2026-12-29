@@ -74,6 +74,10 @@ In `Documents\My Games\Fallout4\FullAICompanions`, make a folder `engine\speech`
 - `parakeet-tdt-0.6b-v3-q8_0.gguf` (0.9 GB): eight languages, Russian among them.
 - `moonshine-streaming-small-q8_0.gguf` (0.3 GB): the lightest, English only.
 
+Then turn on **Speak with the Microphone** in the menu. From there, the talk button opens the text box already listening, and the microphone drawn in it shows what is going on: dim is closed, moving bars are your voice, running dots mean it is writing. Start typing and it closes. To press another button before speaking, turn off **Listen as Soon as I Talk**.
+
+Names such as Mirelurk or MacCready are often misheard, so the mod corrects them from a list, `speech-names.txt`, in `F4SE\Plugins\FullAICompanions`. You can add names from your other mods to it.
+
 ### Changing the models
 
 **The microphone's:** choose it in the menu, under **Speech Recognition**. **Best Available** takes the most accurate one you have.
@@ -99,7 +103,7 @@ The mod is free. An online model charges your own account there. The menu limits
 With an online model: your words, what is going on around you in the game, and the companion's notes about you. What is going on includes the people and usable things nearby, where they are, what people wear, the weapon they hold, and what you are looking at. What people or containers carry is never sent, except what your companion has to give, use or cook with. A small picture goes too when the companion looks at something. You can turn that off with *Can Look*. With a model on your PC, nothing leaves it.
 
 **Is the microphone always listening?**
-No. It is off until you turn it on in the menu, it opens only when you press the talk button, and it stops when you go quiet. Your voice is turned into text on your PC and is never saved or sent.
+No. It is off until you turn it on in the menu, it opens only when you press the talk button, and it closes when you go quiet, start typing or close the box. Your voice is turned into text on your PC and is never saved or sent.
 
 **Where is my key kept?**
 In the Windows Credential Manager. A ChatGPT connection is kept in one file, encrypted for your Windows user. Neither is ever in the mod, in a save or in a log.

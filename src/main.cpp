@@ -1515,6 +1515,22 @@ namespace
 		logger::info("idiot savant: {}", g_experiencia ? "ligado" : "nao achei o ponto");
 	}
 
+	// Lugares, gente e coisas deste mundo: speech-names.txt, lido uma vez. As linhas vao como estao; as de ; sao notas.
+	const std::string& NomesDoMundo()
+	{
+		static const std::string s = [] {
+			std::string r;
+			std::ifstream f(g_dados / "F4SE" / "Plugins" / MOD / "speech-names.txt");
+			for (std::string l; std::getline(f, l);) {
+				if (!l.empty() && l[0] != ';' && l[0] != '\r' && r.size() < 16000) {
+					r += l + "\n";
+				}
+			}
+			return r;
+		}();
+		return s;
+	}
+
 	// O microfone grava no programa ao lado, e so desde que o jogador pediu ate ele terminar, se calar ou desistir.
 	void Microfone(char a_ordem, const std::string& a_nomes)
 	{
@@ -1686,7 +1702,7 @@ namespace
 		Caixa::sozinho = liga("bSilencio", "1");
 		Caixa::envia = liga("bEnvia", "1");
 		Caixa::confere = numero("fConfere", "1", 0, 10);
-		Caixa::jaOuve = liga("bJaOuve", "0");
+		Caixa::jaOuve = liga("bJaOuve", "1");
 		Caixa::simTam = numero("fSimTam", "100", 40, 300) / 100;
 		Caixa::simX = numero("fSimX", "50", 0, 100) / 100;
 		Caixa::simY = numero("fSimY", "72", 0, 100) / 100;
@@ -1702,6 +1718,7 @@ namespace
 					nomes += mundo::Nome(r->data.objectReference) + "\n";
 				}
 			}
+			nomes += NomesDoMundo();
 		}
 		Caixa::aoFalar = [nomes](const char* a_ordem) { Microfone(a_ordem[0], nomes); };
 		Caixa::aoErro = [a_aj](std::string t) { Avisa(a_aj, t.c_str()); };

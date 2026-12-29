@@ -1,6 +1,7 @@
 #pragma once
 // Caixa de texto: um menu do proprio jogo que recebe as teclas como o console. Pausar a partida e escolha do jogador.
 // O SWF vem vazio (ferramentas em swf_vazio.py); fundo e textos sao criados daqui.
+// Com o microfone ligado, a caixa mostra um microfone a esquerda: apagado = fechado, aceso com barras = ouvindo, pontos correndo = escrevendo.
 // Com o simbolo de voz ligado nao ha caixa: so um microfone com barras, na cor da tela, enquanto o jogador fala. Sem pausa, o jogo continua com todos os botoes.
 #include "edita.h"
 
@@ -26,7 +27,7 @@ public:
 	static inline bool sozinho{ true };   // para quando o jogador se cala
 	static inline bool envia{ true };     // e envia sem esperar por ele
 	static inline float confere{ 1.0F };  // segundos com o texto na caixa antes de enviar
-	static inline bool jaOuve{ false };   // abre ouvindo
+	static inline bool jaOuve{ true };   // abre ouvindo
 	static inline bool simbolo{ false };  // sem caixa
 	static inline float simTam{ 1.0F }, simX{ 0.5F }, simY{ 0.72F }, forte{ 1.0F };
 
@@ -136,6 +137,7 @@ public:
 		relogio += a_dt;
 		if (std::exchange(nova, false) && (simbolo || jaOuve)) {
 			Comeca();
+			sozinha = ouve == Ouve::kSim;
 		}
 		Atende();
 		if (volume < 0 && ouve == Ouve::kSim) {
@@ -144,6 +146,9 @@ public:
 		if (simbolo) {
 			Desenha(a_dt);
 			return IMenu::AdvanceMovie(a_dt, a_t);
+		}
+		if (microfone) {
+			Desenha(a_dt);
 		}
 		if (enviaEm && GetTickCount64() >= enviaEm) {
 			Manda();
@@ -179,10 +184,11 @@ private:
 	};
 	Ouve ouve{ Ouve::kNao };
 	bool nova{ true }, tab{ false };
+	bool sozinha{ false };       // a escuta abriu com a caixa, sem o jogador apertar o botao de falar
 	std::uint64_t desde{ 0 };    // quando a escuta comecou
 	std::uint64_t enviaEm{ 0 };  // 0 = so quando o jogador mandar
 	Valor traco, forma;          // do simbolo
-	float barra{ 0 };
+	float barra{ 0 }, tempo{ 0 };
 	int desenhado{ -1 };
 	std::string problema;
 
@@ -196,7 +202,7 @@ private:
 	{
 		const bool c = TemControle();
 		if (ouve == Ouve::kSim) {
-			return std::string("Listening...") + (sozinho ? c ? "    X) Done" : "    Tab) Done" : "");
+			return std::string(sozinha ? "Listening... speak or type" : "Listening...") + (sozinho ? c ? "    X) Done" : "    Tab) Done" : "");
 		}
 		if (ouve == Ouve::kEscreve) {
 			return "Writing it down...";
@@ -214,6 +220,7 @@ private:
 			return;
 		}
 		ouve = Ouve::kSim;
+		sozinha = false;
 		enviaEm = 0;
 		volume = 0;
 		desde = GetTickCount64();
@@ -293,7 +300,7 @@ private:
 			}
 			return;
 		}
-		problema = falha;
+		problema = std::exchange(sozinha, false) && falha == "I did not hear you." ? "" : falha;  // quem abriu a caixa para digitar nao precisa saber disso
 		const int n = MultiByteToWideChar(CP_UTF8, 0, dito.c_str(), -1, nullptr, 0);
 		std::wstring w(static_cast<std::size_t>(std::max(n, 1)), L'\0');
 		MultiByteToWideChar(CP_UTF8, 0, dito.c_str(), -1, w.data(), n);
@@ -336,6 +343,10 @@ private:
 		relogio = 0;  // o cursor fica aceso enquanto se digita
 		if (tipo == 5 || tipo == 29) {
 			enviaEm = 0;  // quer corrigir
+		}
+		if (tipo == 29 && ouve == Ouve::kSim && cod != 9 && cod != 13 && cod != 27) {
+			Larga();  // comecou a digitar: fecha o microfone
+			problema.clear();
 		}
 		if (tipo == 29) {
 			if (cod == 8) {
@@ -436,20 +447,33 @@ private:
 		ditou = false;
 		return raiz.Invoke("addChild", nullptr, &forma, 1);
 	}
+	// O mesmo microfone dentro da caixa, no meio de uma coluna so dele.
+	bool PoeMicrofone(Valor& a_raiz, double a_x, double a_y)
+	{
+		uiMovie->asMovieRoot.get()->CreateObject(&forma, "flash.display.Shape");
+		if (!forma.IsObject() || !forma.GetMember("graphics", &traco) || !traco.IsObject()) {
+			return false;
+		}
+		forma.SetMember("x", Valor(a_x));
+		forma.SetMember("y", Valor(a_y));
+		return a_raiz.Invoke("addChild", nullptr, &forma, 1);
+	}
 
 	void Desenha(float a_dt)
 	{
+		tempo += a_dt;
 		const bool escreve = ouve == Ouve::kEscreve;
 		const float quer = ouve == Ouve::kSim ? static_cast<float>(std::max(volume.load(), 0)) / 100.0F : 0.0F;
 		barra += (quer - barra) * std::min(1.0F, a_dt * (quer > barra ? 18.0F : 7.0F));
-		const int agora = static_cast<int>(barra * 60.0F) + (escreve ? 100 + static_cast<int>(relogio * 5.0F) % 4 : 0);
+		const bool apagado = !simbolo && ouve == Ouve::kNao;
+		const int agora = static_cast<int>(barra * 60.0F) + (escreve ? 100 + static_cast<int>(tempo * 5.0F) % 4 : apagado ? 200 : 0);
 		if (agora == desenhado) {
 			return;
 		}
 		desenhado = agora;
 		traco.Invoke("clear");
 		for (const bool sombra : { true, false }) {
-			const double d = sombra ? 1.6 : 0.0, alfa = (sombra ? 0.55 : 1.0) * forte;
+			const double d = sombra ? 1.6 : 0.0, alfa = (sombra ? 0.55 : 1.0) * (simbolo ? forte : apagado ? 0.35F : 1.0F);
 			const std::uint32_t c = sombra ? 0x000000 : cor;
 			const auto chama = [&](const char* f, std::initializer_list<double> a) {
 				Valor v[6];
@@ -481,7 +505,7 @@ private:
 			for (int i = 0; i < 5; ++i) {
 				constexpr double alto[]{ 0.75, 1.0, 0.6, 0.85, 0.45 };
 				// Escrevendo, uma onda de pontos corre para fora; ouvindo, a altura e a da voz.
-				const double a = escreve ? (static_cast<int>(relogio * 5.0F) % 4 == i ? 8.0 : 3.0) : 3.0 + 31.0 * alto[i] * barra;
+				const double a = escreve ? (static_cast<int>(tempo * 5.0F) % 4 == i ? 8.0 : 3.0) : 3.0 + 31.0 * alto[i] * barra;
 				for (const double lado : { -1.0, 1.0 }) {
 					cheio(lado * (24.0 + 7.0 * i) - 1.5, -5.0 - a / 2, 3, a, 0);
 				}
@@ -517,9 +541,11 @@ private:
 		Valor t;
 		dica = Dica();
 		ditou = false;
+		const double M = microfone ? 118 : 0;  // a coluna do microfone, de 106 de largura
 		const bool ok = raiz.Invoke("addChild", nullptr, &fundo, 1) &&
-		                Texto(raiz, t, X + 20, Y + 10, L - 40, 26, 17, "left", titulo.c_str(), 0.75) &&
-		                Texto(raiz, campo, X + 20, Y + 38, L - 40, 82, 21, "left", "", 1.0) &&
+		                (!microfone || PoeMicrofone(raiz, X + 12 + M / 2, Y + A / 2 + 5)) &&
+		                Texto(raiz, t, X + 20 + M, Y + 10, L - 40 - M, 26, 17, "left", titulo.c_str(), 0.75) &&
+		                Texto(raiz, campo, X + 20 + M, Y + 38, L - 40 - M, 82, 21, "left", "", 1.0) &&
 		                Texto(raiz, rodape, X + 20, Y + A - 30, L - 40, 24, 15, "right", dica.c_str(), 0.75);
 		if (!ok) {
 			logger::error("caixa de texto: sem os textos");

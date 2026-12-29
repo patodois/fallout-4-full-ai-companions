@@ -177,6 +177,15 @@
 					}
 				},
 				{
+					"id": "bJaOuve:Geral",
+					"text": "Listen as Soon as I Talk",
+					"type": "switcher",
+					"help": "The microphone opens as soon as you press the talk button, so you can speak right away. Start typing and it closes. Off: press Tab or X to speak.",
+					"valueOptions": {
+						"sourceType": "ModSettingBool"
+					}
+				},
+				{
 					"type": "button",
 					"text": "Choose and Test Microphone",
 					"help": "Opens the mod's window at Microphone. Pick the microphone, see its volume as you speak, read what was understood and hear the sound back. Use the mouse, or Tab and Enter.",
@@ -264,15 +273,6 @@
 				{
 					"type": "section",
 					"text": "Listening"
-				},
-				{
-					"id": "bJaOuve:Geral",
-					"text": "Listen as Soon as I Talk",
-					"type": "switcher",
-					"help": "The microphone opens together with the text box, without another button.",
-					"valueOptions": {
-						"sourceType": "ModSettingBool"
-					}
 				},
 				{
 					"id": "fDesiste:Geral",

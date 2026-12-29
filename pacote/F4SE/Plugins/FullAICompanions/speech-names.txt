@@ -1,0 +1,217 @@
+; Names of this world, so that speech recognition writes them as the game does.
+; Name = everyday words that sound like it and must stay as they are. Taken from the game's own dialogue.
+; Add names from your mods here, one per line. Names are only one or a few words, never a sentence.
+Codsworth = cars worth
+Dogmeat = do great
+Curie
+Preston = press on
+Garvey
+Piper
+MacCready = back ready, maam ready, made ready
+Deacon = beacon, beacons, dead on, deal on
+Danse
+Valentine = talent ive
+Cait
+Hancock
+Longfellow
+Kellogg
+Shaun
+Desdemona
+Maxson = mason
+Sturges
+Mama Murphy
+Jun
+Marcy
+Ingram
+Quinlan
+Proctor
+Virgil = vigil, virgin
+Amari
+Travis
+McDonough
+Kessler
+Bobbi
+Fahrenheit
+Tinker Tom
+Carrington = arlington, carrying on, carrying too
+Takahashi
+Myrna
+Arturo
+Haylen
+Rhys
+Cutler = butler, butlers, cut her
+Ellie
+Sanctuary = sanitary
+Concord
+Diamond City
+Goodneighbor = and neighbors, had neighbors, your neighbor, your neighbors
+Bunker Hill
+Commonwealth = common with, commonwealthers
+Quincy
+Lexington
+Cambridge = a bridge
+Fort Hagen
+Vault 111
+Vault-Tec
+Red Rocket
+Corvega
+Prydwen
+Glowing Sea
+Covenant = cover and, cover cant
+Railroad
+Institute
+Brotherhood = brother hope, brothers good, brothers old
+Minutemen = minute bet, minute he, minute my, minute we
+Far Harbor
+Acadia
+Nuka-World
+Mass Fusion
+Trinity Tower
+Memory Den
+Third Rail
+Boston Common
+Mechanist = mechanic, mechanics, mechanism
+Deathclaw
+Mirelurk
+Radroach
+Radscorpion = a scorpion, radscorp dont
+Bloatfly
+Bloatflies
+Stingwing = singing, slinging, stinking, swinging
+Yao guai
+Radstag
+Brahmin
+Ghoul
+Synth
+Super Mutant
+Raider = raided, rider
+Gunner = gunned, runner
+Courser = courier, course, courses
+Triggermen = trigger an, trigger on, triggered
+Protectron = projections, protect one, protect you, protection, protector, protests on
+Assaultron = assault fan, assault in, assault on
+Sentry Bot
+Mister Handy
+Stimpak
+RadAway = ran away
+Rad-X
+Mentats
+Buffout
+Nuka-Cola
+Pip-Boy
+Power Armor
+Fusion Core
+Laserlock
+Bobblehead
+Molerat
+Mole Rat
+Holotape = holotag, holotags
+Cryo
+Gauss
+Fat Man
+Gwinnett
+Wasteland = master and, tastes and, wanted and, waste an, waste and, waste any, wastelander, wastelanders, wastelandit, water and
+Minuteman = minute and, minute maam
+Radroaches
+Stingwings
+Bloodbug
+Bloodworm
+Gatorclaw
+Hermit Crab
+Fog Crawler
+Gulper
+Synths
+Raiders = riders
+Gunners = runners
+Ghouls
+Super Mutants
+Deathclaws
+Mirelurks
+Radscorpions
+Vault Dweller
+Sole Survivor
+Atom Cats
+Children of Atom
+Rust Devils
+Automatron = automaton
+Ada
+Jezebel
+Nisha
+Gage
+Overboss = one boss, over most, over pass, overdose, overpass
+DiMA
+Kasumi
+Avery
+Allen Lee
+Nick Valentine
+Paladin Danse
+Elder Maxson
+Ronnie Shaw
+Tenpines Bluff
+Starlight Drive-In
+Abernathy
+Graygarden
+Greygarden
+The Slog
+The Castle
+Finch Farm
+Warwick
+Croup Manor
+Hangman's Alley
+Oberland Station
+Somerville
+Egret Tours
+Spectacle Island
+Jamaica Plain
+Sunshine Tidings
+Taffington
+Kingsport
+Coastal Cottage
+Murkwater = dark water, more water, much water, mum water, our water, pure water
+Nordhagen = fort hagen
+County Crossing
+Boston Airport
+Cambridge Police Station
+Museum of Freedom
+Walden Pond
+Saugus
+Natick
+Med-Tek
+Medford
+Malden = maddens, maiden, maidens, walden
+ArcJet
+Greenetech
+HalluciGen
+Gunners Plaza
+Cabot
+Dunwich
+Pickman
+Dugout Inn
+Power Noodles
+Publick Occurrences
+Minigun
+Junk Jet
+Railway Rifle
+Pipe Pistol
+Vault Suit
+Workbench
+T-45
+T-51
+T-60
+X-01
+Raider Power Armor
+Salisbury
+InstaMash
+Fancy Lads
+Sugar Bombs
+Mutfruit
+Tato
+Razorgrain
+Addictol = addict, addicted, addiction, addictions, addicts
+Med-X
+Calmex = calmed
+Overdrive = ones drives, over ive, override, overrides
+Blood Pack
+Molotov
+Nuka Grenade
+Mini Nuke
