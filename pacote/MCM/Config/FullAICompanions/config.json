@@ -1,0 +1,1081 @@
+{
+	"modName": "FullAICompanions",
+	"displayName": "AI Companion",
+	"minMcmVersion": 2,
+	"content": [
+		{
+			"type": "section",
+			"text": "Companion"
+		},
+		{
+			"type": "switcher",
+			"id": "bAtivo:Geral",
+			"text": "Enabled",
+			"help": "Turns the AI companion on or off.",
+			"valueOptions": {
+				"sourceType": "ModSettingBool"
+			}
+		},
+		{
+			"type": "hotkey",
+			"id": "falar",
+			"text": "Talk Key",
+			"help": "Press this key near a companion to open the text box and talk. The closest one answers. If you leave it empty, the key is K."
+		},
+		{
+			"type": "dropdown",
+			"id": "iControle:Geral",
+			"text": "Controller Shortcut",
+			"help": "A twice, quickly: tap A two times when nothing is marked to activate; with a target marked, both taps belong to the game. L3 while standing still: click the left stick when you are not moving or aiming. Moving, it still sprints. Hold R3: hold the right stick down for a moment; a quick click still sneaks. View + a button: hold View (the small button left of the center) and press the second one. You still type on a keyboard.",
+			"valueOptions": {
+				"sourceType": "ModSettingInt",
+				"options": [
+					"Off",
+					"View + A",
+					"View + B",
+					"View + X",
+					"View + Y",
+					"Hold R3 (right stick)",
+					"L3 while standing still",
+					"A twice, quickly"
+				]
+			}
+		},
+		{
+			"id": "iAtalhoQuem:Geral",
+			"text": "Talk Key Reaches",
+			"type": "dropdown",
+			"help": "Who the Talk Key and the controller shortcut talk to. My Companion: only whoever is travelling with you; for anyone else, look at them and choose Talk (AI). List: when more than one companion is nearby, you choose from a list.",
+			"valueOptions": {
+				"options": [
+					"My Companion",
+					"List of Companions Nearby"
+				],
+				"sourceType": "ModSettingInt"
+			}
+		},
+		{
+			"type": "switcher",
+			"id": "bOpcao:Geral",
+			"text": "Talk Option on Screen",
+			"help": "Adds \"Talk (AI)\" beside the game's own Talk or Command when you look at a companion. Not shown in combat.",
+			"valueOptions": {
+				"sourceType": "ModSettingBool"
+			}
+		},
+		{
+			"type": "switcher",
+			"id": "bPausa:Geral",
+			"text": "Pause While Typing",
+			"help": "On: the game stops while the text box is open. Off: the world keeps moving, enemies included, and your character stands still until you send or close the box. With this off, hotkeys of other mods may still react to the letters you type.",
+			"valueOptions": {
+				"sourceType": "ModSettingBool"
+			}
+		},
+		{
+			"type": "dropdown",
+			"id": "iLingua:Geral",
+			"text": "Language",
+			"help": "What companions speak. Same as You: they answer in the language you write in. How good the voice sounds changes from language to language.",
+			"valueOptions": {
+				"sourceType": "ModSettingInt",
+				"options": [
+					"Same as You",
+					"English",
+					"Portuguese (Brazil)",
+					"Spanish",
+					"French",
+					"German",
+					"Italian",
+					"Polish",
+					"Russian",
+					"Chinese (Simplified)",
+					"Japanese",
+					"Korean"
+				]
+			}
+		},
+		{
+			"type": "section",
+			"text": "Characters"
+		},
+		{
+			"type": "switcher",
+			"id": "bQuem_codsworth:Geral",
+			"text": "Codsworth",
+			"help": "Turns the AI off for Codsworth only. While it is off, Codsworth is the character the game ships: the game's own lines and dialogue, no remarks of ours, and nothing new is heard or remembered. What was remembered before is kept.",
+			"valueOptions": {
+				"sourceType": "ModSettingBool"
+			}
+		},
+		{
+			"type": "switcher",
+			"id": "bQuem_curie:Geral",
+			"text": "Curie",
+			"help": "Turns the AI off for Curie only. While it is off, Curie is the character the game ships: the game's own lines and dialogue, no remarks of ours, and nothing new is heard or remembered. What was remembered before is kept.",
+			"valueOptions": {
+				"sourceType": "ModSettingBool"
+			}
+		},
+		{
+			"type": "section",
+			"text": "Screen"
+		},
+		{
+			"type": "switcher",
+			"id": "bLegenda:Geral",
+			"text": "Subtitles",
+			"help": "Shows what the companion says. The game's own subtitle option must be on too. Without a voice, the subtitle always shows.",
+			"valueOptions": {
+				"sourceType": "ModSettingBool"
+			}
+		},
+		{
+			"type": "switcher",
+			"id": "bAvisos:Geral",
+			"text": "Messages",
+			"help": "Shows short messages, for example when nobody is close enough or the AI model cannot be reached.",
+			"valueOptions": {
+				"sourceType": "ModSettingBool"
+			}
+		},
+		{
+			"type": "section",
+			"text": "Files"
+		},
+		{
+			"type": "button",
+			"text": "Open Folder",
+			"help": "Opens the folder in Documents where the voices, the voice engine and the memories are kept. Memories are plain text you can read, correct or delete.",
+			"action": {
+				"type": "CallExternalFunction",
+				"plugin": "FullAICompanions",
+				"function": "OpenFolder"
+			}
+		}
+	],
+	"pages": [
+		{
+			"pageDisplayName": "Microphone",
+			"content": [
+				{
+					"type": "switcher",
+					"id": "bMicrofone:Geral",
+					"text": "Speak with the Microphone",
+					"help": "Tap Tab on the keyboard or X on the controller to speak, in the text box. Tap again to stop, or hold the button and let go. The sound never leaves this PC.",
+					"valueOptions": {
+						"sourceType": "ModSettingBool"
+					}
+				},
+				{
+					"id": "iTranscricao:Geral",
+					"text": "Speech Recognition",
+					"type": "dropdown",
+					"help": "What turns your voice into text. Best Available uses the most accurate model you have in the speech folder, and Windows when there is none. Cohere and Parakeet understand many languages. Moonshine is the lightest and only knows English. Windows needs its speech recognition installed for your language, and makes far more mistakes.",
+					"valueOptions": {
+						"options": [
+							"Best Available",
+							"Cohere Transcribe",
+							"Parakeet",
+							"Moonshine (English)",
+							"Windows"
+						],
+						"sourceType": "ModSettingInt"
+					}
+				},
+				{
+					"id": "iTransOnde:Geral",
+					"text": "Speech Recognition Runs On",
+					"type": "dropdown",
+					"help": "Processor is quick enough and leaves the graphics card to the game. Not used by Windows speech recognition.",
+					"valueOptions": {
+						"options": [
+							"Processor",
+							"Graphics Card"
+						],
+						"sourceType": "ModSettingInt"
+					}
+				},
+				{
+					"type": "section",
+					"text": "When You Stop Talking"
+				},
+				{
+					"id": "bSilencio:Geral",
+					"text": "Stop by Itself",
+					"type": "switcher",
+					"help": "Listening ends when you go quiet. Off: it ends when you press the button again.",
+					"valueOptions": {
+						"sourceType": "ModSettingBool"
+					}
+				},
+				{
+					"id": "fSilencio:Geral",
+					"text": "Silence Before Stopping (seconds)",
+					"type": "slider",
+					"help": "How long you have to be quiet before listening ends. Raise it if you pause to think.",
+					"valueOptions": {
+						"min": 0.3,
+						"max": 6,
+						"step": 0.1,
+						"sourceType": "ModSettingFloat"
+					}
+				},
+				{
+					"id": "bEnvia:Geral",
+					"text": "Send by Itself",
+					"type": "switcher",
+					"help": "What you said is sent without pressing Enter. Off: it waits in the text box.",
+					"valueOptions": {
+						"sourceType": "ModSettingBool"
+					}
+				},
+				{
+					"id": "fConfere:Geral",
+					"text": "Time to Check the Text (seconds)",
+					"type": "slider",
+					"help": "How long your words stay in the text box before they are sent. Press any key in that time to stop and edit. 0 sends at once.",
+					"valueOptions": {
+						"min": 0,
+						"max": 10,
+						"step": 0.1,
+						"sourceType": "ModSettingFloat"
+					}
+				},
+				{
+					"type": "section",
+					"text": "Listening"
+				},
+				{
+					"id": "bJaOuve:Geral",
+					"text": "Listen as Soon as I Talk",
+					"type": "switcher",
+					"help": "The microphone opens together with the text box, without another button.",
+					"valueOptions": {
+						"sourceType": "ModSettingBool"
+					}
+				},
+				{
+					"id": "fDesiste:Geral",
+					"text": "Wait for My First Word (seconds)",
+					"type": "slider",
+					"help": "Listening ends if you say nothing for this long.",
+					"valueOptions": {
+						"min": 2,
+						"max": 30,
+						"step": 0.5,
+						"sourceType": "ModSettingFloat"
+					}
+				},
+				{
+					"id": "fMicMax:Geral",
+					"text": "Longest Speech (seconds)",
+					"type": "slider",
+					"help": "Listening ends after this long, even if you are still talking.",
+					"valueOptions": {
+						"min": 5,
+						"max": 60,
+						"step": 1,
+						"sourceType": "ModSettingFloat"
+					}
+				},
+				{
+					"id": "fSensivel:Geral",
+					"text": "Sensitivity",
+					"type": "slider",
+					"help": "Raise it if quiet speech is missed. Lower it if noise around you keeps it listening.",
+					"valueOptions": {
+						"min": 1,
+						"max": 10,
+						"step": 0.5,
+						"sourceType": "ModSettingFloat"
+					}
+				},
+				{
+					"type": "section",
+					"text": "Voice Symbol"
+				},
+				{
+					"id": "bSimbolo:Geral",
+					"text": "Symbol Instead of the Text Box",
+					"type": "switcher",
+					"help": "The Talk Key shows only a small microphone in the color of your HUD, and listens right away. Your words are sent when you stop.",
+					"valueOptions": {
+						"sourceType": "ModSettingBool"
+					}
+				},
+				{
+					"id": "bPausaFala:Geral",
+					"text": "Pause While Speaking",
+					"type": "switcher",
+					"help": "On: the game stops while the symbol is on screen. Off: the world keeps moving.",
+					"valueOptions": {
+						"sourceType": "ModSettingBool"
+					}
+				},
+				{
+					"id": "fSimTam:Geral",
+					"text": "Symbol Size (%)",
+					"type": "slider",
+					"help": "How big the symbol is.",
+					"valueOptions": {
+						"min": 50,
+						"max": 250,
+						"step": 5,
+						"sourceType": "ModSettingFloat"
+					}
+				},
+				{
+					"id": "fSimX:Geral",
+					"text": "Symbol Position: Across (%)",
+					"type": "slider",
+					"help": "0 is the left edge of the screen, 100 is the right edge.",
+					"valueOptions": {
+						"min": 0,
+						"max": 100,
+						"step": 1,
+						"sourceType": "ModSettingFloat"
+					}
+				},
+				{
+					"id": "fSimY:Geral",
+					"text": "Symbol Position: Down (%)",
+					"type": "slider",
+					"help": "0 is the top of the screen, 100 is the bottom.",
+					"valueOptions": {
+						"min": 0,
+						"max": 100,
+						"step": 1,
+						"sourceType": "ModSettingFloat"
+					}
+				}
+			]
+		},
+		{
+			"pageDisplayName": "What They Know",
+			"content": [
+				{
+					"type": "switcher",
+					"id": "bOuvir:Geral",
+					"text": "Hears the Game",
+					"help": "Remembers what is said near the companion: your talks with other people, their talks with each other, and the companion's own lines, in the words your game shows. Kept in each save. Combat shouts are left out.",
+					"valueOptions": {
+						"sourceType": "ModSettingBool"
+					}
+				},
+				{
+					"type": "switcher",
+					"id": "bFalasJogador:Geral",
+					"text": "Hears Your Automatic Lines",
+					"help": "Your character says some things on their own, such as greetings. Off: the companion hears only the answers you choose in a conversation. Leave it off if you use a silent protagonist mod.",
+					"valueOptions": {
+						"sourceType": "ModSettingBool"
+					}
+				},
+				{
+					"type": "switcher",
+					"id": "bRadio:Geral",
+					"text": "Hears the Radio",
+					"help": "The companion knows whether your Pip-Boy radio is on, whether another radio is playing nearby, the station and the song. Stations and songs added by mods work too, when their files have readable names.",
+					"valueOptions": {
+						"sourceType": "ModSettingBool"
+					}
+				},
+				{
+					"type": "switcher",
+					"id": "bEstados:Geral",
+					"text": "Sees Your Injuries",
+					"help": "The companion notices crippled and badly hurt limbs, drinks and chems at work in you, and an illness that shows. Addictions, parasites and insomnia stay your secret.",
+					"valueOptions": {
+						"sourceType": "ModSettingBool"
+					}
+				},
+				{
+					"type": "switcher",
+					"id": "bIdiota:Geral",
+					"text": "Notices Idiot Savant",
+					"help": "When the Idiot Savant perk triggers near a companion, they remember it.",
+					"valueOptions": {
+						"sourceType": "ModSettingBool"
+					}
+				},
+				{
+					"type": "switcher",
+					"id": "bDiario:Geral",
+					"text": "Knows Your Quests in Detail",
+					"help": "With each goal on your screen, the companion also gets the text your Pip-Boy shows for that quest. Off: only the names of the quest and the goal.",
+					"valueOptions": {
+						"sourceType": "ModSettingBool"
+					}
+				},
+				{
+					"type": "section",
+					"text": "Positions and Movement"
+				},
+				{
+					"id": "bPosicoes:Geral",
+					"text": "Knows Where Things Are",
+					"type": "switcher",
+					"help": "People, enemies and things nearby go to your AI model with their position, not only their distance, and with the way you are facing. A few more tokens on each line.",
+					"valueOptions": {
+						"sourceType": "ModSettingBool"
+					}
+				},
+				{
+					"id": "bRastro:Geral",
+					"text": "Senses Movement",
+					"type": "switcher",
+					"help": "The companion knows where you both were in the last few seconds, and so whether you are walking, running, climbing or standing still, and which way.",
+					"valueOptions": {
+						"sourceType": "ModSettingBool"
+					}
+				},
+				{
+					"id": "fRastroCada:Geral",
+					"text": "Seconds Between Positions",
+					"type": "slider",
+					"help": "How often the two positions are noted.",
+					"valueOptions": {
+						"min": 0.5,
+						"max": 10,
+						"step": 0.5,
+						"sourceType": "ModSettingFloat"
+					}
+				},
+				{
+					"id": "fRastroQuantas:Geral",
+					"text": "Positions to Remember",
+					"type": "slider",
+					"help": "How many past positions are sent with each line. More of them cost a few more tokens.",
+					"valueOptions": {
+						"min": 2,
+						"max": 10,
+						"step": 1,
+						"sourceType": "ModSettingFloat"
+					}
+				},
+				{
+					"type": "section",
+					"text": "Memory"
+				},
+				{
+					"type": "switcher",
+					"id": "bMemoria:Geral",
+					"text": "Long-Term Memory",
+					"help": "Remembers your conversations between play sessions. Each save keeps its own point in time. Old talk is turned into short notes by your AI model. Off: forgets when the game closes, and nothing is written.",
+					"valueOptions": {
+						"sourceType": "ModSettingBool"
+					}
+				},
+				{
+					"type": "switcher",
+					"id": "bResumo:Geral",
+					"text": "Learns Who You Are",
+					"help": "Companions start out knowing nothing about your past. Each one keeps a short summary of who you are, made only of what they saw and heard, and updates it as you talk. Needs Long-Term Memory.",
+					"valueOptions": {
+						"sourceType": "ModSettingBool"
+					}
+				}
+			]
+		},
+		{
+			"pageDisplayName": "What They Notice",
+			"content": [
+				{
+					"type": "section",
+					"text": "What Happens Around Them"
+				},
+				{
+					"id": "bFatoLuta:Geral",
+					"text": "Fights",
+					"type": "switcher",
+					"help": "Who killed whom, who went down, whose limb was crippled and who walked into a trap. Only what the companion could see, or was close enough to notice.",
+					"valueOptions": {
+						"sourceType": "ModSettingBool"
+					}
+				},
+				{
+					"id": "bFatoRendicao:Geral",
+					"text": "Enemies Who Give In",
+					"type": "switcher",
+					"help": "Knows who gave in to you, who you turned on their own side and who does as you say: Intimidation, Animal Friend and Wasteland Whisperer.",
+					"valueOptions": {
+						"sourceType": "ModSettingBool"
+					}
+				},
+				{
+					"id": "bFatoFeitos:Geral",
+					"text": "What You Do",
+					"type": "switcher",
+					"help": "Locks, terminals, mines, sneak attacks, persuasion, crafting, building, and the like. The game keeps count of these, so mods that use the same counts work too.",
+					"valueOptions": {
+						"sourceType": "ModSettingBool"
+					}
+				},
+				{
+					"id": "bFatoDia:Geral",
+					"text": "Everyday Life",
+					"type": "switcher",
+					"help": "Sleeping, waiting, changing clothes, armor or weapon, power armor, eating, medicine, quests moving on, and healing a companion.",
+					"valueOptions": {
+						"sourceType": "ModSettingBool"
+					}
+				},
+				{
+					"id": "bFatoCrime:Geral",
+					"text": "Crimes",
+					"type": "switcher",
+					"help": "Stealing, picking pockets, getting caught, trespassing, attacking the innocent, bribes, arrests, and bodies found.",
+					"valueOptions": {
+						"sourceType": "ModSettingBool"
+					}
+				},
+				{
+					"id": "bFatoLugares:Geral",
+					"text": "Places You Reach",
+					"type": "switcher",
+					"help": "Knows when the two of you arrive somewhere, from the game's own location changes.",
+					"valueOptions": {
+						"sourceType": "ModSettingBool"
+					}
+				},
+				{
+					"id": "bFatoSorte:Geral",
+					"text": "Lucky Perks",
+					"type": "switcher",
+					"help": "Notices when a perk does something you can see: a bullet that bounces back, a great swing, a blood rage.",
+					"valueOptions": {
+						"sourceType": "ModSettingBool"
+					}
+				},
+				{
+					"type": "section",
+					"text": "What Nobody Could Really Know"
+				},
+				{
+					"id": "bIrLendario:Geral",
+					"text": "Legendary Enemies",
+					"type": "switcher",
+					"help": "Unrealistic, off by default. Knows which enemies are legendary.",
+					"valueOptions": {
+						"sourceType": "ModSettingBool"
+					}
+				},
+				{
+					"id": "bIrCritico:Geral",
+					"text": "Critical Hits",
+					"type": "switcher",
+					"help": "Unrealistic, off by default. Knows when you land a critical hit, or luck fills your critical meter.",
+					"valueOptions": {
+						"sourceType": "ModSettingBool"
+					}
+				},
+				{
+					"id": "bIrNivel:Geral",
+					"text": "Your Level",
+					"type": "switcher",
+					"help": "Unrealistic, off by default. Knows your level, and when you gain one.",
+					"valueOptions": {
+						"sourceType": "ModSettingBool"
+					}
+				},
+				{
+					"id": "bIrRelacao:Geral",
+					"text": "Relationship Ranks",
+					"type": "switcher",
+					"help": "Unrealistic, off by default. Knows when somebody's rank with you changes in the game.",
+					"valueOptions": {
+						"sourceType": "ModSettingBool"
+					}
+				},
+				{
+					"id": "bIrTampinhas:Geral",
+					"text": "Exact Caps",
+					"type": "switcher",
+					"help": "Unrealistic, off by default. Always knows how many caps you carry. Off: only when you talk about money.",
+					"valueOptions": {
+						"sourceType": "ModSettingBool"
+					}
+				},
+				{
+					"id": "bIrColonia:Geral",
+					"text": "Settlement Numbers",
+					"type": "switcher",
+					"help": "Unrealistic, off by default. Knows the people, happiness, food, water and defense of the settlement you are in.",
+					"valueOptions": {
+						"sourceType": "ModSettingBool"
+					}
+				},
+				{
+					"id": "bIrContas:Geral",
+					"text": "Your Statistics",
+					"type": "switcher",
+					"help": "Unrealistic, off by default. Knows the totals of your Pip-Boy: days, quests, places, kills and locks.",
+					"valueOptions": {
+						"sourceType": "ModSettingBool"
+					}
+				}
+			]
+		},
+		{
+			"pageDisplayName": "What They Can Do",
+			"content": [
+				{
+					"type": "switcher",
+					"id": "bAcoes:Geral",
+					"text": "Follow Orders",
+					"help": "Lets the companion act on what you ask: wait, follow, attack an enemy, take or open something, trade, join or leave. Only while travelling with you.",
+					"valueOptions": {
+						"sourceType": "ModSettingBool"
+					}
+				},
+				{
+					"type": "switcher",
+					"id": "bPresente:Geral",
+					"text": "Gives You Things",
+					"help": "Some companions have something for you now and then, such as water or ammo. The game decides when the next one is ready, 12 to 24 hours after the last; the companion decides when to hand it over. Needs Follow Orders.",
+					"valueOptions": {
+						"sourceType": "ModSettingBool"
+					}
+				},
+				{
+					"type": "switcher",
+					"id": "bVem:Geral",
+					"text": "May Come Closer",
+					"help": "Outside combat, the companion turns to you when you talk and answers from where they are. With this on, they may choose to walk up to you when what they say calls for it.",
+					"valueOptions": {
+						"sourceType": "ModSettingBool"
+					}
+				},
+				{
+					"type": "switcher",
+					"id": "bGestos:Geral",
+					"text": "Looks and Gestures",
+					"help": "The companion glances, gestures and changes expression at the right word. Each kind of body has its own set. In combat only the eyes and head move, so the aim is not affected.",
+					"valueOptions": {
+						"sourceType": "ModSettingBool"
+					}
+				},
+				{
+					"type": "switcher",
+					"id": "bAfinidade:Geral",
+					"text": "Words Change Affinity",
+					"help": "Kind, cruel, generous, selfish, peaceful or violent words count for affinity, by the game's own rules and each companion's tastes.",
+					"valueOptions": {
+						"sourceType": "ModSettingBool"
+					}
+				},
+				{
+					"id": "bAlcanca:Geral",
+					"text": "Can Catch Up When Stuck",
+					"type": "switcher",
+					"help": "Tell a companion who is stuck or left behind to catch up, and they turn up behind you. Not during a fight. Needs Follow Orders.",
+					"valueOptions": {
+						"sourceType": "ModSettingBool"
+					}
+				},
+				{
+					"id": "bVesteArmadura:Geral",
+					"text": "Can Use Power Armor",
+					"type": "switcher",
+					"help": "Human companions can climb into an empty power armor nearby, and out of it, when you ask. Needs Follow Orders.",
+					"valueOptions": {
+						"sourceType": "ModSettingBool"
+					}
+				},
+				{
+					"id": "bDestino:Geral",
+					"text": "Can Move to a Settlement",
+					"type": "switcher",
+					"help": "When you part ways, you can ask to choose where they live: the game's own list of settlements opens. Needs Follow Orders.",
+					"valueOptions": {
+						"sourceType": "ModSettingBool"
+					}
+				},
+				{
+					"type": "section",
+					"text": "Seeing"
+				},
+				{
+					"type": "switcher",
+					"id": "bVisao:Geral",
+					"text": "Can Look",
+					"help": "When you ask about something that has to be seen, the companion looks through their own eyes: at you, or at what you are looking at. One small, low quality picture without shadows is drawn at that moment and sent to your AI model with the question. Costs one extra request. Needs a model that accepts images.",
+					"valueOptions": {
+						"sourceType": "ModSettingBool"
+					}
+				},
+				{
+					"id": "bLados:Geral",
+					"text": "Look in Any Direction",
+					"type": "switcher",
+					"help": "The companion can also look up at the sky, down, left, right or behind. Needs Can Look.",
+					"valueOptions": {
+						"sourceType": "ModSettingBool"
+					}
+				},
+				{
+					"id": "bEspelho:Geral",
+					"text": "See Themselves",
+					"type": "switcher",
+					"help": "Ask how they look, and the companion sees their own body from the front, as in a mirror. Needs Can Look.",
+					"valueOptions": {
+						"sourceType": "ModSettingBool"
+					}
+				},
+				{
+					"id": "bCeu:Geral",
+					"text": "Real Sky in Pictures",
+					"type": "switcher",
+					"help": "Draws the clouds, sun, moon and stars of that moment in the picture. Off: only the color of the sky.",
+					"valueOptions": {
+						"sourceType": "ModSettingBool"
+					}
+				}
+			]
+		},
+		{
+			"pageDisplayName": "Remarks",
+			"content": [
+				{
+					"type": "switcher",
+					"id": "bComentarios:Geral",
+					"text": "AI Remarks",
+					"help": "When the game makes a companion comment on their own, about a place, something you did or nothing at all, they say something new instead of the recorded line. The game still decides when. Each remark counts as one line of your limits. If the AI cannot answer in time, you hear the game's own line.",
+					"valueOptions": {
+						"sourceType": "ModSettingBool"
+					}
+				},
+				{
+					"type": "slider",
+					"id": "fComPausa:Geral",
+					"text": "Pause Between Remarks (seconds)",
+					"help": "The least time between two AI remarks. A remark the game wants to make sooner is left out.",
+					"valueOptions": {
+						"min": 0,
+						"max": 300,
+						"step": 5,
+						"sourceType": "ModSettingFloat"
+					}
+				},
+				{
+					"id": "fComGuarda:Geral",
+					"text": "Kept to Themselves (%)",
+					"type": "slider",
+					"help": "How often, out of 100, a companion notices something the game would have them remark on but says nothing. It is still noted, so they can bring it up later. Nothing is sent to the AI model and the game's own line stays silent. 0: always speaks. 100: never.",
+					"valueOptions": {
+						"min": 0,
+						"max": 100,
+						"step": 5,
+						"sourceType": "ModSettingFloat"
+					}
+				},
+				{
+					"id": "bParados:Geral",
+					"text": "Companions Not With You",
+					"type": "switcher",
+					"help": "Lets companions who are not travelling with you make remarks of their own too. When off, they keep the game's own lines until you choose Talk (AI) on them.",
+					"valueOptions": {
+						"sourceType": "ModSettingBool"
+					}
+				},
+				{
+					"type": "section",
+					"text": "What They Remark On"
+				},
+				{
+					"type": "switcher",
+					"id": "bComOcio:Geral",
+					"text": "Idle Talk",
+					"help": "AI remarks on quiet moments and when you walk up to them. Off: the game's own lines.",
+					"valueOptions": {
+						"sourceType": "ModSettingBool"
+					}
+				},
+				{
+					"type": "switcher",
+					"id": "bComLugares:Geral",
+					"text": "Places",
+					"help": "AI remarks about the place you are in. Off: the game's own lines.",
+					"valueOptions": {
+						"sourceType": "ModSettingBool"
+					}
+				},
+				{
+					"type": "switcher",
+					"id": "bComAtos:Geral",
+					"text": "What You Do",
+					"help": "AI remarks about what you just did, such as picking a lock or helping someone. Off: the game's own lines.",
+					"valueOptions": {
+						"sourceType": "ModSettingBool"
+					}
+				},
+				{
+					"type": "switcher",
+					"id": "bComLutas:Geral",
+					"text": "After a Fight",
+					"help": "AI remarks when a fight or a search ends. Off: the game's own lines.",
+					"valueOptions": {
+						"sourceType": "ModSettingBool"
+					}
+				},
+				{
+					"type": "switcher",
+					"id": "bEntonacao:Geral",
+					"text": "Follow the Game's Intonation",
+					"help": "The voice copies the tone of the recording the game was about to play. The AI that writes the line never sees it. Off: the tone the AI chooses.",
+					"valueOptions": {
+						"sourceType": "ModSettingBool"
+					}
+				},
+				{
+					"type": "section",
+					"text": "Staring"
+				},
+				{
+					"type": "switcher",
+					"id": "bEncara:Geral",
+					"text": "Reacts to Staring",
+					"help": "Stand still and keep looking at a companion, and they will say something about it. Look away before it can happen again.",
+					"valueOptions": {
+						"sourceType": "ModSettingBool"
+					}
+				},
+				{
+					"type": "slider",
+					"id": "fEncara:Geral",
+					"text": "Staring Time (seconds)",
+					"help": "How long you have to stare before the companion reacts.",
+					"valueOptions": {
+						"min": 2,
+						"max": 30,
+						"step": 1,
+						"sourceType": "ModSettingFloat"
+					}
+				},
+				{
+					"type": "slider",
+					"id": "fEncaraPausa:Geral",
+					"text": "Pause Between Stares (minutes)",
+					"help": "The least time between two reactions to staring.",
+					"valueOptions": {
+						"min": 0,
+						"max": 30,
+						"step": 1,
+						"sourceType": "ModSettingFloat"
+					}
+				}
+			]
+		},
+		{
+			"pageDisplayName": "AI Model",
+			"content": [
+				{
+					"type": "dropdown",
+					"id": "iServico:Geral",
+					"text": "Service",
+					"help": "Who runs the AI. DeepSeek and OpenRouter need a key of your own. Ollama and LM Studio run on this PC and need no key.",
+					"valueOptions": {
+						"sourceType": "ModSettingInt",
+						"options": [
+							"DeepSeek",
+							"OpenRouter",
+							"Ollama (this PC)",
+							"LM Studio (this PC)",
+							"Custom Address"
+						]
+					}
+				},
+				{
+					"type": "button",
+					"text": "AI Key",
+					"help": "Opens a small window over the game where you paste the key for the service above. It is kept in the Windows Credential Manager, never in the mod or in your saves.",
+					"action": {
+						"type": "CallExternalFunction",
+						"plugin": "FullAICompanions",
+						"function": "OpenKeyWindow"
+					}
+				},
+				{
+					"type": "textinput",
+					"id": "sModelo:Geral",
+					"text": "Model Name",
+					"help": "Leave empty to use the usual model of DeepSeek or OpenRouter. For Ollama, write the name of a model you have installed.",
+					"valueOptions": {
+						"sourceType": "ModSettingString"
+					}
+				},
+				{
+					"type": "textinput",
+					"id": "sEndereco:Geral",
+					"text": "Custom Address",
+					"help": "Only for Custom Address: a full address in the OpenAI chat format. It must start with https, unless it is on this PC.",
+					"valueOptions": {
+						"sourceType": "ModSettingString"
+					}
+				},
+				{
+					"type": "section",
+					"text": "Replies"
+				},
+				{
+					"type": "slider",
+					"id": "fContexto:Geral",
+					"text": "Context Size",
+					"help": "The most tokens the mod sends with each line: rules, character, memory, recent talk and what is around you. More keeps more of the recent talk word for word, and costs more. 8000 suits almost everyone. This slider does not change what a local model loads: for that, set the same size or more in Ollama or LM Studio. If the model was loaded with less, the mod sends no more than that and tells you.",
+					"valueOptions": {
+						"min": 4000,
+						"max": 32000,
+						"step": 1000,
+						"sourceType": "ModSettingFloat"
+					}
+				},
+				{
+					"type": "text",
+					"text": "More context costs more for each line."
+				},
+				{
+					"type": "text",
+					"text": "Local model: its context size and memory use are set outside the game, in Ollama or LM Studio."
+				},
+				{
+					"type": "slider",
+					"id": "fResposta:Geral",
+					"text": "Longest Reply (seconds)",
+					"help": "The most a companion may speak in one reply. Ordinary replies are much shorter.",
+					"valueOptions": {
+						"min": 10,
+						"max": 120,
+						"step": 5,
+						"sourceType": "ModSettingFloat"
+					}
+				},
+				{
+					"type": "slider",
+					"id": "fTempModelo:Geral",
+					"text": "Reply Temperature",
+					"help": "Higher makes what the companion says more varied and surprising. Lower keeps it steady. 1 follows orders best. Above it, orders are missed or misread more often. Some AI models ignore it. Applies to the next line.",
+					"valueOptions": {
+						"min": 0,
+						"max": 1.5,
+						"step": 0.1,
+						"sourceType": "ModSettingFloat"
+					}
+				},
+				{
+					"type": "section",
+					"text": "Limits"
+				},
+				{
+					"type": "slider",
+					"id": "fPorMinuto:Geral",
+					"text": "Lines per Minute",
+					"help": "The most lines you can send in one minute. Protects your account.",
+					"valueOptions": {
+						"min": 2,
+						"max": 30,
+						"step": 1,
+						"sourceType": "ModSettingFloat"
+					}
+				},
+				{
+					"type": "slider",
+					"id": "fPorPartida:Geral",
+					"text": "Lines per Session",
+					"help": "The most lines you can send until you close the game. Protects your account.",
+					"valueOptions": {
+						"min": 25,
+						"max": 1000,
+						"step": 25,
+						"sourceType": "ModSettingFloat"
+					}
+				},
+				{
+					"type": "switcher",
+					"id": "bCusto:Geral",
+					"text": "Keep a Cost Record",
+					"help": "Writes one line of numbers for each AI request: when, what kind, tokens and price. No words and no key. The file is AICompanionFramework-calls.csv, in Documents\\My Games\\Fallout4\\F4SE. It stays on this PC.",
+					"valueOptions": {
+						"sourceType": "ModSettingBool"
+					}
+				}
+			]
+		},
+		{
+			"pageDisplayName": "Voice",
+			"content": [
+				{
+					"type": "text",
+					"text": "The companion's words and voice are generated by AI."
+				},
+				{
+					"type": "slider",
+					"id": "fVolume:Geral",
+					"text": "Voice Volume (%)",
+					"help": "How loud the AI voice is. 100 is the recorded level. Applies to the next line.",
+					"valueOptions": {
+						"min": 0,
+						"max": 200,
+						"step": 5,
+						"sourceType": "ModSettingFloat"
+					}
+				},
+				{
+					"type": "slider",
+					"id": "fPausas:Geral",
+					"text": "Pause Length (%)",
+					"help": "How long the companion stops between words and phrases. 100 is what the voice model makes, which is slow. Lower is quicker. The words themselves do not change. Applies to the next line.",
+					"valueOptions": {
+						"min": 0,
+						"max": 100,
+						"step": 5,
+						"sourceType": "ModSettingFloat"
+					}
+				},
+				{
+					"type": "slider",
+					"id": "fTemperatura:Geral",
+					"text": "Voice Temperature",
+					"help": "Higher makes each line less predictable in how it is acted. Lower keeps it steady. Applies to the next reply.",
+					"valueOptions": {
+						"min": 0.1,
+						"max": 1.9,
+						"step": 0.1,
+						"sourceType": "ModSettingFloat"
+					}
+				},
+				{
+					"type": "section",
+					"text": "Performance"
+				},
+				{
+					"id": "iVozOnde:Geral",
+					"text": "Voice Runs On",
+					"type": "dropdown",
+					"help": "Graphics Card is the one to use. On the Processor, a voice as good as this takes several times longer to make than to hear, so the companion answers late. Changing it restarts the voice.",
+					"valueOptions": {
+						"options": [
+							"Graphics Card",
+							"Processor"
+						],
+						"sourceType": "ModSettingInt"
+					}
+				},
+				{
+					"type": "dropdown",
+					"id": "iPlaca:Geral",
+					"text": "Graphics Card Priority",
+					"help": "Who goes first when the game and the voice need the graphics card at the same moment. Smoother Game: the voice only uses what is left, and may take longer to start. Applies at once.",
+					"valueOptions": {
+						"sourceType": "ModSettingInt",
+						"options": [
+							"Smoother Game",
+							"Balanced",
+							"Faster Voice"
+						]
+					}
+				}
+			]
+		}
+	]
+}

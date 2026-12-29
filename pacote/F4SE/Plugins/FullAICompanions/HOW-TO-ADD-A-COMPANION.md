@@ -1,0 +1,116 @@
+# Adding a companion
+
+A companion is one folder of text. Codsworth and Curie are two of them, and any other mod can ship more:
+
+    Data/F4SE/Plugins/FullAICompanions/companions/<id>/companion.ini
+    Data/F4SE/Plugins/FullAICompanions/companions/<id>/profile.txt
+
+`<id>` uses only a-z, 0-9, `-` and `_`. It keeps this companion's conversation and voice apart from the others.
+
+## companion.ini
+
+    [Companion]
+    name=Codsworth
+    plugin=Fallout4.esm
+    reference=01CA7D
+    addressMale=sir
+    addressFemale=mum
+
+- `name`, `plugin` and `reference` are required.
+- `reference` is the form ID of the placed character (the reference, not the base NPC), in hexadecimal, without the load order digits. For a light plugin, use the last three digits.
+- `keepLines` is optional: form IDs of game lines that announce something real, such as "your water is ready". They are never replaced.
+- `gift` is optional: the plugin and the form ID of the leveled list with what this companion gives the player, as `Fallout4.esm|06600B`. It works for companions whose `companionactorscript` has `ShouldGivePlayerItems` on. The game's own timer says when the next one is ready (12 to 24 game hours), and the model picks the moment. The lists of the game:
+
+| Companion | Gives | gift |
+|---|---|---|
+| Codsworth | Purified Water | `Fallout4.esm\|06600B` |
+| Curie | Stimpak | `Fallout4.esm\|16FBCB` |
+| Piper | sweets and Nuka-Cola | `Fallout4.esm\|093B2C` |
+| Hancock | chems | `Fallout4.esm\|183D09` |
+| MacCready | ammo of any kind | `Fallout4.esm\|06738B` |
+| Strong | raw meat | `Fallout4.esm\|02B743` |
+| X6-88 | fusion cells | `Fallout4.esm\|188B1F` |
+| Ada | crafting components | `DLCRobot.esm\|01044F` |
+
+The others in the base game have none. Write the line without the backslash.
+- `addressMale` and `addressFemale` are what the companion calls the player. Leave them out to let the profile decide.
+- Each companion can be turned off by itself: the setting is `bQuem_<id>`, on when it is not there. To put a switch in the menu, add an entry with that id to `MCM/Config/FullAICompanions/config.json`, as Codsworth has.
+
+## profile.txt
+
+Plain text sent to the AI model as the character's instructions: who they are, how they speak, what they believe, what they know and do not know. Around 300 words works well. Write it in your own words; do not paste game scripts. Adult characters only.
+
+The mod already tells the model to stay in character, to speak briefly and aloud, and what is going on around the character. Do not repeat that.
+
+## Voice
+
+No voice comes with a companion, and none should be put in a mod. The recordings are the player's own, on the player's PC:
+
+    Documents/My Games/Fallout4/FullAICompanions/voices/<id>/calm.wav   (16-bit PCM, mono)
+    Documents/My Games/Fallout4/FullAICompanions/voices/<id>/calm.txt   (the same words, as text)
+
+- `calm` is the one used when nothing else fits. Add one pair for each other occasion you want: `worried`, `cheerful`, `stern`, `urgent`... The file name is the occasion, in a-z, 0-9, `-` and `_`.
+- The model reads the list of occasions and picks one for each reply. The voice copies the character and the tone of that recording, so choose clean lines, 5 to 15 seconds, one speaker, no music, at their original sample rate (44.1 kHz is best). Never join lines in one file.
+- Up to two more recordings per occasion, `calm.2.wav` and `calm.3.wav` with their own `.txt`, bring the voice closer to the character. `calm.wav` leads the tone. More than three in all is ignored.
+- A companion whose voice changes with the body, such as Curie before and after she becomes a synth, can have a folder for that body, named after the game's voice type in small letters: `voices/<id>/robotcurie/calm.wav`. While the game gives them that voice, the folder is used instead. The log names the voice type (`voz do jogo`).
+- `tone.txt` is optional: 31 numbers, in dB, that correct the timbre from 100 to 9000 Hz on a mel scale.
+
+Without recordings the companion speaks in subtitles.
+
+## What the companion knows and does
+
+Nothing to configure. With every line the mod sends the model where they are, the time and weather, health, weapons, the player's current goals, affinity, a numbered list of who and what is nearby with positions, and where both of them were in the last few seconds. Enemies the companion has no line of sight to are left out. The model may answer with tags, which are never spoken:
+
+- `<do:X>`: follow, wait, stay close, stay near, stay far, attack N, stop fighting, take N, open N, trade, give, join, leave, leave settlement, catch up, and for human companions wear N (power armor) and get out. Carried out with the game's own functions, only for companions that use the game's follower system. It never attacks someone who is not hostile and never steals.
+- `<feel:X>`: nice, mean, generous, selfish, peaceful, violent. Sent to the game's own affinity system.
+- `<voice:X>`: the occasion of the voice.
+- `<see:X>`: player, ahead, self, up, down, left, right, behind. The game draws one small picture from the companion's eyes at that moment, and the model answers from it. Needs a model that accepts images.
+- `<look:X>`: turns eyes and head to the player, or to number X of the nearby list, for a moment. Works in combat without changing the aim.
+- `<emote:X>` and `<face:X>`: a gesture, or a facial expression.
+
+- `<come:X>`: only `player`. Walks up to the player and stays until the talk ends. Without it they answer from where they are.
+
+The last four kinds go inside a sentence and happen when the voice reaches that word.
+
+## Gestures
+
+Nothing to configure for the game's own bodies. `gestures/game.txt` has one set for each kind of body, chosen by the character's race, and the model is told only the names that this body has. Expressions exist only for human faces. To support a new race, or add gestures to one, ship another `.txt` in the same folder; the format is explained at the top of `game.txt`. Gestures do not play during combat, in scenes or while the character uses furniture.
+
+The player can turn orders, affinity and gestures off in the menu.
+
+## Remarks on their own
+
+Nothing to configure for companions that use the game's own system. When the game makes one comment on a place, on something the player did or on nothing at all, the mod silences the recorded line and asks the model for a new one. The game still decides when.
+
+- `occasions.txt` turns the game's reason into a sentence for the model: a topic keyword, or, for idle talk, the conditions that made the game pick that line (kind of place `SAS_`, creatures `SAE_`, a quest, weather, hour, how they feel about the player). The game's own name for the reason goes only to the log.
+- The model gets only that fact. What to say, how much, and whether to act (`<do:X>`, `<feel:X>`) is up to it.
+- A reason that is not listed keeps the game's line, so add the keywords of your companion there or ship them to be added.
+- The model never sees the game's line. The recording that was about to play goes only to the voice engine, on the player's PC, as a guide for the intonation.
+- Lines that start a scene, combat shouts and answers to orders are never replaced. If the voice or the model is not ready, the game's own line plays.
+- Staring at a companion also gets a remark. That moment is the mod's own.
+
+## Languages
+
+A companion speaks any language. Write `profile.txt` in English; the mod names the language on every line. With "Same as You" it is the one the player writes in, told by its alphabet and its everyday words. A line without a clue keeps the language of the talk. It covers every language in the menu; the player can also fix one there.
+
+## What a companion knows about the player
+
+Nothing, at first. Each companion writes a short summary of who the player is, only from what they saw and heard, and updates it as the talks go on. In `profile.txt`, never state who the player is or what they did.
+
+## What belongs in profile.txt
+
+Only what no other mod can change: origin, voice, manners, beliefs. Leave out clothes, weapons, body parts, who is alive and what happened in the story. The mod reads what it can from the game and puts it in the [Situation] note.
+
+## What the companion remembers
+
+Nothing to configure. Each playthrough and companion has one text file on the player's PC:
+
+    Documents/My Games/Fallout4/FullAICompanions/memory/<playthrough>/<id>.txt
+
+- Every exchange is added to the end. The save only holds the number of the last one, so loading an older save takes the companion back to what they knew then.
+- When 40 exchanges pile up, the oldest 16 become short facts and moments, written by the player's AI model. A note is kept only if it comes with words copied from the conversation that prove it.
+- The player can read and correct the file, delete it, or turn memory off in the menu.
+
+## Checking it
+
+Start the game to the main menu and open `Documents/My Games/Fallout4/F4SE/FullAICompanions.log`. Each folder is listed as loaded, or as ignored with the reason. In game, stand near the character and press the talk key: the talk key reaches whoever is travelling with the player. For anyone else, look at them and choose Talk (AI).

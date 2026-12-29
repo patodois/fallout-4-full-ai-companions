@@ -1,0 +1,19 @@
+build/
+out/
+*.obj
+*.pdb
+*.log
+*.csv
+.vs/
+# never here: recordings, voices, models, keys, game files
+*.wav
+*.xwm
+*.fuz
+*.gguf
+*.ba2
+*.esm
+*.esp
+settings.local.ini
+.env
+!pacote/Sound/Voice/FullAICompanions/mudo.wav
+!pacote/Sound/Voice/FullAICompanions/vaga?.wav

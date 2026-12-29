@@ -1,0 +1,176 @@
+; Body language, one set for each kind of body. The model asks for <emote:name> in the middle of a sentence.
+; A set is used when the character's race is listed in "race", or else when "body" is part of the race's skeleton path.
+; name = form ID of the idle @ plugin, in order; :seconds waits before the next one. Up to 40 names, a-z and spaces.
+; Anything whose plugin is not installed is skipped. Other mods can add their own file to the "gestures" folder.
+
+[handy]
+race = 0359F4@Fallout4.esm
+small gesture = 13465B@Fallout4.esm
+gesture = 134657@Fallout4.esm
+big gesture = 052592@Fallout4.esm
+scan high = 1428E3@Fallout4.esm
+scan low = 1428E2@Fallout4.esm
+search = 060A88@Fallout4.esm
+reach up = 13ADCD@Fallout4.esm
+reach down = 13ADCE@Fallout4.esm
+hand over = 05C532@Fallout4.esm
+offer food = 0666BA@Fallout4.esm
+offer water = 1394BF@Fallout4.esm
+offer stimpak = 1394D0@Fallout4.esm
+baby rattle = 019B69@Fallout4.esm
+coffee pot = 019B5F@Fallout4.esm:4 019B68@Fallout4.esm
+dust = 17B3AF@Fallout4.esm:0.6 17B3B0@Fallout4.esm:5 17B3B1@Fallout4.esm
+garden = 145DA6@Fallout4.esm:5 0CAC77@Fallout4.esm
+self repair = 18A2FD@Fallout4.esm:4 0CAC77@Fallout4.esm
+weld = 1A0E8B@Fallout4.esm:4 0CAC77@Fallout4.esm
+trim hedge = 04AD55@Fallout4.esm:4 0CAC77@Fallout4.esm
+
+[built handy]
+race = 0027B9@DLCRobot.esm
+small gesture = 00279F@DLCRobot.esm
+gesture = 00279E@DLCRobot.esm
+big gesture = 00279D@DLCRobot.esm
+scan high = 1428E3@Fallout4.esm
+scan low = 1428E2@Fallout4.esm
+search = 060A88@Fallout4.esm
+reach up = 13ADCD@Fallout4.esm
+reach down = 13ADCE@Fallout4.esm
+hand over = 05C532@Fallout4.esm
+offer food = 0666BA@Fallout4.esm
+offer water = 1394BF@Fallout4.esm
+offer stimpak = 1394D0@Fallout4.esm
+baby rattle = 019B69@Fallout4.esm
+coffee pot = 019B5F@Fallout4.esm:4 019B68@Fallout4.esm
+dust = 17B3AF@Fallout4.esm:0.6 17B3B0@Fallout4.esm:5 17B3B1@Fallout4.esm
+garden = 145DA6@Fallout4.esm:5 0027AE@DLCRobot.esm
+self repair = 18A2FD@Fallout4.esm:4 0027AE@DLCRobot.esm
+weld = 1A0E8B@Fallout4.esm:4 0027AE@DLCRobot.esm
+trim hedge = 04AD55@Fallout4.esm:4 0027AE@DLCRobot.esm
+
+[human]
+body = actors\character\
+yes = 038C7B@Fallout4.esm
+no = 038C7A@Fallout4.esm
+think = 1E81AC@Fallout4.esm
+small gesture = 062271@Fallout4.esm
+gesture = 062270@Fallout4.esm
+big gesture = 06226F@Fallout4.esm
+listen = 085B4A@Fallout4.esm
+greet = 1BA665@Fallout4.esm
+salute = 1793E7@Fallout4.esm
+brotherhood salute = 19E2C8@Fallout4.esm
+point ahead = 1793E3@Fallout4.esm
+point back = 1793E6@Fallout4.esm
+point left = 1793E4@Fallout4.esm
+point right = 1793E5@Fallout4.esm
+point at it = 13A445@Fallout4.esm
+command attack = 008B73@DLCRobot.esm
+command point = 008786@DLCRobot.esm
+command send = 0087BD@DLCRobot.esm
+clap = 141F3C@Fallout4.esm
+cheer = 10BA3A@Fallout4.esm
+wild cheer = 019E8F@DLCNukaWorld.esm
+boo = 10BA3D@Fallout4.esm
+laugh = 118013@Fallout4.esm
+victory = 10F9C0@Fallout4.esm
+apologetic nod = 0496BE@DLCCoast.esm
+reassure = 0496C0@DLCCoast.esm
+sad head shake = 0496BF@DLCCoast.esm
+praise atom = 04E14E@DLCCoast.esm
+hands up = 161F5C@Fallout4.esm:4 0E9855@Fallout4.esm
+cough = 0EA85C@Fallout4.esm
+whistle = 16BD69@Fallout4.esm
+look up around = 165773@Fallout4.esm
+admire view = 189201@Fallout4.esm
+look around = 2057D2@Fallout4.esm
+rummage = 18DFDF@Fallout4.esm
+kick door = 1090A3@Fallout4.esm
+play with knife = 020187@DLCNukaWorld.esm
+clean knife = 021B0E@DLCNukaWorld.esm
+chug beer = 04B661@DLCNukaWorld.esm
+drunk dance = 083BE4@Fallout4.esm:6 0E9855@Fallout4.esm
+hand over = 0CEA8D@Fallout4.esm
+
+[power armor]
+body = actors\powerarmor\
+small gesture = 2459D9@Fallout4.esm
+gesture = 2459D8@Fallout4.esm
+big gesture = 2459D7@Fallout4.esm
+salute = 216865@Fallout4.esm
+self check = 1969D4@Fallout4.esm
+look around = 13CB1F@Fallout4.esm
+
+[built robot]
+body = actors\createabot\
+small gesture = 19B2F2@Fallout4.esm
+gesture = 19B2F1@Fallout4.esm
+big gesture = 19B2F0@Fallout4.esm
+look around = 1C2073@Fallout4.esm
+overheat = 0B287A@Fallout4.esm:4 1549CF@Fallout4.esm
+
+[super mutant]
+body = actors\supermutant\
+rage = 15D771@Fallout4.esm
+look around = 13CB20@Fallout4.esm
+reach up = 142500@Fallout4.esm
+reach down = 1424CF@Fallout4.esm
+
+[dog]
+body = actors\dogmeat\
+yes = 02B99E@Fallout4.esm
+no = 02B9A0@Fallout4.esm
+playful yes = 02B9A1@Fallout4.esm
+playful no = 02B9A2@Fallout4.esm
+alert yes = 02B998@Fallout4.esm
+alert no = 02B99B@Fallout4.esm
+look around = 1A72D7@Fallout4.esm
+alert look = 1A72D9@Fallout4.esm
+playful look = 1A72DB@Fallout4.esm
+yawn = 1A72D8@Fallout4.esm
+salute = 22C1E1@Fallout4.esm
+shake toy = 22C1E0@Fallout4.esm
+play = 0AB57B@Fallout4.esm
+sniff = 04EFF0@Fallout4.esm
+inspect = 061D01@Fallout4.esm
+warn = 136325@Fallout4.esm
+beckon left = 0BB966@Fallout4.esm
+beckon right = 0BB964@Fallout4.esm
+pick up = 03CC8C@Fallout4.esm
+
+; Only for bodies with a human face. The face goes back to normal after the reply.
+[faces]
+happy = 0FA847@Fallout4.esm
+amused = 0FA84D@Fallout4.esm
+friendly = 0C866F@Fallout4.esm
+grateful = 0FA84F@Fallout4.esm
+confident = 0C866C@Fallout4.esm
+impressed = 18E865@Fallout4.esm
+awed = 18E866@Fallout4.esm
+relieved = 18E863@Fallout4.esm
+surprised = 0C8672@Fallout4.esm
+flirting = 112004@Fallout4.esm
+conspiratorial = 0FA851@Fallout4.esm
+sinister smile = 0FDC77@Fallout4.esm
+sarcastic = 0FA84E@Fallout4.esm
+thinking = 18E864@Fallout4.esm
+question = 154F0E@Fallout4.esm
+puzzled = 0C8673@Fallout4.esm
+disbelief = 0FA853@Fallout4.esm
+suspicious = 0FA854@Fallout4.esm
+concerned = 0FA84C@Fallout4.esm
+worried = 0FA852@Fallout4.esm
+nervous = 0C8671@Fallout4.esm
+afraid = 0FA84B@Fallout4.esm
+pleading = 111073@Fallout4.esm
+apologetic = 118A4D@Fallout4.esm
+sad = 0FA848@Fallout4.esm
+depressed = 0C866D@Fallout4.esm
+somber = 17B499@Fallout4.esm
+tired = 0FA850@Fallout4.esm
+in pain = 100286@Fallout4.esm
+irritated = 0C8670@Fallout4.esm
+angry = 0FA84A@Fallout4.esm
+stern = 0FA849@Fallout4.esm
+defiant = 114CC3@Fallout4.esm
+disgust = 0C8674@Fallout4.esm
+neutral = 0D755D@Fallout4.esm

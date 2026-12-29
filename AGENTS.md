@@ -1,0 +1,68 @@
+# For coding agents
+
+Read this before changing anything. It is written so that you can start without reading the whole repository.
+
+- What the project is: `README.md`
+- How to build it: `docs/BUILDING.md`
+- How a character is made: `pacote/F4SE/Plugins/FullAICompanions/HOW-TO-ADD-A-COMPANION.md`
+
+## Two projects
+
+This one is everything about Fallout 4. The [AI Companion Framework](https://github.com/patodois/ai-companion-framework) is the program beside the game: the model, the voice, speech recognition and memory. It knows nothing of this game. They speak over the link described in its `docs/PROTOCOL.md`.
+
+If the framework needs to know something about the game, send it from `src/jogo.h`. Never write it there.
+
+The project is called Fallout 4 Full AI Companions. Files, folders and settings use the short name `FullAICompanions`. Keep it: players would lose their settings and memories.
+
+## Where things are
+
+| Path | What it holds |
+|---|---|
+| `src/main.cpp` | The link, the talks, the settings |
+| `src/jogo.h` | What the framework is told about this game: name, actions, feelings, common words of each language |
+| `src/mundo.h` | The situation around the companion, and the actions |
+| `src/acontece.h`, `fatos.h` | What happened, and who could notice it |
+| `src/comentario.h` | The game's own remarks, and when one becomes ours |
+| `src/foto.h` | The picture from the companion's eyes |
+| `src/corpo.h`, `gestos.h`, `chega.h` | Gestures, expressions, turning and walking to the player |
+| `src/rastro.h` | Where both have just been |
+| `src/radio.h`, `musica.h` | What is playing on the radio |
+| `src/caixa.h`, `edita.h` | The text box |
+| `src/controle.h`, `opcao.h` | The controller shortcut, and "Talk (AI)" on screen |
+| `src/companion.h` | Reading a character's folder |
+| `src/xwm.h` | The game's recordings into WAV |
+| `src/util.h` | Small pieces that do not need the game |
+| `pacote/` | What is installed: menu, characters, gestures |
+| `recipes/` | Which of the game's own lines suit each occasion of a voice. Only the numbers of the recordings |
+| `teste.cpp` | Tests without the game |
+| `build.py` | Joins the plugin, `pacote/` and a built framework into one mod folder |
+
+Comments and names in the code are in Portuguese for now. Everything a player or a mod author reads is in English.
+
+## Rules
+
+1. **The game thread is sacred.** No network, disk or model work in the game's main thread. Work that repeats is a few reads, not a scan. The camera for pictures exists only for the frame of the picture.
+2. **Every feature has an option in the menu**: the entry in `config.json`, its default in `settings.ini`, and the code that reads it. All three, or it does not work. Keep existing ids, or players lose their settings.
+3. **A character is a folder**, not code: `pacote/F4SE/Plugins/FullAICompanions/companions/<id>/`, plus one switch in the menu, `bQuem_<id>`. A character that is off is the game's own character: ask `Ator`, never the game directly, so that it stays that way.
+4. **Profiles** are in English, in your own words, about 300 of them, adult characters only. Never paste lines from the game. Keep out whatever the game or another mod can change: clothes, weapons, parts, who is alive, what happened in the story, who the player is.
+5. **Never commit** keys, recordings, voice samples, anything taken from the game's files, or paths of your own PC. Nothing the player says goes into a log.
+6. **Text for the model:** state facts and let it decide. Do not force length, questions or mood, do not give sample lines, and do not claim what the game or another mod may change. What `jogo.h` sends stays identical between lines, so the provider can cache it.
+7. **Tags come from the model, so treat them as untrusted.** Only listed actions exist, and the game's own checks still apply.
+8. **A companion knows only what they could have noticed.** Anything else belongs to the unrealistic groups, which are off by default.
+9. **Addresses** are for 1.10.163. Check the bytes before patching, and turn the feature off if they differ: another mod may have been there first.
+
+## Common changes
+
+- **A new companion:** two text files and one switch. Follow `HOW-TO-ADD-A-COMPANION.md`.
+- **A new option:** the three places of rule 2. The help text says what it does in plain words, not how it works.
+- **A new event to notice:** a line in the table of `src/fatos.h`, or a listener and a case in `Diz`, in `src/acontece.h`. `fatos.h` merges events per companion and names the menu option of each group.
+- **A new action:** its name and meaning in `src/jogo.h`, what it does in `src/mundo.h`, always through the game's own functions, with a line for how it ended.
+- **Gestures for another race:** a `.txt` in `gestures/`. The format is at the top of `game.txt`.
+
+## Before you say it works
+
+1. `test.bat` ends in `TESTS OK`, and `build.bat` ends without errors.
+2. `python build.py <empty folder>` makes the mod.
+3. What only shows in the game (animation, the picture, the symbol on screen, frame times) has to be seen in the game. If you could not, say so.
+
+Say what you ran and what you could not. One subject per commit, with the message in English.

@@ -1,0 +1,12 @@
+{
+  "name": "full-ai-companions",
+  "version-string": "1.0.0",
+  "description": "Full AI Companions",
+  "license": "GPL-3.0-only",
+  "dependencies": [
+    "boost-stl-interfaces",
+    "fmt",
+    "rsm-mmio",
+    "spdlog"
+  ]
+}

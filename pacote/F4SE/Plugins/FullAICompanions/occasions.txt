@@ -1,0 +1,146 @@
+# When the game makes a companion speak on their own, the mod keeps the moment and replaces the line.
+# Left: the game's reason (a topic keyword, one of: idle, hello, combat over, enemy lost, or a condition the game used to pick the line).
+# Right: what the AI model is told. The game's own name for the reason goes only to the log.
+# The game's own line is never shown to the model. A reason that is not in this file keeps the game's line.
+# "stare" and "idiot savant" are ours. Delete the text after = to turn one off.
+
+idle = It has been quiet for a while.
+hello = The player has just walked up to you.
+combat over = The fight has just ended.
+enemy lost = Whoever you were looking for has slipped out of sight, and the search is over.
+stare = The player has been standing still and staring at you in silence for quite a while.
+idiot savant = What happened: the player burst out laughing like a fool in the middle of something ordinary, and at once understood it far better than anyone should. An idiot savant moment
+
+# Places
+AOT_Gen_AbandonedRecently = You notice that this place was abandoned not long ago.
+AOT_Gen_Bright = You notice how bright it is here.
+AOT_Gen_Clean = You notice how clean this place is.
+AOT_Gen_Creepy = You notice how eerie this place is.
+AOT_Gen_Dark = You notice how dark it is here.
+AOT_Gen_Dusty = You notice the dust all over this place.
+AOT_Gen_Exposed = You notice how exposed you both are here.
+AOT_Gen_Fortified = You notice how well defended this place is.
+AOT_Gen_Gory = You notice the blood and remains around here.
+AOT_Gen_Gross-Disgusting = You notice how disgusting this place is.
+AOT_Gen_HighTech = You notice the advanced technology in this place.
+AOT_Gen_Loud = You notice how loud it is here.
+AOT_Gen_Messy = You notice what a mess this place is.
+AOT_Gen_Pleasant-Beautiful = You notice how pleasant this place is.
+AOT_Gen_Quiet = You notice how quiet it is here.
+AOT_Gen_Safe = You notice that this place feels safe.
+AOT_Gen_Smelly = You notice the smell of this place.
+AOT_Gen_Watery = You notice all the water around here.
+
+# The kind of place, from the marks the game has on its map
+SAS_Airport = You are at an old airport, or by the wreck of a plane.
+SAS_Brewery = You are in an old brewery.
+SAS_Cave = You are in a cave.
+SAS_Encampment = You are at a camp somebody made.
+SAS_Factory = You are in an old factory.
+SAS_Hospital = You are in an old hospital.
+SAS_Laboratory = You are in a laboratory.
+SAS_MetroStation = You are in an old metro station.
+SAS_Military = You are at an old military site.
+SAS_Monument = You are at a monument.
+SAS_Natural = You are out in the wild.
+SAS_Office = You are in an old office building.
+SAS_Park = You are in what used to be a park.
+SAS_Quarry = You are at a quarry.
+SAS_RuinsTown = You are among the ruins of a town.
+SAS_RuinsUrban = You are among the ruins of the city.
+SAS_SalvageYard = You are in a salvage yard.
+SAS_School = You are in an old school.
+SAS_Ship = You are on a ship.
+SAS_Skyscraper = You are high up in a tall building.
+SAS_Store = You are in an old store.
+SAS_TunnelsUnderground = You are in tunnels under the ground.
+SAS_Utility = You are at an old utility plant.
+SAS_Vault = You are inside a Vault.
+SAS_Warehouse = You are in an old warehouse.
+SAS_Waterfront = You are by the water.
+
+# Who has been there: traces of them, or a meeting a short while ago. {} is the name on the right below.
+SAEClutter = You notice the traces of {} around here.
+SAECombatant = A short while ago you ran into {} around here.
+SAE_BrotherhoodOfSteel = the Brotherhood of Steel
+SAE_Bugs = giant insects
+SAE_ChildrenOfAtom = the Children of Atom
+SAE_Deathclaw = deathclaws
+SAE_Ghouls = feral ghouls
+SAE_Gunners = the Gunners
+SAE_Mirelurks = mirelurks
+SAE_Molerats = mole rats
+SAE_Raiders = raiders
+SAE_Robots = hostile robots
+SAE_SuperMutants = super mutants
+SAE_Synths = synths
+SAE_Wildlife = wild animals
+
+# What is on their mind. {} is the name of the quest.
+quest = What is on your mind is something the player has taken on: "{}".
+CA_T1_Infatuation = What is on your mind is the player, whom you adore.
+CA_T2_Admiration = What is on your mind is the player, whom you admire.
+CA_T3_Neutral = What is on your mind is the player, whom you are still making up your mind about.
+CA_T4_Disdain = What is on your mind is the player, whom you have come to dislike.
+CA_T5_Hatred = What is on your mind is the player, whom you cannot stand.
+IsRaining = It is raining.
+IsTimeSpanSunrise = The sun is coming up.
+IsTimeSpanMorning = It is morning.
+IsTimeSpanAfternoon = It is afternoon.
+IsTimeSpanEvening = It is evening.
+
+# What the player does
+CAT_EatCorpse = The player has just eaten from a dead body in front of you.
+CAT_Event_ChemAddiction_Topic = The player has just become addicted to a chem.
+CAT_Event_ChemUse_Topic = The player has just used a chem.
+CAT_Event_CompanionCrippled_Arm_Topic = One of your arms has just been badly damaged.
+CAT_Event_CompanionCrippled_Head_Topic = Your head has just been badly damaged.
+CAT_Event_CompanionCrippled_Leg_Topic = What you move on has just been badly damaged.
+CAT_Event_DischargeWeapon_Topic = The player has just fired a weapon for no reason you can see.
+CAT_Event_DogmeatBleedout_Topic = Dogmeat, the player's dog, has just gone down hurt.
+CAT_Event_DrinkAlcohol_Topic = The player has just had a strong drink.
+CAT_Event_DropCapsUsefulItem_Topic = The player has just dropped something useful on the ground.
+CAT_Event_EnterPowerArmor_Topic = The player has just climbed into a suit of power armor.
+CAT_Event_EnterVertibird_Topic = You and the player have just boarded a vertibird.
+CAT_Event_HackComputer_Topic = The player has just broken into a computer terminal.
+CAT_Event_HealCompanion_Topic = The player has just patched you up.
+CAT_Event_HealDogmeant_Topic = The player has just healed Dogmeat, their dog.
+CAT_Event_JumpFromHeight_Topic = The player has just jumped from a great height.
+CAT_Event_LootCorpse_Topic = The player has just searched a dead body.
+CAT_Event_LootEpicItem_Topic = The player has just found something rare and valuable.
+CAT_Event_LootJunk_Topic = The player has just picked up another piece of junk.
+CAT_Event_LootPrewarItem_Topic = The player has just picked up something from before the war.
+CAT_Event_ModArmor_Topic = The player has just improved a piece of armor.
+CAT_Event_ModWeapon_Topic = The player has just improved a weapon.
+CAT_Event_Murder_Topic = The player has just killed someone who had done nothing to deserve it.
+CAT_Event_PickLockOwnedDoor_Topic = The player has just picked the lock on somebody else's door.
+CAT_Event_PickLock_Topic = The player has just picked a lock.
+CAT_Event_PlayerCrippled_Arm_Topic = One of the player's arms has just been badly hurt.
+CAT_Event_PlayerCrippled_Head_Topic = The player has just taken a bad blow to the head.
+CAT_Event_PlayerCrippled_Leg_Topic = One of the player's legs has just been badly hurt.
+CAT_Event_PlayerEncumbered_Topic = The player is carrying far too much to move properly.
+CAT_Event_RadDamage_Topic = The player is being exposed to radiation right now.
+CAT_Event_RadPoisoning_Topic = The player is getting sick from radiation.
+CAT_Event_ReadSkillBook_Topic = The player has just read a magazine and learned something from it.
+CAT_Event_StealPickpocket_Topic = The player has just picked someone's pocket.
+CAT_Event_Steal_Topic = The player has just stolen something.
+CAT_Event_Swim_Topic = The player is swimming.
+CAT_Event_TriggerMine_Topic = Someone has just set off a mine near you.
+CAT_Event_UseWorkbench_Topic = The player has just been working at a workbench.
+CAT_Event_WalkAroundNaked_Topic = The player is walking around without clothes.
+CAT__CustomEvent_Generous_Topic = The player has just been generous to someone.
+CAT__CustomEvent_Mean_Topic = The player has just been unkind to someone.
+CAT__CustomEvent_Nice_Topic = The player has just been kind to someone.
+CAT__CustomEvent_PeacefulFailed_Topic = The player has just tried to settle something without violence, and it failed.
+CAT__CustomEvent_Peaceful_Topic = The player has just settled something without violence.
+CAT__CustomEvent_Selfish_Topic = The player has just acted selfishly.
+CAT__CustomEvent_Violent_Topic = The player has just chosen violence when there was another way.
+CAT__Event_DonateItem_Topic = The player has just given something to someone in need.
+CAT__Event_ReceiveReward_Topic = The player has just been paid for a job.
+CAT__Event_SpeechForMoreCaps_Topic = The player has just talked someone into paying more caps.
+
+# How you feel about what the player said to someone
+CAT_DialogueBump_Loved = You love what the player has just said or done.
+CAT_DialogueBump_Liked = You like what the player has just said or done.
+CAT_DialogueBump_Disliked = You dislike what the player has just said or done.
+CAT_DialogueBump_Hated = You hate what the player has just said or done.

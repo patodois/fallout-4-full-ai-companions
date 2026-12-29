@@ -1,0 +1,5 @@
+* text=auto
+*.bat text eol=crlf
+*.swf binary
+*.wav binary
+*.patch text eol=lf

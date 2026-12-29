@@ -1,0 +1,246 @@
+#define NOMINMAX
+#include "src/companion.h"
+#include "src/edita.h"
+#include "src/controle.h"
+#include "src/fatos.h"
+#include "src/util.h"
+#include "src/gestos.h"
+#include "src/jogo.h"
+#include "src/xwm.h"
+#include "src/musica.h"
+#include "src/rastro.h"
+#include <cassert>
+#include <cstdio>
+#undef NDEBUG
+#include <cassert>
+int main(int c, char** v)
+{
+	if (c == 5 && std::string_view(v[1]) == "/ola") {  // para a prova: escreve a apresentacao e a lista de acoes como o plugin as manda
+		const auto o = jogo::Ola();
+		std::ofstream(v[2], std::ios::binary) << o.texto << '\n' << o.extra;
+		std::ofstream(v[3], std::ios::binary) << jogo::Acoes(v[4][0] == '1', v[4][1] == '1', v[4][2] == '1') << '\n' << jogo::NOTAS_DAS_ACOES;
+		return 0;
+	}
+	if (c == 4 && std::string_view(v[1]) == "/wav") {  // idem: a gravacao do jogo como o programa a recebe
+		const auto w = xwm::Le(*util::Le(v[2]));
+		std::ofstream(v[3], std::ios::binary) << (w.amostras.empty() ? std::string{} : util::FazWav(w));
+		return 0;
+	}
+	util::Wav w{ 24000, std::vector<std::int16_t>(24000, 20000) };
+	util::Volume(w, 2.0F);
+	assert(w.amostras[5] == 32767);
+	util::Volume(w, 0.5F);
+	assert(w.amostras[5] == 16383);
+	assert(util::GravaWav("t.wav", w));
+	auto b = *util::Le("t.wav"); assert(b == util::FazWav(w)); { const util::Wav k{ 44100, { 1, -2, 3 } }; const auto z = util::LeWav(util::FazWav(k)); assert(z && z->taxa == 44100 && z->amostras == k.amostras); assert(!util::LeWav("")); }
+	{
+		// voz 0,5 s, silencio 1 s, voz 0,5 s, silencio 0,1 s, estalo de 46 ms
+		constexpr std::uint32_t T = 44100;
+		const auto faz = [&](bool estalo) { util::Wav p{ T, {} }; for (std::uint32_t i = 0; i < T * 21 / 10 + T * 46 / 1000; ++i) { const bool v = i < T / 2 || (i >= T * 3 / 2 && i < T * 2) || (estalo && i >= T * 21 / 10); p.amostras.push_back(static_cast<std::int16_t>(v ? (i % 100 < 50 ? 8000 : -8000) : i % 3)); } return p; };
+		auto p = faz(true); util::Pausas(p, 1.0F); assert(std::abs(p.Segundos() - 2.1F) < 0.001F);   // so o estalo sai
+		auto s = faz(false); const auto igual = s.amostras; util::Pausas(s, 1.0F); assert(s.amostras == igual);
+		auto m = faz(true); util::Pausas(m, 0.35F); assert(std::abs(m.Segundos() - (2.1F - 0.85F * 0.65F)) < 0.03F);
+		std::size_t alto = 0; for (const auto a : m.amostras) alto += std::abs(a) > 4000; assert(alto + 400 > T && alto <= T);  // a voz fica inteira
+		auto z = faz(true); util::Pausas(z, 0.0F); assert(z.Segundos() < m.Segundos() && z.Segundos() > 1.1F);
+		util::Wav vazio{ T, {} }, curto{ T, std::vector<std::int16_t>(2000, 9) }, mudo{ T, std::vector<std::int16_t>(T, 0) }; util::Pausas(vazio, 0.3F); util::Pausas(curto, 0.3F); util::Pausas(mudo, 0.3F); assert(curto.amostras.size() == 2000);
+	}
+	{
+		std::string p; std::map<std::string, std::uint32_t> m;
+		assert(util::LeSave("nora-0a1b2c3d\ncodsworth=12\nold-one=7\n", p, m) && p == "nora-0a1b2c3d" && m.size() == 2 && m["codsworth"] == 12);
+		for (const char* x : { "", "../fora\n", "a b\n", "nora\nsem-igual\n", "nora\n..=3\n" }) assert(!util::LeSave(x, p, m));
+		assert(util::NomeDaPartida("Nora O'Neil", 0xAB) == "noraoneil-000000ab" && util::NomeDaPartida("\xC3\x89", 1) == "player-00000001" && util::NomeCerto(util::NomeDaPartida(std::string(200, 'a'), 1)));
+	}
+	auto r = util::LeWav(b);
+	assert(r && r->taxa == 24000 && r->amostras == w.amostras && r->Segundos() == 1.0F);
+	for (std::size_t i = 0; i < 60; ++i) util::LeWav(b.substr(0, i));  // cortado: nao pode cair
+	auto e = b; e[22] = 2; assert(!util::LeWav(e));                     // estereo
+	assert(!util::LeWav("lixo"));
+	const std::string j = R"({"keybinds":[{"id":"falar","keycode":65,"modName":"Outro","modifiers":0},{"id":"falar","keycode":72,"modName":"FullAICompanions","modifiers":0}],"version":1})";
+	assert(util::Tecla(j, "FullAICompanions", "falar") == 72);
+	assert(util::Tecla(j, "Outro", "falar") == 65);
+	assert(!util::Tecla(j, "FullAICompanions", "x") && !util::Tecla("", "a", "b"));
+	assert(util::Tecla(R"({"id":"falar","keycode":259,"modName":"M"})", "M", "falar") == 5);
+	{
+		constexpr std::uint16_t V = 0x20, A = 0x1000, B = 0x2000;
+		bool d = false;
+		Atalho x;  // toque curto: chega depois, por 80 ms
+		assert(x.Passa(V, A, 0, d) == 0 && x.Passa(V, A, 100, d) == 0 && x.Passa(0, A, 120, d) == V && x.Passa(0, A, 190, d) == V && x.Passa(0, A, 201, d) == 0 && !d);
+		Atalho s;  // segurar sozinho: passa depois de 250 ms, e o A no meio nao dispara
+		assert(s.Passa(V, A, 0, d) == 0 && s.Passa(V, A, 250, d) == V && s.Passa(V | A, A, 300, d) == (V | A) && !d && s.Passa(0, A, 400, d) == 0);
+		Atalho p;  // o par: dispara uma vez e o jogo nao ve nada ate soltar os dois
+		assert(p.Passa(V, A, 0, d) == 0 && p.Passa(V | A | B, A, 50, d) == B && d);
+		assert(p.Passa(V | A, A, 60, d) == 0 && !d && p.Passa(A, A, 500, d) == 0 && p.Passa(V | A, A, 510, d) == 0 && !d && p.Passa(0, A, 520, d) == 0 && p.Passa(A, A, 600, d) == A);
+		Atalho q;  // A ja apertado antes do View, e atalho desligado: tudo passa
+		assert(q.Passa(A, A, 0, d) == A && q.Passa(V | A, A, 10, d) == (V | A) && !d);
+		Atalho z;
+		assert(z.Passa(V | A, 0, 0, d) == (V | A) && !d);
+		constexpr std::uint16_t R = 0x80, L = 0x40;
+		Atalho r;  // R3: toque curto chega ao jogo ao soltar, sem abrir nada
+		assert(r.Passa(0, R, 0, d) == 0 && r.Passa(R, R, 10, d) == 0 && r.Passa(R | A, R, 200, d) == A && r.Passa(0, R, 210, d) == R && r.Passa(0, R, 280, d) == R && r.Passa(0, R, 291, d) == 0 && !d);
+		// segurar: abre uma vez e o jogo nao ve o R3, nem ao soltar
+		assert(r.Passa(R, R, 1000, d) == 0 && r.Passa(R, R, 1349, d) == 0 && !d && r.Passa(R | B, R, 1350, d) == B && d);
+		assert(r.Passa(R, R, 1400, d) == 0 && !d && r.Passa(R, R, 9000, d) == 0 && !d && r.Passa(0, R, 9010, d) == 0 && r.Passa(0, R, 9020, d) == 0);
+		assert(r.Passa(L, R, 9100, d) == L && r.Passa(V | A, R, 9200, d) == (V | A) && !d);  // o resto passa
+		Atalho m;  // ligado (ou de volta de um menu) com o R3 ja apertado: segue do jogo ate soltar
+		assert(m.Passa(R, 0, 0, d) == R && m.Passa(R, R, 10, d) == R && m.Passa(R, R, 900, d) == R && !d && m.Passa(0, R, 910, d) == 0 && m.Passa(R, R, 920, d) == 0);
+		Atalho k;  // L3 parado: abre na hora, uma vez; andando ou mirando, e do jogo ate soltar
+		assert(k.Passa(0, L, 0, d, true) == 0 && !d && k.Passa(L | A, L, 10, d, true) == A && d && k.Passa(L, L, 20, d, false) == 0 && !d && k.Passa(0, L, 30, d, false) == 0);
+		assert(k.Passa(L, L, 40, d, false) == L && !d && k.Passa(L, L, 50, d, true) == L && !d && k.Passa(0, L, 60, d, true) == 0 && k.Passa(R, L, 70, d, true) == R && !d);
+		Atalho k2;  // voltou de um menu com o L3 apertado
+		assert(k2.Passa(L, 0, 0, d, true) == L && k2.Passa(L, L, 10, d, true) == L && !d && k2.Passa(0, L, 20, d, true) == 0 && k2.Passa(L, L, 30, d, true) == 0 && d);
+	}
+	{
+		constexpr std::uint16_t A = 0x1000, B = 0x2000, D = Atalho::DUPLO;
+		bool d = false;
+		Atalho x;  // dois toques: o primeiro e do jogo, o segundo abre e o jogo nao ve ate soltar
+		assert(x.Passa(0, D, 0, d) == 0 && x.Passa(A, D, 10, d) == A && !d && x.Passa(0, D, 90, d) == 0 && x.Passa(A, D, 200, d) == 0 && d);
+		assert(x.Passa(A, D, 220, d) == 0 && !d && x.Passa(0, D, 300, d) == 0 && x.Passa(A, D, 320, d) == A && !d);  // o terceiro ja e outro comeco
+		assert(x.Passa(0, D, 340, d) == 0 && x.Passa(A, D, 800, d) == A && !d);  // devagar demais
+		Atalho y;  // com algo marcado para ativar, em qualquer dos toques: tudo do jogo
+		assert(y.Passa(0, D, 0, d) == 0 && y.Passa(A, D, 10, d, false) == A && y.Passa(0, D, 50, d, true) == 0 && y.Passa(A, D, 100, d, true) == A && !d);
+		assert(y.Passa(0, D, 150, d) == 0 && y.Passa(A, D, 200, d, false) == A && !d);
+		Atalho z;  // outro botao no meio, e A ja apertado ao voltar de um menu
+		assert(z.Passa(0, D, 0, d) == 0 && z.Passa(A, D, 10, d) == A && z.Passa(B, D, 50, d) == B && z.Passa(A, D, 100, d) == A && !d);
+		Atalho w;
+		assert(w.Passa(A, 0, 0, d) == A && w.Passa(A, D, 10, d) == A && !d && w.Passa(0, D, 20, d) == 0 && w.Passa(A, D, 30, d) == A && !d);
+	}
+	{
+		Edicao e;
+		e.Cola(L"  Ol\u00E1,\tCodsworth\n");
+		assert(e.Texto() == "Ol\xC3\xA1, Codsworth");
+		e.Final(); e.Volta(); e.Volta(); assert(e.Texto() == "Ol\xC3\xA1, Codswort");
+		e.Inicio(); e.Volta(); e.Apaga(); e.Apaga(); e.Anda(-1); e.Anda(1); e.Anda(1); e.Anda(1); e.Volta();
+		assert(e.ComCursor(true) == "Ol|, Codswort" && e.ComCursor(false) == "Ol , Codswort");
+		assert(!e.Letra(13) && !e.Letra(27) && !e.Letra(0xD83D));
+		for (int i = 0; i < 500; ++i) e.Letra(U'a');
+		assert(e.Texto().size() == Edicao::MAXIMO);
+		Edicao v; v.Volta(); v.Apaga(); v.Anda(1); v.Letra(U' '); assert(v.Texto().empty());
+	}
+	{
+		namespace fs = std::filesystem;
+		const fs::path r = "companions-prova";
+		fs::remove_all(r);
+		const auto faz = [&](const char* id, const char* ini, bool perfil) {
+			fs::create_directories(r / id);
+			if (ini) std::ofstream(r / id / "companion.ini") << ini;
+			if (perfil) std::ofstream(r / id / "profile.txt") << "x";
+			Companion k;
+			return std::pair{ Companion::Le(fs::absolute(r / id), k), k };
+		};
+		const auto [e1, c1] = faz("boa", "[Companion]\nname=Curie\nplugin=A.esp\nreference=0x00102249\naddressMale=monsieur\n", true);
+		assert(e1.empty() && c1.id == "boa" && c1.nome == "Curie" && c1.ref == 0x102249 && c1.ele == "monsieur" && c1.ela.empty());
+		assert(!faz("sem-perfil", "[Companion]\nname=A\nplugin=A.esp\nreference=1\n", false).first.empty());
+		assert(!faz("sem-ini", nullptr, true).first.empty());
+		assert(!faz("ref-ruim", "[Companion]\nname=A\nplugin=A.esp\nreference=12zz\n", true).first.empty());
+		assert(!faz("sem-ref", "[Companion]\nname=A\nplugin=A.esp\n", true).first.empty());
+		assert(!faz("Maiuscula", "[Companion]\nname=A\nplugin=A.esp\nreference=1\n", true).first.empty());
+		assert(Companion::Pastas(r).size() == 6 && Companion::Pastas("nao-existe").empty());
+		assert(!Companion::IdCerto("..") && !Companion::IdCerto("a/b") && !Companion::IdCerto("a\\b") && !Companion::IdCerto(""));
+		fs::remove_all(r);
+		Companion k;
+		const auto erro = Companion::Le(fs::path("../pacote/F4SE/Plugins/FullAICompanions/companions/codsworth"), k);
+		assert((erro.empty() && k.nome == "Codsworth" && k.ref == 0x1CA7D && k.ela == "mum" && k.ficam.size() == 8 && k.ficam[0] == 0x65FC0 && k.ficam[7] == 0x65FC8));
+	}
+	{
+		namespace fs = std::filesystem;
+		Companion k;
+		const auto erro = Companion::Le(fs::path("../pacote/F4SE/Plugins/FullAICompanions/companions/curie"), k);
+		assert((erro.empty() && k.nome == "Curie" && k.ref == 0x102249 && k.ela == "madame" && k.presente == 0x16FBCB && k.ficam.size() == 5));
+	}
+	{	// o que o companion ouviu do jogo
+		util::Ouvido o;
+		assert(o.Poe("Preston Garvey", "We need\nhelp.", "October 23, 2287, 10 AM, Concord"));
+		assert(o.novas.size() == 2 && o.novas[0] == "(October 23, 2287, 10 AM, Concord)" && o.novas[1] == "Preston Garvey: We need help.");
+		assert(!o.Poe("Preston Garvey", "We need help.", "x"));
+		assert(o.Poe("Player", "Of course.", "October 23, 2287, 10 AM, Concord") && o.novas.size() == 3);
+		assert(o.Poe("Player", "Later.", "October 23, 2287, 12 PM, Concord") && o.novas.size() == 5);
+		assert(o.Poe("Hancock", "Hey.", "October 23, 2287, 12 PM, Goodneighbor") && o.novas.size() == 7);
+		assert(o.Envia().size() == 7 && o.novas.empty());
+		assert(o.Poe("Hancock", "Bye.", "October 23, 2287, 3 PM, Goodneighbor"));
+		assert(util::Data(287, 10, 23) == "October 23, 2287" && util::Data(287, 12, 1) == "December 1, 2287" && util::Data(288, 1, 31) == "January 31, 2288");
+		assert(util::Hora(0) == "12 AM" && util::Hora(9.99F) == "9 AM" && util::Hora(12) == "12 PM" && util::Hora(14.8F) == "2 PM" && util::Hora(24) == "12 AM");
+		assert(fatos::JaConta("cat_event_picklock_topic") == fatos::Feitos && fatos::JaConta("cat_event_steal_topic") == fatos::Crime && fatos::JaConta("cat_event_swim_topic") == fatos::GRUPOS);
+		std::map<std::string, util::Ouvido> t{ { "codsworth", o } };
+		const auto v = util::LeOuvido(util::EscreveOuvido(t));      // o save leva as que ainda nao foram confirmadas
+		assert(v.size() == 1 && v.at("codsworth").novas.size() == 9 && v.at("codsworth").novas.back() == "Hancock: Bye.");
+		assert(o.Envia().size() == 9);
+		assert(o.Anota("The player laughed.", "Day 1, 13:00, Goodneighbor") && !o.Anota("The player laughed.", "x") && o.novas.size() == 1 && o.novas[0] == "(Day 1, 13:00, Goodneighbor. The player laughed.)");
+		assert(o.Olha().size() == 10 && o.novas.size() == 1 && o.enviadas.size() == 9);
+		for (int i = 0; i < 300; ++i) o.Poe("A", "fala " + std::to_string(i), "x");
+		assert(o.novas.size() == 60 && o.novas.back() == "A: fala 299" && util::LeOuvido("lixo\n\x02../x\nA: b\n").empty());
+	}
+	{	// nomes das musicas do radio
+		using musica::Titulo;
+		assert(Titulo("Data\\Sound\\FX\\MUS\\Radio\\DiamondCity\\MUS_Radio_Diamond_SkeeterDavis_TheEndOfTheWorld.wav") == "Skeeter Davis, The End Of The World");
+		assert(Titulo("a\\MUS_Institute_Bach_SuiteInEMinorBWV996.wav") == "Bach, Suite In E Minor BWV996");
+		assert(Titulo("MUS_Magnolia_TrainTrain_RADIO.wav") == "Magnolia, Train Train" && Titulo("MUS_Radio_RedEye_01_GimmieWhatYouGot.wav") == "Red Eye, Gimmie What You Got");
+		assert(Titulo("MUS_Radio_Diamond_TexBenekeAWonderfulGuy.wav") == "Tex Beneke A Wonderful Guy" && Titulo("MUS_EasyCityDowns_Rabbit_A_Reveille.wav") == "Reveille");
+		assert(Titulo("MUS_Radio_Minutemen_01.wav").empty() && Titulo("MUS_Minutemen_Test05_TEST.wav").empty() && Titulo("UI_PipBoy_Radio_Beacon_Header_01.wav") == "-" && Titulo("xxx_placeholder_silence.wav") == "-");
+		assert(Titulo("Music\\Frank Sinatra - Summer Wind.xwm") == "Frank Sinatra - Summer Wind" && Titulo("") == "-");
+		musica::Nomes n;
+		const auto jogo = std::getenv("Fallout4Path");  // sem o jogo instalado, esta parte nao roda
+		const std::filesystem::path d = std::filesystem::path(jogo ? jogo : "") / "Data";
+		musica::Le(d / "Fallout4.esm", n);
+		musica::Le(d / "DLCNukaWorld.esm", n);
+		musica::Le(d / "nao existe.esm", n);
+		assert(!jogo || n.size() > 5000 && n.at({ "fallout4.esm", 0x1A7FF1 }) == "Skeeter Davis, The End Of The World" && n.at({ "fallout4.esm", 0x12DA4F }) == "Nat King Cole, Orange Colored Sky");
+		assert(!jogo || std::any_of(n.begin(), n.end(), [](const auto& x) { return x.first.first == "dlcnukaworld.esm" && x.second == "Red Eye, One Last Score"; }));
+	}
+	{
+		Rastro r;
+		const auto p = [](float x, float y, float z) { return Rastro::Ponto{ x * 70, y * 70, z * 70 }; };
+		assert(r.Texto(p(0, 0, 0), p(0, 0, 0), 1, 5, 2).empty());
+		for (int i = 0; i < 12; ++i) {
+			r.Anota(p(100, 5.0F * static_cast<float>(i), 0), p(98, 5.0F * static_cast<float>(i) - 3, 1), 1, 2);
+		}
+		assert(r.Texto(p(100, 60, 0), p(98, 57, 1), 1, 5, 2) == " Recent movement: positions every 2 seconds, oldest first, as (east, north, up) in meters from where the player is now. Player: (0,-25,0) (0,-20,0) (0,-15,0) (0,-10,0) (0,-5,0), now (0,0,0). You: (-2,-28,1) (-2,-23,1) (-2,-18,1) (-2,-13,1) (-2,-8,1), now (-2,-3,1). So the player is running north, and you are running north.");
+		assert(Rastro::Andar(p(0, 0, 0), p(-6, 0, 3), 4) == "walking west, going up" && Rastro::Andar(p(0, 0, 0), p(0, 0, -9), 2) == "going straight down" && Rastro::Andar(p(0, 0, 0), p(0.2F, 0, 0), 2) == "standing still" && Rastro::Andar(p(0, 0, 0), p(-20, -20, 0), 4) == "sprinting southwest");
+		assert(r.Texto(p(100, 60, 0), p(98, 57, 1), 2, 5, 2).empty() && r.Texto(p(9000, 60, 0), p(98, 57, 1), 1, 5, 2).empty());  // outro lugar; longe demais para ter andado
+		r.Anota(p(9000, 0, 0), p(9000, 1, 0), 1, 2);
+		assert(r.Texto(p(9000, 0, 0), p(9000, 1, 0), 1, 5, 2).empty());
+		for (int i = 0; i < 4; ++i) { r.Anota(p(9000, 0, 0), p(9000, 1, 0), 1, 2); }
+		assert(r.Texto(p(9000, 0, 0), p(9000, 1, 0), 1, 5, 2) == " For the last 10 seconds neither of you has moved.");
+	}
+	{
+		fatos::Conta f;
+		assert(f.Vazia() && !f.Pronta(1000000) && f.Texto().empty());
+		f.Poe("the player killed", "Raider", "Day 3, 14:10, Concord", 1000);
+		f.Poe("the player picked a lock", {}, "Day 3, 14:11, Concord", 2000);
+		f.Poe("the player killed", "Raider", "Day 3, 14:12, Concord", 3000);
+		f.Poe("the player killed", "Raider Scum", "Day 3, 14:12, Concord", 3000);
+		f.Poe("the player killed", "Mongrel", "Day 3, 14:12, Concord", 4000);
+		f.Poe("the player picked a lock", {}, "Day 3, 14:13, Concord", 5000);
+		f.Poe("a blow crippled", "your left arm", "Day 3, 14:13, Concord", 5000, false);
+		f.Poe("a blow crippled", "your left arm", "Day 3, 14:13, Concord", 6000, false);  // avisado duas vezes, aconteceu uma
+		assert(f.Texto() == "What happened: the player killed Raider (x2), Raider Scum and Mongrel; the player picked a lock (x2); a blow crippled your left arm");
+		assert(f.Quando() == "Day 3, 14:10, Concord" && !f.Pronta(25999) && f.Pronta(26000) && !f.Pronta(26000, 45000));
+		f.Troca("the player switched to", "Pipe Pistol", "x", 6000);
+		f.Troca("the player switched to", "Laser Rifle", "x", 6000);
+		assert(f.Texto().ends_with("; the player switched to Laser Rifle"));
+		f.Esquece();
+		f.Poe("the player took off", "Vault Suit", "x", 1, false);
+		assert(!f.Tira("the player took off", "Hat") && f.Tira("the player took off", "Vault Suit") && f.Vazia());
+		for (int i = 0; i < 100; ++i) { f.Poe("the player killed", "Enemy Number " + std::to_string(i), "x", 1); }
+		for (int i = 0; i < 100; ++i) { f.Poe("deed " + std::to_string(i), {}, "x", 1); }
+		assert(f.Texto().size() <= fatos::Conta::MAX + 20 && f.Texto().find("Enemy Number 7") != std::string::npos && f.Texto().find(" and others") != std::string::npos && f.Pronta(2));  // cheia: sai logo
+		assert(fatos::Qual("Mines Disarmed")->grupo == fatos::Feitos && fatos::Qual("Critical Strikes")->grupo == fatos::Criticos && !fatos::Qual("Hours Slept") && !fatos::Qual(nullptr));
+		for (const auto& k : fatos::CONTAGENS) { assert(fatos::Qual(k.nome) == &k && std::string(k.frase).find_first_of("<>[]()\n") == std::string::npos); }
+		for (std::size_t i = 0; i < fatos::GRUPOS; ++i) { assert(std::string(fatos::OPCOES[i]).starts_with(fatos::Irreal(i) ? "bIr" : "bFato")); }
+		util::Ouvido o;
+		assert(o.Anota("What happened: the player killed Raider", "Day 3, 14:10, Concord") && o.novas.back() == "(Day 3, 14:10, Concord. What happened: the player killed Raider)");
+	}
+	{
+		std::ifstream f("../pacote/F4SE/Plugins/FullAICompanions/gestures/game.txt"); std::vector<gestos::Conjunto> c; gestos::Le(f, c);
+		assert(c.size() == 8 && c[0].nome == "handy" && c[0].racas.size() == 1 && c[0].racas[0].numero == 0x359F4 && c[0].gestos.size() == 19 && c[2].corpo == "actors\\character\\" && c[2].gestos.size() == 41 && c[7].gestos.size() == 35);
+		const auto& d = c[0].gestos[14]; assert(d.nome == "dust" && d.pecas.size() == 3 && d.pecas[1].numero == 0x17B3B0 && d.pecas[1].espera == 5 && d.pecas[1].arquivo == "fallout4.esm" && d.pecas[2].espera == 0);
+		const auto x = gestos::Pecas("1A@My Mod.esp:2 2B@Other One.esl"); assert(x.size() == 2 && x[0].arquivo == "my mod.esp" && x[0].espera == 2 && x[1].arquivo == "other one.esl" && gestos::Pecas("lixo").empty() && gestos::Pecas("@").empty());
+		std::istringstream m("[handy]\nwave = 1@a.esp\nBAD<x> = 1@a.esp\n[new]\nbody = actors\\x\\\n"); gestos::Le(m, c); assert(c.size() == 9 && c[0].gestos.size() == 20 && c[0].gestos.back().nome == "wave");
+	}
+	{	// o que o programa ao lado precisa saber do jogo
+		const auto o = jogo::Ola();
+		assert(o.tipo == canal::kOla && o.id == canal::VERSAO && o.extra.starts_with("World.name=Fallout 4\n") && o.extra.find("\nWords.en= ") != std::string::npos && o.extra.size() < 60000 && o.extra.find('\r') == std::string::npos);
+		assert(jogo::Acoes(false, false, false).ends_with("go home)") && jogo::Acoes(true, false, true).find("catch up") < jogo::Acoes(true, false, true).find("leave settlement") && jogo::Acoes(true, true, true).find('\n') == std::string::npos);
+	}
+	for (int i = 1; i < c; ++i) { auto a = util::LeWav(*util::Le(v[i])); assert(a); std::printf("%s: %.2f s, %u Hz\n", v[i], a->Segundos(), a->taxa); }
+	std::puts("TUDO CERTO");
+}
