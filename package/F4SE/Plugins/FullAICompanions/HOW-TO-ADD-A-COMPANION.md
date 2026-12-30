@@ -75,7 +75,7 @@ The folder it makes has a note, `from-your-game.txt`. While the note is there, t
 - `calm` is the one used when nothing else fits. Add one pair for each other occasion you want: `worried`, `cheerful`, `stern`, `urgent`... The file name is the occasion, in a-z, 0-9, `-` and `_`.
 - The model reads the list of occasions and picks one for each reply. The voice copies the character and the tone of that recording, so choose clean lines, 5 to 15 seconds, one speaker, no music, at their original sample rate (44.1 kHz is best). Never join lines in one file.
 - Up to two more recordings per occasion, `calm.2.wav` and `calm.3.wav` with their own `.txt`, bring the voice closer to the character or give it more expression. The voice follows `calm.wav` most closely. More than three in all is ignored.
-- A companion whose voice changes with the body, such as Curie before and after she becomes a synth, can have a folder for that body, named after the game's voice type in small letters: `voices/<id>/robotcurie/calm.wav`. While the game gives them that voice, the folder is used instead. The log names the voice type (`voz do jogo`).
+- A companion whose voice changes with the body, such as Curie before and after she becomes a synth, can have a folder for that body, named after the game's voice type in small letters: `voices/<id>/robotcurie/calm.wav`. While the game gives them that voice, the folder is used instead. The log names the voice type (`voice in the game`).
 - `tone.txt` is optional: 31 numbers, in dB, that correct the timbre from 100 to 9000 Hz on a mel scale.
 
 Without recordings the companion speaks in subtitles.

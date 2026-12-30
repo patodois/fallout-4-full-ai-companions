@@ -6,9 +6,11 @@
 
 Type or say anything. They answer in character, remember what you told them, notice what happens on the road, look around when you ask, and do things for you. No dialogue wheel, no fixed lines.
 
+> **Still in development.** It can be played, but it is not finished: expect bugs, keep a save from before you install it, and tell us what went wrong in [Issues](https://github.com/patodois/fallout-4-full-ai-companions/issues).
+
 ## Download
 
-> **Still in development.** There is no download yet. When it is ready, there will be two, and you will need only one. Both are the whole mod:
+There is no download yet: for now it has to be [built](docs/BUILDING.md). When it is ready, there will be two, and you will need only one. Both are the whole mod:
 
 | | Size | What you get |
 |---|---|---|
@@ -52,7 +54,7 @@ Everything has a switch in the Mod Configuration Menu. Turn a companion off ther
 | AI model | What it takes |
 |---|---|
 | **Online, with a key** | DeepSeek, OpenRouter, OpenAI or Claude. You pay them for what you use |
-| **Online, with a plan** | The ChatGPT plan you already have or a Fiandra account. No key |
+| **Online, with a plan** | The ChatGPT plan you already have, without a key. A Fiandra account will be another way in, but it is not open yet |
 | **On your PC** | Ollama or LM Studio. No bill, but it shares your graphics card or processor with the game |
 
 ## How quick it is
@@ -97,7 +99,7 @@ Do you make mods and only want new lines in the voice of a character? [Quality V
 
 | | |
 |---|---|
-| **Does it cost money?** | The mod is free, and the voice generator runs on your machine at no cost. The LLM can be your own local model, a ChatGPT subscription, your own API key or a Fiandra account. With a key, you pay that service for what you use, and the menu has limits |
+| **Does it cost money?** | The mod is free, and the voice generator runs on your machine at no cost. The LLM can be your own local model, a ChatGPT subscription or your own API key. With a key, you pay that service for what you use, and the menu has limits |
 | **What leaves my PC?** | With an online model: your words, what is going on around you in the game, the companion's notes, and a small picture when they look at something. With a model on your PC, nothing. [More](#what-is-sent) |
 | **Is the microphone always listening?** | Not unless you choose it. The sound is turned into text on your PC and is never saved or sent |
 | **Where is my key kept?** | In the Windows Credential Manager. Never in the mod, in a save or in a log |
