@@ -105,7 +105,7 @@ public:
 			return Release("end of the conversation");
 		}
 		if (world::InCombat(a) || world::InCombat(j) || world::Hostile(a, j)) {
-			return Release("combate");
+			return Release("combat");
 		}
 		if (a->GetCurrentScene() || !world::SamePlace(a, j)) {
 			return Release("a scene or another place");

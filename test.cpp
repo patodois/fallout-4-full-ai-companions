@@ -432,6 +432,17 @@ int main(int c, char** v)
 		s.Await(9, t); assert(run(20, true) == 0 && run(40, false) == 0 && run(11, true) == 0 && run(1, true) == 1);  // opened the box, said nothing: it goes on
 		s.Await(7, t); s.LetGo(); assert(run(100, true) == 0);
 	}
+	{	// the course of a fight, and its marks in what they heard
+		after::Fight f; std::uint64_t t = 1000; std::vector<std::string> v;
+		const auto run = [&](int a_steps, bool a_fights, bool a_search) { for (int i = 0; i < a_steps; ++i) { if (const auto m = f.Step(t += 250, a_fights, a_search)) { v.push_back(m); } } };
+		f.Begin(false); run(9, false, false); assert(v.empty()); run(1, true, false); assert(v.size() == 1 && v[0] == "[Combat started]");
+		run(20, true, false); run(8, true, true); run(4, true, false); run(10, false, false); run(3, true, false); assert(v.size() == 1);  // a second out of sight, or out of the fight, is nothing
+		run(20, true, true); assert(v.size() == 2 && v[1].find("lost sight") != v[1].npos); run(20, true, false); assert(v.size() == 3 && v[2].find("again") != v[2].npos);
+		run(17, false, false); assert(v.size() == 4 && v[3] == "[Combat ended]"); run(100, false, false); assert(v.size() == 4);
+		f.Begin(true); run(40, false, false); assert(v.size() == 5 && v[4] == "[Combat ended]");  // a save made in the middle of a fight
+		util::Heard h; assert(!h.InFight()); h.Mark(v[0]); h.Mark(v[1]); h.Mark(v[2]); assert(h.InFight() && h.newOnes.size() == 2 && h.newOnes[1] == v[2]);
+		h.Note("What happened: the player killed Raider", "Day 1"); h.Mark(v[3]); assert(!h.InFight() && h.newOnes.size() == 4 && h.Send().size() == 4 && !h.InFight()); h.Mark(v[0]); assert(h.InFight());
+	}
 	{	// the player's talk with somebody else: what is a conversation and what is not
 		const auto talk = [](int a_mine, int a_theirs, int a_paid, bool a_shopInside, bool a_shopAfter) {
 			after::Talk c; after::Talk::Now n{ 1000, 0, false, 100, 7, 20 }; std::uint32_t r = 0; int times = 0;

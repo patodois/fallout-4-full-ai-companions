@@ -1123,6 +1123,22 @@ namespace world
 		return s;
 	}
 
+	// How to speak now, by the same four states the game shows when crouching. Empty = as usual.
+	inline std::string Manner(RE::Actor* a_me, RE::PlayerCharacter* a_j)
+	{
+		const auto level = LevelOf(a_j);
+		if (level == Alert::Caution) {
+			return "a few words in a low voice, while the enemies search for the player";
+		}
+		if (level == Alert::Danger || InCombat(a_me)) {
+			return "a few quick words, called out in the middle of the fight";
+		}
+		if (!Enemies(a_me, a_j).first) {
+			return {};
+		}
+		return level == Alert::Hidden ? "a whisper of a few words, because the enemies close by do not know you are here" : "a few quiet, wary words, because someone has noticed the player";
+	}
+
 	// The scene for an animal: only what they see, hear and smell. No names of places, quests, money or hours.
 	inline std::string OfAnimal(RE::Actor* a_me, RE::PlayerCharacter* a_j, bool a_gaze)
 	{

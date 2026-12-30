@@ -149,6 +149,7 @@ namespace
 	std::atomic<bool> g_actions{ true }, g_affinity{ true }, g_hear{ true }, g_store{ true };
 	std::atomic<std::uint16_t> g_pairOf{ 0 };       // button that goes with View; 0 = shortcut off
 	std::atomic<bool> g_fromController{ false };     // the pair was pressed and has not been served yet
+	std::atomic<bool> g_fightMarks{ true }, g_fitDanger{ true };  // [Combat started] in what they heard; and speaking to fit the alert level
 	std::atomic<bool> g_askAgain{ true };              // a question left in silence brings them back
 	std::atomic<std::uint64_t> g_silenceMs{ 8000 };
 	std::atomic<int> g_afterTalk{ 50 };                // out of every 100 talks of the player with somebody else, how many bring a remark
@@ -400,6 +401,8 @@ namespace
 		g_meeting.stop = read("bStopToTalk", 1) != 0;
 		g_askJoin = read("bAskToJoin", 1) != 0;
 		g_askAgain = read("bAskAgain", 1) != 0;
+		g_fightMarks = read("bFightMarks", 1) != 0;
+		g_fitDanger = read("bFitDanger", 1) != 0;
 		g_afterTalk = static_cast<int>(std::clamp(read("fAfterTalk", 50), 0.0F, 100.0F));
 		g_silenceMs = static_cast<std::uint64_t>(std::clamp(read("fAskAgainAfter", 8), 5.0F, 120.0F) * 1000.0F);
 		world::g_mayJoin = g_askJoin && g_actions;
@@ -734,6 +737,11 @@ namespace
 		s += radio::Now(c, j) + world::StateOf(c, j, a_saying);
 		if (g_trailOn && static_cast<std::size_t>(a_whom) < g_trail.size() && world::SamePlace(c, j)) {
 			s += g_trail[static_cast<std::size_t>(a_whom)].Text(Place3(j), Place3(c), MapOf(j), static_cast<std::size_t>(g_trailCount.load()), g_trailEvery);
+		}
+		if (g_fitDanger) {
+			if (const auto m = world::Manner(c, j); !m.empty()) {
+				s += "\x02" + m;
+			}
 		}
 		return s;
 	}
@@ -1787,6 +1795,37 @@ namespace
 			f.Forget();
 		}
 	}
+	// The fight between the lines: who was near sees where it began, turned and ended.
+	void Fights()
+	{
+		static std::vector<after::Fight> fights;
+		static std::uint32_t of = 0;
+		const auto j = RE::PlayerCharacter::GetSingleton();
+		const auto now = GetTickCount64();
+		if (const std::uint32_t save = g_loadId; of != save || fights.size() != g_everyone.size()) {
+			of = save;
+			fights.assign(g_everyone.size(), {});
+			std::scoped_lock l(g_memoryGuard);
+			for (std::size_t i = 0; i < fights.size(); ++i) {
+				const auto h = g_heard.find(g_everyone[i].c.id);
+				fights[i].Begin(h != g_heard.end() && h->second.InFight());
+			}
+		}
+		const bool ofPlayer = world::InCombat(j), searching = ofPlayer && world::LevelOf(j) == world::Alert::Caution;
+		for (std::size_t i = 0; g_fightMarks && i < fights.size(); ++i) {
+			const auto a = Actor(static_cast<int>(i));
+			const bool near_ = IsNearby(a) && Speech(static_cast<int>(i)) && world::SamePlace(a, j) && world::DistanceOf(a, j) < 5000;
+			const auto m = fights[i].Step(now, near_ && (ofPlayer || world::InCombat(a)), searching);
+			if (!m) {
+				continue;
+			}
+			NoteFacts(true);  // what happened until here stays on this side of the mark
+			std::scoped_lock l(g_memoryGuard);
+			g_heard[g_everyone[i].c.id].Mark(m);
+			logger::info("fight: {} -> {}", m, g_everyone[i].c.id);
+		}
+	}
+
 	void Happenings()
 	{
 		const auto j = RE::PlayerCharacter::GetSingleton();
@@ -1817,6 +1856,7 @@ namespace
 				}
 			}
 		}
+		Fights();
 		NoteFacts(false);
 	}
 

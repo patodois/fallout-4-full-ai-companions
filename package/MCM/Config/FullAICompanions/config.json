@@ -579,6 +579,15 @@
 					}
 				},
 				{
+					"id": "bFightMarks:General",
+					"text": "When a Fight Starts and Ends",
+					"type": "switcher",
+					"help": "Marks in the conversation where combat started, where enemies lost or found you, and where it ended, so companions can tell what was before, during and after.",
+					"valueOptions": {
+						"sourceType": "ModSettingBool"
+					}
+				},
+				{
 					"id": "bFactSurrender:General",
 					"text": "Enemies Who Give In",
 					"type": "switcher",
@@ -1162,6 +1171,15 @@
 					"id": "bShortReplies:General",
 					"text": "Short Replies",
 					"help": "Companions answer in a sentence or so, as in a normal conversation. Ask for a story or an explanation and they still take their time. Turn it off for longer replies.",
+					"valueOptions": {
+						"sourceType": "ModSettingBool"
+					}
+				},
+				{
+					"type": "switcher",
+					"id": "bFitDanger:General",
+					"text": "Speak to Fit the Danger",
+					"help": "Follows the game's stealth levels. HIDDEN with enemies close: a whisper of a few words. DETECTED: quiet and wary. CAUTION: low, while they search. DANGER: a few quick words, called out.",
 					"valueOptions": {
 						"sourceType": "ModSettingBool"
 					}

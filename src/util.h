@@ -163,6 +163,29 @@ namespace util
 			Trim(newOnes);
 			return true;
 		}
+		// A turn of events between the lines, such as "[Combat started]". One that only updates the last ("[Combat: ...") takes its place.
+		void Mark(const std::string& a_t)
+		{
+			const auto update = [](const std::string& l) { return l.starts_with("[Combat: "); };
+			if (!newOnes.empty() && update(newOnes.back()) && update(a_t)) {
+				newOnes.back() = a_t;
+			} else {
+				newOnes.push_back(a_t);
+			}
+			Trim(newOnes);
+		}
+		// By the marks, is a fight still going on? A save made in the middle of one comes back like this.
+		bool InFight() const
+		{
+			for (const auto* v : { &newOnes, &sent }) {
+				for (auto l = v->rbegin(); l != v->rend(); ++l) {
+					if (l->starts_with("[Combat")) {
+						return *l != "[Combat ended]";
+					}
+				}
+			}
+			return false;
+		}
 		// Without counting it as sent: for a remark, which does not become an exchange in the memory.
 		std::vector<std::string> Look() const
 		{

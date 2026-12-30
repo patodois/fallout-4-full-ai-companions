@@ -35,7 +35,7 @@ Type or say anything. They answer in character, remember what you told them, not
 | **Get a hand** | They hand you things, use a Stimpak on you, throw a grenade at the enemy you name, and cook |
 | **Ask what they see** | They look at you, ahead, at the sky or behind you, and tell you about it |
 | **Be remembered** | Each playthrough has its own memory. Load an older save and they only know what they knew then |
-| **Be noticed** | Fights, places, the weather, your wounds. They speak up on their own, and tell you why they like or dislike what you do |
+| **Be noticed** | Fights, places, the weather, your wounds. They speak up on their own, and tell you why they like or dislike what you do. They know when a fight started and ended, and whisper when you are hidden with enemies close |
 | **Hear them** | An optional voice runs on your PC, with gestures and expressions to go with the words |
 | **A normal conversation** | Short replies, a second try when you leave a question unanswered, and a word of their own after you talk to somebody else |
 
