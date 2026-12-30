@@ -44,6 +44,7 @@ public:
 			come = false;
 			turnedOnes = 0;
 			facing = false;
+			left = false;
 		}
 		loose = false;
 		whom = a_it->GetFormID();
@@ -118,7 +119,12 @@ public:
 		const float heading = std::atan2(o.x - p.x, o.y - p.y);
 		const int seat = static_cast<int>(a->interactingState);  // 0 = standing, 3 = settled on the furniture
 		// Who travels with the player goes on walking when the player does; the others wait for the end of the conversation.
-		const bool holds = stop && !loose && (seat == 0 || seat == 3) && d < (world::Travels(a) ? WENT : 1500.0F) * (held ? 1.0F : 0.8F);
+		// Once the player has walked off, they are only held again when the player stops: otherwise they would stop and start at every few steps.
+		if (std::hypot(o.x - playerWas.x, o.y - playerWas.y) > 40.0F) {
+			playerWas = o;
+			playerMoved = now;
+		}
+		const bool holds = stop && !loose && (held || !left || now - playerMoved > 1200) && (seat == 0 || seat == 3) && d < (world::Travels(a) ? WENT : 1500.0F) * (held ? 1.0F : 0.8F);
 		if (holds) {
 			heldUntil = now + 1500;
 			if (held.exchange(whom) != whom) {
@@ -129,6 +135,7 @@ public:
 				facing = false;
 			}
 		} else {
+			left = left || held;
 			held = 0;
 		}
 		if (now < quiet) {
@@ -202,9 +209,9 @@ private:
 	std::uint64_t quiet{ 0 };
 	std::uint64_t nextUp{ 0 }, standing{ 0 };
 	float smallest{ 1.0e9F };
-	bool arrived{ false }, gaveUp{ false }, come{ false }, loose{ false }, facing{ false };
-	std::uint64_t turnedOnes{ 0 }, turnAgain{ 0 };
-	RE::NiPoint3A was;
+	bool arrived{ false }, gaveUp{ false }, come{ false }, loose{ false }, facing{ false }, left{ false };
+	std::uint64_t turnedOnes{ 0 }, turnAgain{ 0 }, playerMoved{ 0 };
+	RE::NiPoint3A was, playerWas;
 	std::atomic<std::uint32_t> held{ 0 };        // whose routine is waiting
 	std::atomic<std::uint64_t> heldUntil{ 0 };
 

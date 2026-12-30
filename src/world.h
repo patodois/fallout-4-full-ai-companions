@@ -383,7 +383,13 @@ namespace world
 		const auto sky = *reinterpret_cast<std::byte**>(Rva(0x59DB980));
 		const auto t = sky ? *reinterpret_cast<std::byte**>(sky + 0x48) : nullptr;
 		const auto k = t ? std::to_integer<int>(t[0xA77]) : 0;
-		return k & 1 ? "clear" : k & 2 ? "cloudy" : k & 4 ? "raining" : k & 8 ? "snowing" : "";
+		// The game files its radiation storms, the fog of the Glowing Sea and the dust of Nuka-World under "snow". What tells them apart: snow has
+		// something falling (precipitation), and a radiation storm has an effect of its own when the lightning strikes.
+		const auto has = [&](std::size_t a_where) { return t && *reinterpret_cast<void**>(t + a_where); };
+		if (k & 0xC && has(0xDA8)) {
+			return "a radiation storm, with lightning";
+		}
+		return k & 1 ? "clear" : k & 2 ? "cloudy" : k & 4 ? "raining" : k & 8 && has(0xFB8) ? "snowing" : "";
 	}
 
 	inline std::string Affinity(const RE::Actor* a_it)
