@@ -54,7 +54,7 @@ Everything has a switch in the Mod Configuration Menu. Turn a companion off ther
 | AI model | What it takes |
 |---|---|
 | **Online, with a key** | DeepSeek, OpenRouter, OpenAI or Claude. You pay them for what you use |
-| **Online, with a plan** | The ChatGPT plan you already have, without a key. |
+| **Online, with a plan** | The ChatGPT plan you already have, without a key |
 | **On your PC** | Ollama or LM Studio. No bill, but it shares your graphics card or processor with the game |
 
 ## How quick it is
