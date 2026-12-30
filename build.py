@@ -1,10 +1,10 @@
 # Joins the plugin, the package, a built AI Companion Framework and the voice into one mod.
 # usage: python build.py <output> [<engine folder> <model.gguf>]
 #   output: an empty or new folder, or a .zip, as it goes to Nexus Mods
-#   engine folder: audio.cpp 0.9.9 for Windows, vulkan. model: audio8-tts-realistic-0.6b-q8_0.gguf. Without them, it is the version with no voice. A player installs only one of the two.
+#   engine folder: audio.cpp 0.9.9 for Windows, vulkan. model: audio8-tts-realistic-0.6b-bf16.gguf. Without them, it is the version with no voice. A player installs only one of the two.
 import hashlib, os, pathlib, shutil, subprocess, sys, zipfile
 
-APPROVED = "e8a2402b50341b12316f94e78afd8b69d38010c5d3ba3878d64ca8f9ea90a930"
+APPROVED = "77b1025faec0ef371d2c332f25bf1df5fae9f5c51f3b342f99cdf197e71a1394"
 VERSION = "0.9.9"
 
 if len(sys.argv) not in (2, 4):
