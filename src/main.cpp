@@ -709,7 +709,7 @@ namespace
 			};
 			s += fmt::format(FMT_STRING(" Player health: {}%. Your own condition: {}%."), life(j), life(c));
 		}
-		s += radio::Now(c, j) + world::StateOf(c, j, !a_saying.empty());
+		s += radio::Now(c, j) + world::StateOf(c, j, a_saying);
 		if (g_trailOn && static_cast<std::size_t>(a_whom) < g_trail.size() && world::SamePlace(c, j)) {
 			s += g_trail[static_cast<std::size_t>(a_whom)].Text(Place3(j), Place3(c), MapOf(j), static_cast<std::size_t>(g_trailCount.load()), g_trailEvery);
 		}

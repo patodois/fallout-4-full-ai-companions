@@ -18,7 +18,7 @@ namespace game
 		       "leave (stop travelling together and go home)" +
 		       (a_lock ? ", unlock {N} (pick its lock)" : "") +
 		       (a_terminal ? ", hack {N} (break into a locked terminal)" : "") +
-		       (a_handOver ? ", give {X} (hands the player one of the things the [Situation] says you carry; {X} is its name)" : "") +
+		       (a_handOver ? ", give {X} (hands the player something the [Situation] says you carry; {X} is its name, after the amount if more than one)" : "") +
 		       (a_apply ? ", apply {X} (uses one of the aid items you carry on the player, at once; {X} is its name)" : "") +
 		       (a_grenade ? ", throw {X} at {N} (one of the grenades you carry; {X} is its name)" : "") +
 		       (a_cook ? ", cook {X} (one of the dishes the [Situation] says you can cook; you do it and bring it to the player)" : "") +

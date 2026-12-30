@@ -780,7 +780,7 @@
 					"id": "bHandOver:General",
 					"text": "Can Hand You Items",
 					"type": "switcher",
-					"help": "Ask for something the companion carries, such as a Stimpak, food or a grenade, and they bring it to you. Needs Follow Orders.",
+					"help": "Ask for something the companion carries, from a Stimpak to ammo or a weapon: they look in their pack and bring it to you, travelling with you or not. What they wear or hold stays with them. Needs Follow Orders.",
 					"valueOptions": {
 						"sourceType": "ModSettingBool"
 					}

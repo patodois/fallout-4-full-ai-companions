@@ -120,6 +120,9 @@ int main(int c, char** v)
 		assert(*arc::AngleOf(900, 0, 1200, 686, true) > *arc::AngleOf(900, 0, 1200, 686, false) && !arc::AngleOf(3000, 0, 1200, 686, false) && !arc::AngleOf(900, 0, 1200, 0, false) && !arc::AngleOf(0, 0, 1200, 686, false));
 		const std::vector<std::string> n{ "Stimpak", "Diluted Stimpak", "Rad-X", "RadAway", "Fragmentation Grenade", "Nuka-Cola" };
 		assert(arc::Which(n, "Stimpak") == 0 && arc::Which(n, "a stimpak") == 0 && arc::Which(n, "stimpaks") == 0 && arc::Which(n, "diluted stimpak") == 1 && arc::Which(n, "rad x") == 2 && arc::Which(n, "radaway") == 3 && arc::Which(n, "grenade") == 4 && arc::Which(n, "nuka cola") == 5);
+		assert(arc::Amount("5 stimpak") == std::pair(5U, std::string("stimpak")) && arc::Amount("all .38 round") == std::pair(UINT32_MAX, std::string(".38 round")) && arc::Amount("stimpak").first == 0 && arc::Amount("10mm round").first == 0 && arc::Amount("0 x").first == 0);
+		assert(arc::Mentions("Do you have any stimpaks?", "Stimpak") && arc::Mentions("give me the 10mm rounds", "10mm Round") && arc::Mentions("a pipe pistol, please", "Short Pipe Rifle") && !arc::Mentions("for the love of god", "Bottle for the Road") && !arc::Mentions("hello there", "Stimpak") && !arc::Mentions("", "Jet"));
+		assert(arc::Listing({ { 3, "Jet" }, { 1, "Rad-X" }, { 2, "Stimpak" } }, "a stimpak?", 1) == "2 Stimpak and 2 more" && arc::Listing({ { 3, "Jet" }, { 2, "Stimpak" } }, "", 5) == "3 Jet, 2 Stimpak" && arc::Listing({}, "x", 5).empty());
 		assert(arc::Which(n, "") == -1 && arc::Which(n, "Jet") == -1 && arc::Which({}, "Jet") == -1);
 	}
 	util::Wav w{ 24000, std::vector<std::int16_t>(24000, 20000) };

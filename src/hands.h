@@ -17,11 +17,22 @@ namespace hands
 	constexpr std::uint32_t WATER = 0xF4AED, FOOD = 0x55ECC;       // ObjectTypeWater, ObjectTypeFood
 	constexpr int GRENADE = 10;                                   // the game's weapon type
 
+	enum class Sort
+	{
+		Aid,  // and grenades
+		Ammo,
+		Weapon,
+		Clothes,
+		Other,
+		All
+	};
 	struct Item
 	{
 		RE::TESBoundObject* o{ nullptr };
 		std::uint32_t n{ 0 };
 		std::string name;
+		Sort sort{ Sort::Aid };
+		bool used{ false };  // what they wear or hold
 	};
 	inline RE::BGSProjectile* Projectile(const RE::TESForm* a_f)
 	{
@@ -41,22 +52,37 @@ namespace hands
 		return k && l && l->HasKeyword(k, nullptr);
 	}
 	inline bool Syringe(const RE::TESForm* a_f) { return Kind(a_f, STIMPAK); }
-	// What they carry that can be given or used. Their clothes and weapons are left to the trade.
+	// What they carry that the player could take from them in the trade. What belongs to a quest or never shows in a list stays out.
 	inline std::vector<Item> Pocket(const RE::TESObjectREFR* a_r)
 	{
 		std::vector<Item> v;
 		if (const auto i = a_r->inventoryList) {
 			RE::BSAutoReadLock l(i->rwLock);
 			for (const auto& e : i->data) {
-				if (!e.object || !(e.object->Is(RE::ENUM_FORM_ID::kALCH) || Projectile(e.object))) {
+				using T = RE::ENUM_FORM_ID;
+				if (!e.object || !e.stackData) {
 					continue;
 				}
-				std::uint32_t n = 0;
-				for (auto p = e.stackData.get(); p; p = p->nextStack.get()) {
-					n += p->GetCount();
+				const auto type = e.object->GetFormType();
+				const auto sort = type == T::kALCH || Projectile(e.object) ? Sort::Aid : type == T::kAMMO ? Sort::Ammo : type == T::kWEAP ? Sort::Weapon : type == T::kARMO ? Sort::Clothes : type == T::kMISC || type == T::kBOOK || type == T::kINGR ? Sort::Other : Sort::All;
+				if (sort == Sort::All) {
+					continue;
 				}
-				if (auto name = world::Name(e.object); n && !name.empty()) {
-					v.push_back({ e.object, n, std::move(name) });
+				std::uint32_t n = 0, k = 0;
+				bool used = false, quest = false;
+				for (auto p = e.stackData.get(); p; p = p->nextStack.get(), ++k) {
+					n += p->GetCount();
+					used |= sort != Sort::Aid && p->IsEquipped();
+					quest |= p->extra && reinterpret_cast<bool (*)(const RE::BGSInventoryItem*, std::uint32_t)>(world::Rva(0x1A6390))(&e, k);  // IsQuestObject
+				}
+				const auto instance = e.stackData->extra ? reinterpret_cast<void* (*)(const RE::BGSInventoryItem*, std::uint32_t)>(world::Rva(0x1A61F0))(&e, 0) : nullptr;
+				if (!n || quest || !reinterpret_cast<bool (*)(void*, RE::TESBoundObject*, void*)>(world::Rva(0x42BA40))(nullptr, e.object, instance)) {  // the game's own test for the lists
+					continue;
+				}
+				// A weapon or a piece of armor has the name of its modifications, the one the player reads.
+				const auto shown = (sort == Sort::Weapon || sort == Sort::Clothes) && e.stackData->extra ? reinterpret_cast<const char* (*)(const RE::BGSInventoryItem*, std::uint32_t)>(world::Rva(0x1A6510))(&e, 0) : nullptr;
+				if (auto name = shown && *shown ? world::Cleaned(shown) : world::Name(e.object); !name.empty()) {
+					v.push_back({ e.object, n, std::move(name), sort, used });
 				}
 			}
 		}
@@ -72,6 +98,8 @@ namespace hands
 		case T::kMISC: return world::As("Form", static_cast<RE::TESObjectMISC*>(a_f));
 		case T::kINGR: return world::As("Form", static_cast<RE::IngredientItem*>(a_f));
 		case T::kAMMO: return world::As("Form", static_cast<RE::TESAmmo*>(a_f));
+		case T::kARMO: return world::As("Form", static_cast<RE::TESObjectARMO*>(a_f));
+		case T::kBOOK: return world::As("Form", static_cast<RE::TESObjectBOOK*>(a_f));
 		default: return {};
 		}
 	}
@@ -135,21 +163,33 @@ namespace hands
 		return v;
 	}
 
-	// For the scene: only what exists now.
-	inline std::string Say(RE::Actor* a_me, RE::PlayerCharacter* a_j)
+	// For the scene: only what exists now. The whole pack goes only when the player says something; what they speak of comes first in it.
+	inline std::string Say(RE::Actor* a_me, RE::PlayerCharacter* a_j, const std::string& a_saying)
 	{
-		if (!world::Travels(a_me)) {
-			return {};
-		}
 		std::string s;
 		if (g_handOver || g_apply || g_grenade) {
 			const auto v = Pocket(a_me);
-			for (std::size_t i = 0; i < std::min<std::size_t>(v.size(), 14); ++i) {
-				s += fmt::format(FMT_STRING("{}{} {}"), s.empty() ? "" : ", ", v[i].n, v[i].name);
-			}
+			const auto list = [&](Sort a_sort, std::size_t a_limit) {
+				std::vector<std::pair<std::uint32_t, std::string>> r;
+				for (const auto& x : v) {
+					if (x.sort == a_sort && !x.used) {
+						r.emplace_back(x.n, x.name);
+					}
+				}
+				return arc::Listing(std::move(r), a_saying, a_limit);
+			};
+			s = list(Sort::Aid, 14);
 			s = s.empty() ? " You carry no aid items or grenades." : " Aid items and grenades you carry: " + s + ".";
+			if (g_handOver && !a_saying.empty()) {
+				std::string more;
+				for (const auto& [sort, called, limit] : { std::tuple{ Sort::Ammo, "ammo", 8 }, { Sort::Weapon, "weapons", 6 }, { Sort::Clothes, "clothes and armor", 6 }, { Sort::Other, "other things", 8 } }) {
+					const auto l = list(sort, static_cast<std::size_t>(limit));
+					more += l.empty() ? "" : (more.empty() ? "" : "; ") + std::string(called) + ": " + l;
+				}
+				s += more.empty() ? "" : " Also in your pack: " + more + ".";
+			}
 		}
-		if (g_cook && Stove(a_me)) {
+		if (world::Travels(a_me) && g_cook && Stove(a_me)) {
 			const auto v = MenuOf(a_me, a_j);
 			std::string p;
 			for (std::size_t i = 0; i < std::min<std::size_t>(v.size(), 12); ++i) {
@@ -326,8 +366,8 @@ namespace hands
 		if (restOf.empty() || (verb != "give" && verb != "apply" && verb != "throw" && verb != "cook")) {
 			return {};
 		}
-		if (!world::Travels(a_me)) {
-			return verb != "give" ? "nothing: you only take orders while travelling with the player." : IsTheGift(a_me, restOf) ? AskGift(a_me) : "nothing: you do not have that to give.";
+		if (!world::Travels(a_me) && (verb == "throw" || verb == "cook")) {  // what they carry is within the player's reach at any time, as in the game's trade
+			return "nothing: you only do that while travelling with the player.";
 		}
 		if (g_t.build != Build::Nothing && g_t.whom == a_me->GetFormID()) {
 			return "nothing: you were still busy with the last thing.";
@@ -387,6 +427,17 @@ namespace hands
 			whichOnes.push_back(&x);
 		}
 		int i = arc::Which(names, restOf);
+		std::uint32_t howMany = 0;
+		if (const auto [n, what] = arc::Amount(restOf); n && verb == "give" && (i < 0 || !(arc::Simple(names[static_cast<std::size_t>(i)]) + " ").starts_with(restOf.substr(0, restOf.find(' ') + 1)))) {
+			howMany = n;
+			restOf = what;
+			i = arc::Which(names, restOf);
+		}
+		if (i < 0 && verb == "give") {  // asked for by kind
+			const auto kind = restOf == "water" ? WATER : restOf == "food" ? FOOD : 0U;
+			const auto k = std::find_if(whichOnes.begin(), whichOnes.end(), [&](const Item* x) { return kind && Kind(x->o, kind); });
+			i = k == whichOnes.end() ? -1 : static_cast<int>(k - whichOnes.begin());
+		}
 		if (verb == "throw") {
 			if (!g_grenade) {
 				return nothing;
@@ -420,6 +471,9 @@ namespace hands
 			if (i < 0) {
 				return "nothing: you do not carry that.";
 			}
+			if (whichOnes[static_cast<std::size_t>(i)]->used) {
+				return "nothing: that is what you are wearing or holding yourself.";
+			}
 			t.build = verb == "give" ? Build::HandOver : Build::Apply;
 			const auto o = whichOnes[static_cast<std::size_t>(i)]->o;
 			if (t.build == Build::Apply && Syringe(o)) {
@@ -435,11 +489,14 @@ namespace hands
 		t.item = x.o->GetFormID();
 		t.name = x.name;
 		t.before = x.n;
+		if (t.build == Build::HandOver) {  // ammunition goes by the handful, the rest one at a time
+			t.n = static_cast<int>(std::min(howMany ? howMany : x.sort == Sort::Ammo ? x.n : 1U, x.n));
+		}
 		g_t = std::move(t);
 		if (g_t.build != Build::Grenade && callOut) {
 			callOut(a_me);
 		}
-		return g_t.build == Build::Grenade ? "you are throwing a " + g_t.name + "." : g_t.build == Build::HandOver ? "you are handing the player a " + g_t.name + "." : "you are using a " + g_t.name + " on the player.";
+		return g_t.build == Build::Grenade ? "you are throwing a " + g_t.name + "." : g_t.build == Build::HandOver ? "you are handing the player " + std::to_string(g_t.n) + " " + g_t.name + "." : "you are using a " + g_t.name + " on the player.";
 	}
 
 	inline void Finish(const std::string& a_t)

@@ -184,11 +184,15 @@ namespace world
 		return !g_surrenderedOnes ? nullptr : has(0xF362A) ? "gave in to the player and now does as the player says" : has(0x1C5050) ? "turned on its own side by the player" : has(0xE7726) ? "gave in to the player, standing down" : nullptr;
 	}
 	// Name without line breaks or signs that would confuse the list or the tags.
-	inline std::string Name(const RE::TESForm* a_f)
+	inline std::string Cleaned(std::string_view a_t)
 	{
-		std::string s(a_f ? RE::TESFullName::GetFullName(*a_f) : ""sv);
+		std::string s(a_t);
 		std::erase_if(s, [](unsigned char c) { return c < 0x20 || c == '<' || c == '>' || c == '[' || c == ']' || c == '|'; });
 		return s.substr(0, 60);
+	}
+	inline std::string Name(const RE::TESForm* a_f)
+	{
+		return Cleaned(a_f ? RE::TESFullName::GetFullName(*a_f) : ""sv);
 	}
 
 	inline std::string Race(const RE::Actor* a_it)
@@ -1001,7 +1005,7 @@ namespace world
 			g_firstGiven.insert(a_me->GetFormID());
 		}
 	}
-	inline std::function<std::string(RE::Actor*, RE::PlayerCharacter*)> g_hands;  // what they carry and can cook (hands.h)
+	inline std::function<std::string(RE::Actor*, RE::PlayerCharacter*, const std::string&)> g_hands;  // what they carry and can cook (hands.h)
 	inline std::string Gift(const RE::Actor* a_me)
 	{
 		if (!g_gives) {
@@ -1012,8 +1016,9 @@ namespace world
 	}
 
 	// What always changes.
-	inline std::string StateOf(RE::Actor* a_me, RE::PlayerCharacter* a_j, bool a_gaze)
+	inline std::string StateOf(RE::Actor* a_me, RE::PlayerCharacter* a_j, const std::string& a_saying)
 	{
+		const bool a_gaze = !a_saying.empty();
 		std::string s;
 		if (const auto t = TimeOf(); *t && a_j->GetParentCell() && !a_j->GetParentCell()->IsInterior()) {
 			s += fmt::format(FMT_STRING(" Weather: {}."), t);
@@ -1045,7 +1050,7 @@ namespace world
 			const auto target = a_me->currentCombatTarget.get();
 			s += target && !Name(target->GetNPC()).empty() ? fmt::format(FMT_STRING(" You are fighting {}."), Name(target->GetNPC())) : " You are in a fight.";
 		}
-		const auto has = Gift(a_me) + (g_hands ? g_hands(a_me, a_j) : ""s);
+		const auto has = Gift(a_me) + (g_hands ? g_hands(a_me, a_j, a_saying) : ""s);
 		s += Unreals(a_j) + has + fmt::format(FMT_STRING(" You have nothing {}to give the player, whatever they ask for."), has.empty() ? "" : "else ") + Quests(a_j) + List(a_me, a_j, a_gaze);
 		if (!g_done.empty()) {
 			s += " What came of your last action: " + std::exchange(g_done, {});
@@ -1172,6 +1177,9 @@ namespace world
 		auto verb = a_that.substr(0, cutAt);
 		const auto restOf = cutAt == a_that.npos ? ""s : a_that.substr(cutAt + 1);
 		const auto q = Followers();
+		if (verb == "trade") {  // as in the game, it does not take travelling together; the script has to be told to open it anyway
+			return CallOut(a_me, "Actor", "OpenInventory", { Var(!Travels(a_me)) }) ? "you showed the player what you carry." : "nothing happened.";
+		}
 		if (!Travels(a_me)) {
 			return "nothing: you only take orders while travelling with the player.";
 		}
@@ -1184,9 +1192,6 @@ namespace world
 		}
 		if (verb == "leave") {
 			return CallOut(q, "FollowersScript", "DismissCompanion", { As("Actor", a_me), Var(false), Var(false) }) ? "you stopped travelling with the player and headed home." : "nothing happened.";
-		}
-		if (verb == "trade") {
-			return CallOut(a_me, "Actor", "OpenInventory", { Var(false) }) ? "you showed the player what you carry." : "nothing happened.";
 		}
 		if (a_that == "get out") {
 			if (!RE::PowerArmor::ActorInPowerArmor(*a_me)) {

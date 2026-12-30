@@ -2,6 +2,7 @@
 // The arc of a grenade and the name of an item as the model wrote it. Without the game: tested in test.cpp.
 #include <algorithm>
 #include <cmath>
+#include <cstdint>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -69,5 +70,56 @@ namespace arc
 			}
 		}
 		return best;
+	}
+	// "5 stimpak" -> 5, "stimpak"; "all stimpak" -> everything; without an amount, 0. Names may begin with a number too ("45 Round"): that is for whoever knows the names.
+	inline std::pair<std::uint32_t, std::string> Amount(std::string_view a_saying)
+	{
+		const auto i = a_saying.find(' ');
+		const auto first = a_saying.substr(0, i);
+		if (i == a_saying.npos || first.size() > 5) {
+			return { 0, std::string(a_saying) };
+		}
+		const auto restOf = std::string(a_saying.substr(i + 1));
+		if (first == "all") {
+			return { UINT32_MAX, restOf };
+		}
+		std::uint32_t n = 0;
+		for (const char c : first) {
+			if (c < '0' || c > '9') {
+				return { 0, std::string(a_saying) };
+			}
+			n = n * 10 + static_cast<std::uint32_t>(c - '0');
+		}
+		return n ? std::pair{ n, restOf } : std::pair{ 0U, std::string(a_saying) };
+	}
+	// Whether what the player said has a word of this name, in the singular or in the plural.
+	inline bool Mentions(std::string_view a_saying, std::string_view a_name)
+	{
+		const auto said = " " + Simple(a_saying) + " ";
+		const auto name = Simple(a_name) + " ";
+		for (std::size_t i = 0, e = 0; (e = name.find(' ', i)) != name.npos; i = e + 1) {
+			auto w = name.substr(i, e - i);
+			if (w.size() < 3 || w == "the" || w == "and" || w == "for" || w == "with" || w == "you" || w == "your") {
+				continue;
+			}
+			if (w.size() > 3 && w.back() == 's') {
+				w.pop_back();
+			}
+			if (said.find(" " + w + " ") != said.npos || said.find(" " + w + "s ") != said.npos) {
+				return true;
+			}
+		}
+		return false;
+	}
+	// "3 Stimpak, 1 Rad-X and 4 more". What the player spoke of comes first and is never left out.
+	inline std::string Listing(std::vector<std::pair<std::uint32_t, std::string>> a_v, std::string_view a_saying, std::size_t a_limit)
+	{
+		const auto middle = std::stable_partition(a_v.begin(), a_v.end(), [&](const auto& x) { return Mentions(a_saying, x.second); });
+		const auto n = std::min(a_v.size(), std::max(a_limit, std::min<std::size_t>(static_cast<std::size_t>(middle - a_v.begin()), 20)));
+		std::string s;
+		for (std::size_t i = 0; i < n; ++i) {
+			s += (i ? ", " : "") + std::to_string(a_v[i].first) + " " + a_v[i].second;
+		}
+		return n < a_v.size() ? s + " and " + std::to_string(a_v.size() - n) + " more" : s;
 	}
 }
