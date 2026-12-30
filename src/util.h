@@ -295,7 +295,7 @@ namespace util
 	inline bool AcceptsTemperature(int a_service, std::string a_addressOf)
 	{
 		if (a_service != 4) {
-			return a_service < 6;
+			return a_service < 5;
 		}
 		a_addressOf.resize(std::min(a_addressOf.size(), a_addressOf.find_first_of("?#")));
 		while (a_addressOf.ends_with('/')) {

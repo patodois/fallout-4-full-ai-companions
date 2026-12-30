@@ -171,7 +171,7 @@ namespace
 	struct Use
 	{
 		int tokens{ 0 }, limit{ 0 };
-		bool fixed{ false }, measured{ false };  // fixed = the size chosen in the menu does not count
+		bool measured{ false };
 	};
 	std::map<std::string, Use> g_use;                 // same lock
 	std::string g_useAsked;                           // UI thread and main thread: under the same lock
@@ -289,10 +289,7 @@ namespace
 		return a_d;
 	}
 
-	constexpr int ACCOUNT = 5;  // in the list of the menu: the player's account, instead of a key
-	bool UsesAccount() { return std::atoi(MenuValue("iService", "0").c_str()) == ACCOUNT; }
-	constexpr const char* ACCOUNT_ADDRESS = "https://fiandra.app/api/games";
-	constexpr int PLAN = 8;  // and the player's ChatGPT plan, also without a key
+	constexpr int PLAN = 7;  // in the list of the menu: the player's ChatGPT plan, instead of a key
 	bool UsesPlan() { return std::atoi(MenuValue("iService", "0").c_str()) == PLAN; }
 
 	// Service chosen in the menu: address and model.
@@ -304,14 +301,10 @@ namespace
 			{ "http://127.0.0.1:11434/v1/chat/completions", "" },  // Ollama
 			{ "http://127.0.0.1:1234/v1/chat/completions", "" },   // LM Studio
 			{ nullptr, "" },                                        // the address typed by hand
-			{ nullptr, "" },                                        // ACCOUNT
 			{ "https://api.openai.com/v1/responses", "gpt-6-luna" },
 			{ "https://api.anthropic.com/v1/messages", "claude-haiku-5-5" },
 			{ "https://api.openai.com/v1/responses", "auto" },      // PLAN: the program chooses among those the account has
 		};
-		if (UsesAccount()) {
-			return { ACCOUNT_ADDRESS, "account" };  // the model belongs to the server
-		}
 		const int n = std::atoi(MenuValue("iService", "0").c_str());
 		const bool mine = n < 0 || n >= static_cast<int>(std::size(everyone)) || !everyone[n].first;
 		const auto model = MenuValue("sModel");
@@ -348,7 +341,7 @@ namespace
 		// In the order of the menu. Empty = the player's.
 		constexpr const char* LANGUAGES[]{ "", "English", "Brazilian Portuguese", "Spanish", "French", "German", "Italian", "Polish", "Russian", "Simplified Chinese", "Japanese", "Korean" };
 		const auto l = static_cast<std::size_t>(std::atoi(MenuValue("iLanguage", "0").c_str()));
-		return "Model.kind="s + (UsesAccount() ? "account" : UsesPlan() ? "chatgpt" : "chat") + "\nModel.url=" + url + "\nModel.model=" + model + "\nModel.language=" + LANGUAGES[l < std::size(LANGUAGES) ? l : 0] + "\nLimits.perMinute=" + number("fPerMinute", 12) + "\nLimits.perSession=" + number("fPerSession", 300) + "\nModel.costLog=" + turnOn("bCostLog") +
+		return "Model.kind="s + (UsesPlan() ? "chatgpt" : "chat") + "\nModel.url=" + url + "\nModel.model=" + model + "\nModel.language=" + LANGUAGES[l < std::size(LANGUAGES) ? l : 0] + "\nLimits.perMinute=" + number("fPerMinute", 12) + "\nLimits.perSession=" + number("fPerSession", 300) + "\nModel.costLog=" + turnOn("bCostLog") +
 		       "\nModel.temperature=" + MenuValue("fModelTemperature", "1.0") + "\nGame.actions=" + turnOn("bActions") + "\nBody.speech=" + (speech ? "1" : "0") + "\nGame.actionList=" + (speech ? game::Actions(turnOn("bCatchUp")[0] == '1', world::FitsPowerArmor(Actor(ofThis)), turnOn("bDestination")[0] == '1', hands::g_handOver, hands::g_apply, hands::g_grenade, hands::g_cook, knows.enabled && knows.locks, knows.enabled && knows.terminals, ofJoin) : game::AnimalActions(turnOn("bCatchUp")[0] == '1')) + "\nGame.actionNotes=" + game::ActionNotes(ofJoin) + (speech ? " " + lockOf::RemarkNote(knows) : ""s) + "\nGame.sight=" + turnOn("bSight") + "\nGame.feelings=" + turnOn("bAffinity") + "\nGame.nobodyKnows=" + (KnowsSecrets(ofThis) ? "0" : turnOn("bSecrets")) + "\nMemory.enabled=" + turnOn("bMemory") + "\nMemory.aboutPlayer=" + turnOn("bAboutPlayer") + "\nGame.mirror=" + turnOn("bMirror") + "\nGame.lookAround=" + turnOn("bLookAround") + "\nModel.shortReplies=" + turnOn("bShortReplies") + "\nBody.expect=" + turnOn("bAskAgain") + Transcription() + "\nVoice.device=" + (MenuValue("iVoiceDevice", "0") == "1" ? "cpu" : "gpu") + "\nVoice.gpu=" + MenuValue("iCardPriority", "0") + "\nModel.context=" + number("fContext", 8000) + "\nVoice.maxSeconds=" + number("fAnswerSeconds", 60) + "\nVoice.temperature=" + MenuValue("fTemperature", "1.8") + "\nVoice.stream=" + (g_noChunks ? "0" : turnOn("bStream")) +
 		       (turnOn("bGestures")[0] == '1' ? "\nBody.look=1" + (turnOn("bCome")[0] == '1' ? "\nBody.come=1"s : ""s) + Body::List() : "\nBody.look=0") + Body::Voice() + "\n";
 	}
@@ -1123,9 +1116,8 @@ namespace
 			if (q.kind == channel::kUse) {
 				std::scoped_lock l(g_memoryGuard);
 				Use u;
-				int fixed = 0, measured = 0;
-				if (q.id == g_loadId && Companion::ValidId(q.text) && sscanf_s(q.extra.c_str(), "%d\t%d\t%d\t%d", &u.tokens, &u.limit, &fixed, &measured) == 4) {
-					u.fixed = fixed != 0;
+				int measured = 0;
+				if (q.id == g_loadId && Companion::ValidId(q.text) && sscanf_s(q.extra.c_str(), "%d\t%d\t%d", &u.tokens, &u.limit, &measured) == 3) {
 					u.measured = measured != 0;
 					if (auto& mine = g_use[q.text]; u.measured || !mine.measured) {
 						mine = u;
@@ -2134,7 +2126,7 @@ namespace
 						u = it->second;
 					}
 				}
-				const auto text = util::ContextUse(name, u.tokens, u.fixed || (u.limit && u.limit < chosen) ? u.limit : chosen, u.measured);
+				const auto text = util::ContextUse(name, u.tokens, u.limit && u.limit < chosen ? u.limit : chosen, u.measured);
 				if (one.GetMember("text", &v) && v.IsString() && text != v.GetString()) {
 					v = text.c_str();
 					one.SetMember("text", v);
@@ -2840,10 +2832,10 @@ namespace
 	}
 	std::wstring LetGo(const std::string& a_s) { return { a_s.begin(), a_s.end() }; }  // only addresses, names and numbers
 
-	// The program has a single window: key, plan, account and microphone are sections of it. It takes the current settings, and the color of the game's menus, softened.
+	// The program has a single window: key, plan and microphone are sections of it. It takes the current settings, and the color of the game's menus, softened.
 	void OpenSection(const wchar_t* a_sectionOf)
 	{
-		std::string bare = "Window.title=Full AI Companions\nWindow.color=84,186,92\nAccount.url="s + ACCOUNT_ADDRESS + "\nAccount.name=Fiandra Account\nAccount.about=Log in to your Fiandra account for easy access to models, no API key required.\nAccount.device=Fallout 4 Full AI Companions";
+		std::string bare = "Window.title=Full AI Companions\nWindow.color=84,186,92";
 		std::istringstream f(ProgramSettings());
 		for (std::string l; std::getline(f, l);) {
 			if ((l.starts_with("Microphone.") || l.starts_with("Model.") || l.starts_with("Voice.backend=")) && l.find('"') == std::string::npos) {

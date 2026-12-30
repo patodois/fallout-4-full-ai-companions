@@ -555,7 +555,7 @@
 					"type": "switcher",
 					"id": "bSecrets:General",
 					"text": "Does Not Know the Big Secrets",
-					"help": "Companions do not give away the secrets of the story, such as who leads the Institute, until you tell them or they hear it. Turn it off if you do not mind spoilers. It does not count yet when you play with Fiandra.",
+					"help": "Companions do not give away the secrets of the story, such as who leads the Institute, until you tell them or they hear it. Turn it off if you do not mind spoilers.",
 					"valueOptions": {
 						"sourceType": "ModSettingBool"
 					}
@@ -1087,7 +1087,7 @@
 					},
 					"refreshMenu": true,
 					"text": "Service",
-					"help": "Who runs the AI. DeepSeek, OpenRouter, OpenAI and Claude need a key of your own, and you pay them for what you use. ChatGPT plan uses the ChatGPT plan you already have: choose it, then press AI Key to sign in. Ollama and LM Studio run on this PC and need no key. Fiandra uses your account at fiandra.app: choose it, then press AI Key to connect.",
+					"help": "Who runs the AI. DeepSeek, OpenRouter, OpenAI and Claude need a key of your own, and you pay them for what you use. ChatGPT plan uses the ChatGPT plan you already have: choose it, then press AI Key to sign in. Ollama and LM Studio run on this PC and need no key.",
 					"valueOptions": {
 						"sourceType": "ModSettingInt",
 						"options": [
@@ -1096,7 +1096,6 @@
 							"Ollama (this PC)",
 							"LM Studio (this PC)",
 							"Custom Address",
-							"Fiandra (your account)",
 							"OpenAI",
 							"Claude (Anthropic)",
 							"ChatGPT plan"
@@ -1106,7 +1105,7 @@
 				{
 					"type": "button",
 					"text": "AI Key",
-					"help": "Opens the mod's window at the service chosen above, where you paste its key. A key is kept in the Windows Credential Manager. With Fiandra, the same window shows a code that you confirm in your browser. With ChatGPT plan, you sign in on the OpenAI page in your browser, and Manage Usage shows how much of your plan is used. Nothing of this is ever in the mod or in your saves.",
+					"help": "Opens the mod's window at the service chosen above, where you paste its key. A key is kept in the Windows Credential Manager. With ChatGPT plan, you sign in on the OpenAI page in your browser, and Manage Usage shows how much of your plan is used. Nothing of this is ever in the mod or in your saves.",
 					"action": {
 						"type": "CallExternalFunction",
 						"plugin": "FullAICompanions",
@@ -1117,7 +1116,7 @@
 					"type": "textinput",
 					"id": "sModel:General",
 					"text": "Model Name",
-					"help": "Leave empty for the usual model: deepseek-flash, openrouter/auto, gpt-6-luna on OpenAI, claude-haiku-5-5 on Claude, or the fastest one your ChatGPT plan offers. Bigger models cost more and take longer to answer. For Ollama, write the name of a model you have installed. Not used with Fiandra.",
+					"help": "Leave empty for the usual model: deepseek-flash, openrouter/auto, gpt-6-luna on OpenAI, claude-haiku-5-5 on Claude, or the fastest one your ChatGPT plan offers. Bigger models cost more and take longer to answer. For Ollama, write the name of a model you have installed.",
 					"valueOptions": {
 						"sourceType": "ModSettingString"
 					}
@@ -1145,7 +1144,7 @@
 					"type": "slider",
 					"id": "fContext:General",
 					"text": "Context Size",
-					"help": "The most tokens the mod sends with each line: rules, character, memory, recent talk and what is around you. More keeps more of the recent talk word for word, and costs more. 8000 suits almost everyone. This slider does not change what a local model loads: for that, set the same size or more in Ollama or LM Studio. If the model was loaded with less, the mod sends no more than that and tells you. With Fiandra it is always 8000.",
+					"help": "The most tokens the mod sends with each line: rules, character, memory, recent talk and what is around you. More keeps more of the recent talk word for word, and costs more. 8000 suits almost everyone. This slider does not change what a local model loads: for that, set the same size or more in Ollama or LM Studio. If the model was loaded with less, the mod sends no more than that and tells you.",
 					"valueOptions": {
 						"min": 4000,
 						"max": 32000,
