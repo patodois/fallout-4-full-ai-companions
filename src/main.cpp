@@ -320,7 +320,7 @@ namespace
 
 	std::string Transcription()
 	{
-		constexpr const char* whom[]{ "best", "cohere_asr2", "parakeet_tdt", "windows" };
+		constexpr const char* whom[]{ "best", "fluid_speech", "cohere_asr2", "windows" };
 		const auto n = static_cast<std::size_t>(std::atoi(MenuValue("iSpeechModel", "0").c_str()));
 		const auto words = (g_dataFolder / "F4SE" / "Plugins" / MOD / "everyday-words.txt").u8string();
 		return "\nMicrophone.enabled="s + (MenuValue("bMicrophone", "0") == "1" ? "1" : "0") + "\nMicrophone.engine=" + whom[n < std::size(whom) ? n : 0] + "\nMicrophone.words=" + std::string(words.begin(), words.end()) + "\nMicrophone.device=" + (MenuValue("iSpeechDevice", "0") == "1" ? "gpu" : "cpu") +

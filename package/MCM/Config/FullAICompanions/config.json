@@ -238,12 +238,12 @@
 					"id": "iSpeechModel:General",
 					"text": "Speech Recognition",
 					"type": "dropdown",
-					"help": "What turns your voice into text. Best Available uses the most accurate model you have in the speech folder, and Windows when there is none. Cohere and Parakeet understand many languages. Windows needs its speech recognition installed for your language, and makes far more mistakes.",
+					"help": "What turns your voice into text. Best Available uses Fluid Speech Pro when it is in the speech folder, then Cohere, and Windows when there is neither. Both understand many languages; Chinese, Japanese and Korean need Cohere. Windows needs its speech recognition installed for your language, and makes far more mistakes.",
 					"valueOptions": {
 						"options": [
 							"Best Available",
+							"Fluid Speech Pro",
 							"Cohere Transcribe",
-							"Parakeet",
 							"Windows"
 						],
 						"sourceType": "ModSettingInt"

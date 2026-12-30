@@ -32,12 +32,12 @@ This is the approved model, the one the mod was tuned and tested with. It was on
 
 It uses the same engine as the voice. The version with voice already has it; for the other one, add only the engine by hand, as above. The model that understands speech is a separate download.
 
-In `Documents\My Games\Fallout4\FullAICompanions`, make a folder `engine\speech` and put in it one or more of these, from [this page](https://huggingface.co/audio-cpp/audio.cpp-gguf/tree/main):
+In `Documents\My Games\Fallout4\FullAICompanions`, make a folder `engine\speech` and put in it one or both of these:
 
 | File | Size | |
 |---|---|---|
-| `cohere-transcribe-2.0-nano-q8_0.gguf` | 0.5 GB | The most accurate, ten languages |
-| `parakeet-tdt-0.6b-v3-q8_0.gguf` | 0.9 GB | Eight languages, Russian among them |
+| [`fluid-speech-pro-q8_0.gguf`](https://huggingface.co/Etherll/Fluid-Speech-Pro-GGUF) | 0.9 GB | The one to start with: about twice as fast on the processor |
+| [`cohere-transcribe-2.0-nano-q8_0.gguf`](https://huggingface.co/audio-cpp/audio.cpp-gguf/tree/main) | 0.5 GB | Smaller, and a little better with names. Also Chinese, Japanese and Korean |
 
 Then turn on **Speak with the Microphone** in the menu. From there, the talk button opens the text box already listening, and the microphone drawn in it shows what is going on:
 
@@ -64,7 +64,7 @@ Names such as Codsworth or MacCready are often misheard. The mod compares how ea
 
 ## Changing the models
 
-**The microphone's:** choose it in the menu, under **Speech Recognition**. **Best Available** takes the most accurate one you have.
+**The microphone's:** choose it in the menu, under **Speech Recognition**. **Best Available** takes Fluid Speech Pro if you have it, then Cohere Transcribe.
 
 **A different voice, or a speech model that is not in the menu:** write it in `settings.ini`, in that same folder, and start the game again:
 
