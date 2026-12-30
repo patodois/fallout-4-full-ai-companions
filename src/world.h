@@ -378,6 +378,53 @@ namespace world
 		return n;
 	}
 
+	inline bool Speech(const std::string& a_t, std::initializer_list<const char*> a_p)
+	{
+		std::string t = a_t;
+		std::transform(t.begin(), t.end(), t.begin(), [](unsigned char c) { return static_cast<char>(c < 0x80 ? std::tolower(c) : c); });
+		return std::any_of(a_p.begin(), a_p.end(), [&](const char* p) { return t.find(p) != t.npos; });
+	}
+
+	// What the character has already been told and has not changed stays out of the next lines: sent every time, they take it for news and
+	// comment on it again and again (measured: 67% of the replies went back to the same subjects, 28% without it). It comes back when it
+	// changes, when the player speaks of it, and after a while without being told. Main thread only.
+	class News
+	{
+	public:
+		// Another session, or another companion: each has their own.
+		void Begin(std::uint32_t a_whom, std::uint32_t a_loadId)
+		{
+			if (loadId != a_loadId) {
+				loadId = a_loadId;
+				told.clear();
+			}
+			whom = a_whom;
+		}
+		// a_subject: the player spoke of it. a_value and a_step: a number only counts as changed from that much on.
+		std::string Tell(const std::string& a_what, std::string a_text, bool a_subject, int a_value = 0, int a_step = 0)
+		{
+			const auto now = GetTickCount64();
+			auto& t = told[{ whom, a_what }];
+			const bool changed = a_step ? std::abs(a_value - t.value) >= a_step : a_text != t.text;
+			if (t.when && !changed && !a_subject && now - t.when < 600000) {
+				return {};
+			}
+			t = { a_text, a_value, now };
+			return a_text;
+		}
+
+	private:
+		struct Told
+		{
+			std::string text;
+			int value{ 0 };
+			std::uint64_t when{ 0 };
+		};
+		std::map<std::pair<std::uint32_t, std::string>, Told> told;
+		std::uint32_t whom{ 0 }, loadId{ 0 };
+	};
+	inline News g_news;
+
 	inline const char* TimeOf()
 	{
 		const auto sky = *reinterpret_cast<std::byte**>(Rva(0x59DB980));
@@ -538,6 +585,7 @@ namespace world
 		float farAway;
 		RE::NiPointer<RE::TESObjectREFR> r;
 		std::string text;
+		std::string worn, held;
 	};
 
 	// Who fits in power armor: people, and not a robot, an animal or a super mutant.
@@ -612,10 +660,15 @@ namespace world
 	}
 
 	// Only what can be seen on them: the clothes, and the weapon when it is in the hand. Never what they carry.
-	inline std::string InUse(const RE::Actor* a_it, bool a_dead)
+	inline std::string Worn(const RE::Actor* a_it)
 	{
-		const std::string clothes = Dress(a_it, 5), weapon = !a_dead && InTheHand(a_it) ? Weapon(a_it) : ""s;
-		return (clothes.empty() ? "" : ", wearing " + clothes) + (weapon.empty() ? "" : ", in hand: " + weapon);
+		const auto clothes = Dress(a_it, 5);
+		return clothes.empty() ? "" : ", wearing " + clothes;
+	}
+	inline std::string Held(const RE::Actor* a_it, bool a_dead)
+	{
+		const auto weapon = !a_dead && InTheHand(a_it) ? Weapon(a_it) : ""s;
+		return weapon.empty() ? "" : ", in hand: " + weapon;
 	}
 
 	// The game's lock: level, key (+8) and whether it is locked (+10). On a door to another place, the one of the other side.
@@ -672,7 +725,7 @@ namespace world
 			std::string low = n;
 			std::transform(low.begin(), low.end(), low.begin(), [](unsigned char c) { return static_cast<char>(c < 0x80 ? std::tolower(c) : c); });
 			race = race.empty() || low.find(race) != low.npos ? "" : race + ", ";
-			return Nearby{ d, RE::NiPointer<RE::TESObjectREFR>(a_r), n + " (" + race + (!dead && g_legendary && Legendary(a) ? "legendary, " : "") + (dead ? "dead" : yielded ? yielded : enemy ? "hostile" : Travels(a) ? "travels with you" : "peaceful") + InUse(a, dead) };
+			return Nearby{ d, RE::NiPointer<RE::TESObjectREFR>(a_r), n + " (" + race + (!dead && g_legendary && Legendary(a) ? "legendary, " : "") + (dead ? "dead" : yielded ? yielded : enemy ? "hostile" : Travels(a) ? "travels with you" : "peaceful"), Worn(a), Held(a, dead) };
 		}
 		const char* kind = "";
 		switch (a_r->data.objectReference->GetFormType()) {
@@ -779,7 +832,9 @@ namespace world
 	}
 
 	// a_gaze: the line is the player's, so "that one" needs a target.
-	inline std::string List(RE::Actor* a_me, RE::PlayerCharacter* a_j, bool a_gaze = false)
+	// a_clothes: the list goes to the character, who is told once what each one wears (true = the player speaks of clothes: tell it anyway).
+	// Empty = nobody is being told, and the text comes whole.
+	inline std::string List(RE::Actor* a_me, RE::PlayerCharacter* a_j, bool a_gaze = false, std::optional<bool> a_clothes = {})
 	{
 		std::vector<Nearby> people, things;
 		NearHim(a_me, a_j, people, things);
@@ -789,7 +844,8 @@ namespace world
 		const auto put = [&](const Nearby& a_p) {
 			g_list.emplace_back(a_p.r.get());
 			were.push_back(a_p);
-			s += fmt::format(FMT_STRING("{}{} {}, {} m{}{})"), s.empty() ? "" : ", ", g_list.size(), a_p.text, static_cast<int>(a_p.farAway / 70.0F + 0.5F), g_positions ? "," : "", g_positions ? Position(a_p.r.get(), a_j) : "");
+			const auto worn = a_p.worn.empty() || !a_clothes ? a_p.worn : g_news.Tell(fmt::format(FMT_STRING("worn {:X}"), a_p.r->GetFormID()), a_p.worn, *a_clothes);
+			s += fmt::format(FMT_STRING("{}{} {}{}{}, {} m{}{})"), s.empty() ? "" : ", ", g_list.size(), a_p.text, worn, a_p.held, static_cast<int>(a_p.farAway / 70.0F + 0.5F), g_positions ? "," : "", g_positions ? Position(a_p.r.get(), a_j) : "");
 		};
 		constexpr std::size_t ROOM_FOR_LIST = 2600;  // with many dressed people the list would grow too much; the farthest stay out
 		for (std::size_t i = 0; i < std::min<std::size_t>(people.size(), 10) && s.size() < ROOM_FOR_LIST; ++i) {
@@ -851,11 +907,14 @@ namespace world
 		return look + " Nearby, each with its distance from you and its position, as (east, north, up) in meters from the player, who is facing "s + Trail::Heading(std::sin(g), std::cos(g)) + "; you are at" + Position(a_me, a_j) + ": " + s + ".";
 	}
 
-	inline bool Speech(const std::string& a_t, std::initializer_list<const char*> a_p)
+	inline bool OfHealth(const std::string& a_saying)
 	{
-		std::string t = a_t;
-		std::transform(t.begin(), t.end(), t.begin(), [](unsigned char c) { return static_cast<char>(c < 0x80 ? std::tolower(c) : c); });
-		return std::any_of(a_p.begin(), a_p.end(), [&](const char* p) { return t.find(p) != t.npos; });
+		return Speech(a_saying, { "health", "hurt", "wound", "bleed", "injur", "heal", "stimpak", "sick", "ill", "tired", "radiation", "rads", "do i look" });
+	}
+
+	inline bool OfClothes(const std::string& a_saying)
+	{
+		return Speech(a_saying, { "wear", "cloth", "outfit", "dress", "armor", "armour", "suit", "hat", "look", "naked", "roupa", "vest" });
 	}
 
 	// What changes little. Clothes and pocket only enter when they changed or when the subject asks: the rest of the time they distract the model.
@@ -869,7 +928,7 @@ namespace world
 			loadId = a_loadId;
 			before.clear();
 		}
-		std::string s = Affinity(a_me);
+		std::string s = g_news.Tell("feeling", Affinity(a_me), Speech(a_saying, { "feel", "love", "friend", "of me", "trust", "like me" }));
 		if (Travels(a_me)) {
 			const auto f = ValueOf(a_me, 0x344);  // FollowerState: 1 follows, 2 waits
 			s += f && *f == 2 ? " You are travelling with the player, but waiting here as told." : " You are travelling with the player and following them.";
@@ -896,7 +955,7 @@ namespace world
 			clothes += fmt::format(FMT_STRING(" You wear: {}."), a);
 		}
 		auto& r = before[a_me->GetFormID()];
-		if (r != clothes || Speech(a_saying, { "wear", "cloth", "outfit", "dress", "armor", "armour", "suit", "hat", "look", "naked", "roupa", "vest" })) {
+		if (r != clothes || OfClothes(a_saying)) {
 			s += clothes;
 			r = clothes;
 		}
@@ -1027,9 +1086,9 @@ namespace world
 		const bool a_gaze = !a_saying.empty();
 		std::string s;
 		if (const auto t = TimeOf(); *t && a_j->GetParentCell() && !a_j->GetParentCell()->IsInterior()) {
-			s += fmt::format(FMT_STRING(" Weather: {}."), t);
+			s += g_news.Tell("weather", fmt::format(FMT_STRING(" Weather: {}."), t), Speech(a_saying, { "weather", "storm", "rain", "sky", "sun", "cloud", "thunder", "lightning", "snow", "fog" }));
 		}
-		s += Body(a_j);
+		s += g_news.Tell("body", Body(a_j), OfHealth(a_saying));
 		s += fmt::format(FMT_STRING(" The player is {} m from you."), std::max(1, static_cast<int>(DistanceOf(a_me, a_j) / 70.0F + 0.5F)));
 		const bool crouched = Crouched(a_j);
 		s += crouched ? " The player is sneaking." : "";
@@ -1057,7 +1116,7 @@ namespace world
 			s += target && !Name(target->GetNPC()).empty() ? fmt::format(FMT_STRING(" You are fighting {}."), Name(target->GetNPC())) : " You are in a fight.";
 		}
 		const auto has = Gift(a_me) + (g_hands ? g_hands(a_me, a_j, a_saying) : ""s);
-		s += Unreals(a_j) + has + fmt::format(FMT_STRING(" You have nothing {}to give the player, whatever they ask for."), has.empty() ? "" : "else ") + Quests(a_j) + List(a_me, a_j, a_gaze);
+		s += Unreals(a_j) + has + fmt::format(FMT_STRING(" You have nothing {}to give the player, whatever they ask for."), has.empty() ? "" : "else ") + Quests(a_j) + List(a_me, a_j, a_gaze, OfClothes(a_saying));
 		if (!g_done.empty()) {
 			s += " What came of your last action: " + std::exchange(g_done, {});
 		}

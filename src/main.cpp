@@ -675,6 +675,7 @@ namespace
 		if (!j || !c) {
 			return {};
 		}
+		world::g_news.Begin(c->GetFormID(), g_loadId);
 		if (!Speech(a_whom)) {
 			return world::OfAnimal(c, j, !a_saying.empty());
 		}
@@ -707,7 +708,9 @@ namespace
 				const auto m = a_it->GetPermanentActorValue(*value->health);
 				return m > 0 ? std::clamp(static_cast<int>(a_it->GetActorValue(*value->health) * 100.0F / m), 0, 100) : 100;
 			};
-			s += fmt::format(FMT_STRING(" Player health: {}%. Your own condition: {}%."), life(j), life(c));
+			const bool fight = world::InCombat(j) || world::InCombat(c);  // then every blow matters
+			s += world::g_news.Tell("health", fmt::format(FMT_STRING(" Player health: {}%."), life(j)), fight || world::OfHealth(a_saying), life(j), 10);
+			s += world::g_news.Tell("condition", fmt::format(FMT_STRING(" Your own condition: {}%."), life(c)), fight || world::Speech(a_saying, { "damage", "repair", "condition", "fix you", "are you", "hurt", "health" }), life(c), 10);
 		}
 		s += radio::Now(c, j) + world::StateOf(c, j, a_saying);
 		if (g_trailOn && static_cast<std::size_t>(a_whom) < g_trail.size() && world::SamePlace(c, j)) {
