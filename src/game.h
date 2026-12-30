@@ -35,10 +35,10 @@ namespace game
 	inline std::string ActionNotes(bool a_join = true)
 	{
 		return std::string("Stopping or holding a place is wait; moving on or coming over to the player is follow; ") + (a_join ? "setting out together when you are not travelling with them is join; " : "") +
-		       "distance is how much room they want; ending your journey together is leave.";
+		       "distance is how much room they want; ending your journey together is leave. When you obey, put the tag first, before any word.";
 	}
 	// Ends the sentence "You are not travelling with the player at the moment".
-	constexpr const char* TAKES_JOIN = ". Being asked along is an order to join: if you agree, put that tag first, before any word.";
+	constexpr const char* TAKES_JOIN = ". Being asked along is an order to join.";
 
 	// What does not change until the game closes. The words of each language were counted in the texts of the game itself (words.h).
 	inline std::string OfWorld()

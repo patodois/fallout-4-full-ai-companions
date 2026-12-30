@@ -398,7 +398,7 @@ int main(int c, char** v)
 		}
 		{
 			const auto with = [](bool a_j) { return game::Actions(true, true, true, true, true, true, true, true, true, a_j); };
-			assert(with(false).find("join (") == std::string::npos && with(true).find("go somewhere with them), leave") != std::string::npos && game::ActionNotes(false).find("join") == std::string::npos);
+			assert(with(false).find("join (") == std::string::npos && with(true).find("go somewhere with them), leave") != std::string::npos && game::ActionNotes(false).find("join") == std::string::npos && game::ActionNotes(false).ends_with("When you obey, put the tag first, before any word."));
 			assert(game::AnimalActions(true).find("join") == std::string::npos);
 		}
 		assert(game::Actions(false, false, false).ends_with("go home)") && game::Actions(true, false, true).find("catch up") < game::Actions(true, false, true).find("leave settlement") && game::Actions(true, true, true).find('\n') == std::string::npos);
