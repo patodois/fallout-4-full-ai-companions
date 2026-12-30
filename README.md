@@ -37,6 +37,7 @@ Type or say anything. They answer in character, remember what you told them, not
 | **Be remembered** | Each playthrough has its own memory. Load an older save and they only know what they knew then |
 | **Be noticed** | Fights, places, the weather, your wounds. They speak up on their own, and tell you why they like or dislike what you do |
 | **Hear them** | An optional voice runs on your PC, with gestures and expressions to go with the words |
+| **A normal conversation** | Short replies, a second try when you leave a question unanswered, and a word of their own after you talk to somebody else |
 
 Everything has a switch in the Mod Configuration Menu. Turn a companion off there and you get the original one back.
 

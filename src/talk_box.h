@@ -199,6 +199,7 @@ public:
 		kWentSilent = 8
 	};
 	static inline std::atomic<bool> isOpen{ false };
+	static inline std::atomic<std::uint32_t> words{ 0 };  // goes up with each letter typed and each speech understood: open and silent, it stays
 	static inline std::atomic<std::uint32_t> buttons{ 0 };
 	static inline std::atomic<std::uint64_t> controller{ 0 };  // last time a controller answered the game
 	static bool HasController() { return GetTickCount64() - controller < 3000; }
@@ -470,6 +471,7 @@ private:
 		MultiByteToWideChar(CP_UTF8, 0, spoken.c_str(), -1, w.data(), n);
 		line.Dictate(w.c_str());
 		dictated = dictated || !spoken.empty();
+		words += !spoken.empty();
 		changed = true;
 		if (sends && !spoken.empty()) {
 			sendAt = GetTickCount64() + static_cast<std::uint64_t>(check * 1000.0F);
@@ -513,6 +515,7 @@ private:
 			problem.clear();
 		}
 		if (kind == 29) {
+			words += codeOf >= 32 || codeOf == 22;
 			if (codeOf == 8) {
 				line.ComeBack();
 			} else if (codeOf == 22) {

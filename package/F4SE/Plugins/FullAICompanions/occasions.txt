@@ -2,12 +2,14 @@
 # Left: the game's reason (a topic keyword, one of: idle, hello, combat over, enemy lost, or a condition the game used to pick the line).
 # Right: what the AI model is told. The game's own name for the reason goes only to the log.
 # The game's own line is never shown to the model. A reason that is not in this file keeps the game's line.
-# "stare" and "idiot savant" are ours. Delete the text after = to turn one off.
+# "silence", "after talk", "stare" and "idiot savant" are ours. {who} becomes a name. Delete the text after = to turn one off.
 
 idle = It has been quiet for a while.
 hello = The player has just walked up to you.
 combat over = The fight has just ended.
 enemy lost = Whoever you were looking for has slipped out of sight, and the search is over.
+silence = You asked the player something and are still waiting: they heard you, and have said nothing.
+after talk = The player has just finished talking with {who}. You were beside them and heard it.
 stare = The player has been standing still and staring at you in silence for quite a while.
 idiot savant = What happened: the player burst out laughing like a fool in the middle of something ordinary, and at once understood it far better than anyone should. An idiot savant moment
 

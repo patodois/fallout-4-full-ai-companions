@@ -15,6 +15,7 @@
 #include "src/arc.h"
 #include "src/pointing.h"
 #include "src/called.h"
+#include "src/after.h"
 #include <cassert>
 #include <cstdio>
 #undef NDEBUG
@@ -423,5 +424,25 @@ int main(int c, char** v)
 	for (int i = 1; i < c; ++i) { auto a = util::ReadWav(*util::Read(v[i])); assert(a); std::printf("%s: %.2f s, %u Hz\n", v[i], a->SecondsOf(), a->rate); }
 	assert(util::ContextUse("Codsworth", 3240, 8000, true) == "Codsworth: 3,240 of 8,000 tokens in use (41%)." && util::ContextUse("Curie", 2968, 12000, false) == "Curie: about 3,000 of 12,000 tokens in use (25%)." && util::ContextUse("Curie", 9000, 4000, true).ends_with("(100%).") && util::ContextUse("", 1, 8000, true).starts_with("Talk to") && util::ContextUse("Curie", 0, 8000, true).starts_with("Talk to"));
 	assert(util::AcceptsTemperature(0, "") && util::AcceptsTemperature(3, "") && util::AcceptsTemperature(5, "") && !util::AcceptsTemperature(6, "") && !util::AcceptsTemperature(7, "") && !util::AcceptsTemperature(8, "") && util::AcceptsTemperature(4, "") && util::AcceptsTemperature(4, "http://127.0.0.1:8080/v1/chat/completions") && !util::AcceptsTemperature(4, "https://x.y/v1/messages/?a=1") && !util::AcceptsTemperature(4, "https://x.y/v1/responses") && !util::AcceptsTemperature(4, "https://api.openai.com/v1/chat/completions"));
+	{	// a question left in silence: only quiet time counts, and only once
+		after::Silence s; std::uint64_t t = 1000; const auto run = [&](int a_steps, bool a_quiet, bool a_talks = false) { int n = 0; for (int i = 0; i < a_steps; ++i) { n += s.Step(t += 250, a_quiet, a_talks, 8000); } return n; };
+		assert(run(100, true) == 0); s.Await(5, t); assert(run(20, false) == 0 && run(31, true) == 0 && run(40, false) == 0 && run(1, true) == 1 && run(200, true) == 0 && !s.Turn());
+		s.Await(6, t); assert(run(600, false) == 0 && !s.Turn());  // too long in a menu or a fight: let go
+		s.Await(8, t); assert(run(30, true) == 0 && run(1, false, true) == 0 && !s.Turn() && run(200, true) == 0);  // the player spoke: nothing left to wait for
+		s.Await(9, t); assert(run(20, true) == 0 && run(40, false) == 0 && run(11, true) == 0 && run(1, true) == 1);  // opened the box, said nothing: it goes on
+		s.Await(7, t); s.LetGo(); assert(run(100, true) == 0);
+	}
+	{	// the player's talk with somebody else: what is a conversation and what is not
+		const auto talk = [](int a_mine, int a_theirs, int a_paid, bool a_shopInside, bool a_shopAfter) {
+			after::Talk c; after::Talk::Now n{ 1000, 0, false, 100, 7, 20 }; std::uint32_t r = 0; int times = 0;
+			const auto step = [&] { n.time += 250; if (const auto x = c.Step(n)) { r = x; ++times; } };
+			step(); n.whom = 0xAB; step(); n.mine += a_mine; n.theirs += a_theirs; n.caps -= a_paid; n.trading = a_shopInside; step(); n.trading = false;
+			n.whom = 0; step(); step(); n.whom = 0xAB; step(); n.whom = 0; step(); assert(!r);  // a breath between two lines is not the end
+			n.trading = a_shopAfter; step(); n.trading = false; for (int i = 0; i < 40; ++i) { step(); }
+			assert(times <= 1); return r;
+		};
+		assert(talk(3, 6, 0, false, false) == 0xAB && talk(2, 1, 0, false, false) == 0xAB && talk(1, 4, 0, false, false) == 0xAB && talk(6, 9, 250, false, false) == 0xAB);
+		assert(!talk(0, 5, 0, false, false) && !talk(1, 2, 0, false, false) && !talk(3, 6, 0, true, false) && !talk(3, 6, 0, false, true) && !talk(2, 3, 40, false, false));
+	}
 	std::puts("ALL RIGHT");
 }

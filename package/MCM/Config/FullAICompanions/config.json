@@ -760,6 +760,27 @@
 				},
 				{
 					"type": "switcher",
+					"id": "bAskAgain:General",
+					"text": "Notices Your Silence",
+					"help": "A companion who asks you something and gets no answer speaks again: the question once more, or a word about your silence. Once per question. Each time is one more call to the AI model.",
+					"valueOptions": {
+						"sourceType": "ModSettingBool"
+					}
+				},
+				{
+					"type": "slider",
+					"id": "fAskAgainAfter:General",
+					"text": "Silence Before Speaking Again (seconds)",
+					"help": "Counts from the end of their line. Menus, combat and talking or typing stop the clock.",
+					"valueOptions": {
+						"min": 5,
+						"max": 60,
+						"step": 1,
+						"sourceType": "ModSettingFloat"
+					}
+				},
+				{
+					"type": "switcher",
 					"id": "bGestures:General",
 					"text": "Looks and Gestures",
 					"help": "The companion glances, gestures and changes expression at the right word. Each kind of body has its own set. In combat only the eyes and head move, so the aim is not affected.",
@@ -938,6 +959,18 @@
 				{
 					"type": "section",
 					"text": "What They Remark On"
+				},
+				{
+					"type": "slider",
+					"id": "fAfterTalk:General",
+					"text": "After You Talk to Someone (%)",
+					"help": "When you finish a conversation with somebody else, how often, out of 100, the companion beside you has something to say about it. Trades, paid services and a word in passing do not count. 0: never. Each time is one more call to the AI model.",
+					"valueOptions": {
+						"min": 0,
+						"max": 100,
+						"step": 5,
+						"sourceType": "ModSettingFloat"
+					}
 				},
 				{
 					"type": "switcher",
@@ -1123,6 +1156,15 @@
 				{
 					"type": "text",
 					"text": "Local model: its context size and memory use are set outside the game, in Ollama or LM Studio."
+				},
+				{
+					"type": "switcher",
+					"id": "bShortReplies:General",
+					"text": "Short Replies",
+					"help": "Companions answer in a sentence or so, as in a normal conversation. Ask for a story or an explanation and they still take their time. Turn it off for longer replies.",
+					"valueOptions": {
+						"sourceType": "ModSettingBool"
+					}
 				},
 				{
 					"type": "slider",

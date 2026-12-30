@@ -15,6 +15,7 @@
 #include "called.h"
 #include "question.h"
 #include "photo.h"
+#include "after.h"
 #include "approach.h"
 #include "remarks.h"
 #include "controller.h"
@@ -148,6 +149,10 @@ namespace
 	std::atomic<bool> g_actions{ true }, g_affinity{ true }, g_hear{ true }, g_store{ true };
 	std::atomic<std::uint16_t> g_pairOf{ 0 };       // button that goes with View; 0 = shortcut off
 	std::atomic<bool> g_fromController{ false };     // the pair was pressed and has not been served yet
+	std::atomic<bool> g_askAgain{ true };              // a question left in silence brings them back
+	std::atomic<std::uint64_t> g_silenceMs{ 8000 };
+	std::atomic<int> g_afterTalk{ 50 };                // out of every 100 talks of the player with somebody else, how many bring a remark
+	std::atomic<int> g_playerChose{ 0 }, g_theyAnswered{ 0 };  // lines of the game's own conversations, since the game opened
 	std::atomic<bool> g_option{ true }, g_come{ true }, g_askJoin{ true }, g_joinAtOnce{ false };
 	Meeting g_meeting;                         // only the main thread touches it
 
@@ -343,7 +348,7 @@ namespace
 		constexpr const char* LANGUAGES[]{ "", "English", "Brazilian Portuguese", "Spanish", "French", "German", "Italian", "Polish", "Russian", "Simplified Chinese", "Japanese", "Korean" };
 		const auto l = static_cast<std::size_t>(std::atoi(MenuValue("iLanguage", "0").c_str()));
 		return "Model.kind="s + (UsesAccount() ? "account" : UsesPlan() ? "chatgpt" : "chat") + "\nModel.url=" + url + "\nModel.model=" + model + "\nModel.language=" + LANGUAGES[l < std::size(LANGUAGES) ? l : 0] + "\nLimits.perMinute=" + number("fPerMinute", 12) + "\nLimits.perSession=" + number("fPerSession", 300) + "\nModel.costLog=" + turnOn("bCostLog") +
-		       "\nModel.temperature=" + MenuValue("fModelTemperature", "1.0") + "\nGame.actions=" + turnOn("bActions") + "\nBody.speech=" + (speech ? "1" : "0") + "\nGame.actionList=" + (speech ? game::Actions(turnOn("bCatchUp")[0] == '1', world::FitsPowerArmor(Actor(ofThis)), turnOn("bDestination")[0] == '1', hands::g_handOver, hands::g_apply, hands::g_grenade, hands::g_cook, knows.enabled && knows.locks, knows.enabled && knows.terminals, ofJoin) : game::AnimalActions(turnOn("bCatchUp")[0] == '1')) + "\nGame.actionNotes=" + game::ActionNotes(ofJoin) + (speech ? " " + lockOf::RemarkNote(knows) : ""s) + "\nGame.sight=" + turnOn("bSight") + "\nGame.feelings=" + turnOn("bAffinity") + "\nGame.nobodyKnows=" + (KnowsSecrets(ofThis) ? "0" : turnOn("bSecrets")) + "\nMemory.enabled=" + turnOn("bMemory") + "\nMemory.aboutPlayer=" + turnOn("bAboutPlayer") + "\nGame.mirror=" + turnOn("bMirror") + "\nGame.lookAround=" + turnOn("bLookAround") + Transcription() + "\nVoice.device=" + (MenuValue("iVoiceDevice", "0") == "1" ? "cpu" : "gpu") + "\nVoice.gpu=" + MenuValue("iCardPriority", "0") + "\nModel.context=" + number("fContext", 8000) + "\nVoice.maxSeconds=" + number("fAnswerSeconds", 60) + "\nVoice.temperature=" + MenuValue("fTemperature", "1.8") + "\nVoice.stream=" + (g_noChunks ? "0" : turnOn("bStream")) +
+		       "\nModel.temperature=" + MenuValue("fModelTemperature", "1.0") + "\nGame.actions=" + turnOn("bActions") + "\nBody.speech=" + (speech ? "1" : "0") + "\nGame.actionList=" + (speech ? game::Actions(turnOn("bCatchUp")[0] == '1', world::FitsPowerArmor(Actor(ofThis)), turnOn("bDestination")[0] == '1', hands::g_handOver, hands::g_apply, hands::g_grenade, hands::g_cook, knows.enabled && knows.locks, knows.enabled && knows.terminals, ofJoin) : game::AnimalActions(turnOn("bCatchUp")[0] == '1')) + "\nGame.actionNotes=" + game::ActionNotes(ofJoin) + (speech ? " " + lockOf::RemarkNote(knows) : ""s) + "\nGame.sight=" + turnOn("bSight") + "\nGame.feelings=" + turnOn("bAffinity") + "\nGame.nobodyKnows=" + (KnowsSecrets(ofThis) ? "0" : turnOn("bSecrets")) + "\nMemory.enabled=" + turnOn("bMemory") + "\nMemory.aboutPlayer=" + turnOn("bAboutPlayer") + "\nGame.mirror=" + turnOn("bMirror") + "\nGame.lookAround=" + turnOn("bLookAround") + "\nModel.shortReplies=" + turnOn("bShortReplies") + "\nBody.expect=" + turnOn("bAskAgain") + Transcription() + "\nVoice.device=" + (MenuValue("iVoiceDevice", "0") == "1" ? "cpu" : "gpu") + "\nVoice.gpu=" + MenuValue("iCardPriority", "0") + "\nModel.context=" + number("fContext", 8000) + "\nVoice.maxSeconds=" + number("fAnswerSeconds", 60) + "\nVoice.temperature=" + MenuValue("fTemperature", "1.8") + "\nVoice.stream=" + (g_noChunks ? "0" : turnOn("bStream")) +
 		       (turnOn("bGestures")[0] == '1' ? "\nBody.look=1" + (turnOn("bCome")[0] == '1' ? "\nBody.come=1"s : ""s) + Body::List() : "\nBody.look=0") + Body::Voice() + "\n";
 	}
 
@@ -394,6 +399,9 @@ namespace
 		g_come = read("bCome", 1) != 0;
 		g_meeting.stop = read("bStopToTalk", 1) != 0;
 		g_askJoin = read("bAskToJoin", 1) != 0;
+		g_askAgain = read("bAskAgain", 1) != 0;
+		g_afterTalk = static_cast<int>(std::clamp(read("fAfterTalk", 50), 0.0F, 100.0F));
+		g_silenceMs = static_cast<std::uint64_t>(std::clamp(read("fAskAgainAfter", 8), 5.0F, 120.0F) * 1000.0F);
 		world::g_mayJoin = g_askJoin && g_actions;
 		g_joinAtOnce = read("bJoinWithoutAsking", 0) != 0;
 		g_list = read("iShortcutWho", 0) != 0;
@@ -576,6 +584,11 @@ namespace
 	}
 	void Store(int a_i, const std::string& a_called, const std::string& a_t) { Store(a_i, a_called, a_t.c_str()); }
 
+	// The open microphone hears a voice (above 0) or is writing it down (-1).
+	bool VoiceHeard() { return g_openMic && OpenMicrophoneMenu::level != 0; }
+	// Or the box or the symbol is open, and they may be about to say something.
+	bool PlayerTalks() { return Box::isOpen || VoiceHeard(); }
+
 	void Speech(const Preferences& a_settings, std::uint32_t a_turn, const std::string& a_file, const std::string& a_content, float a_seconds, const std::shared_ptr<stream::Speech>& a_come = {}, bool a_goingOn = false)
 	{
 		const int whom = g_whom;
@@ -590,6 +603,10 @@ namespace
 		}
 		if (a_turn == g_remarking && !g_subtitle && GetTickCount64() - g_remarkingSince > 15000) {
 			g_answer = 3;  // the moment has passed
+			return;
+		}
+		if (a_turn == g_remarking && !g_subtitle && !a_goingOn && PlayerTalks()) {
+			g_answer = 2;  // a remark was on its way, and the player began to talk: it waits, and what the player says takes its place
 			return;
 		}
 		if (!a_file.empty()) {
@@ -791,6 +808,13 @@ namespace
 	void Listened(RE::TESObjectREFR* a_q, const RE::BSFixedStringCS& a_t, const RE::TESTopicInfo* a_i)
 	{
 		const char* t = a_t.c_str();
+		if (g_afterTalk && g_inGame && a_q && t && *t) {
+			if (const auto j = RE::PlayerCharacter::GetSingleton(); a_q == j) {
+				g_playerChose += Chose(j, a_i);
+			} else if (a_q == WithWhom()) {
+				++g_theyAnswered;
+			}
+		}
 		if (!g_hear || !g_inGame || !a_q || !t || !*t || !a_q->data.objectReference) {
 			return;
 		}
@@ -942,6 +966,10 @@ namespace
 		logger::info("join: {}; gives way: {}", ok ? "asked" : "the game has no message box yet", other.empty() ? "nobody" : other);
 	}
 
+	after::Silence g_silence;            // main thread only, like the next two
+	std::uint32_t g_wordsThen = 0;         // Box::words when the wait began
+	std::uint32_t g_afterSilence = 0;      // the line that came out of a silence: it does not wait again, so nobody is pestered
+
 	std::uint32_t g_offered = 0;  // the answer in which a gesture of offering already handed something over
 
 	// The model asked for something. One action and one feeling per answer, and nothing if the player already said something else or loaded a save.
@@ -953,7 +981,14 @@ namespace
 		if (a_id != g_turn || !g_inGame || !j || !IsNearby(c)) {
 			return;
 		}
-		if (a_t.starts_with("do ") && g_actions && did != a_id) {
+		if (a_t == "expect reply") {
+			const bool waits = g_askAgain && Speech(g_whom) && a_id != g_afterSilence;
+			if (waits) {
+				g_silence.Await(a_id, GetTickCount64());
+				g_wordsThen = Box::words;
+			}
+			logger::info("question: {}", waits ? "waits for the answer" : "does not wait again");
+		} else if (a_t.starts_with("do ") && g_actions && did != a_id) {
 			did = a_id;
 			if (a_t.starts_with("do give") && g_offered == a_id && hands::Busy(c)) {
 				logger::info("action: {} -> already in their hands", a_t.substr(3));
@@ -1101,6 +1136,7 @@ namespace
 			if (g_openMic && q.id == g_openMic && (q.kind == channel::kDictation || q.kind == channel::kLevelOf)) {
 				if (q.kind == channel::kLevelOf) {
 					OpenMicrophoneMenu::level = q.text == "-" ? -1 : std::atoi(q.text.c_str());
+					Box::words += q.text == "-";  // a whole sentence, for them or not
 					continue;
 				}
 				OpenMicrophoneMenu::level = 0;
@@ -1630,6 +1666,110 @@ namespace
 		remarks::Request p;
 		p.moment = std::move(m);
 		Remark(i, std::move(p));
+	}
+
+	// A few times a second, on the main thread: they asked something, and the player has said nothing.
+	void Unanswered()
+	{
+		if (!g_silence.Turn()) {
+			return;
+		}
+		const auto t = GetTickCount64();
+		const auto j = RE::PlayerCharacter::GetSingleton();
+		const auto a = Actor(g_whom);
+		const auto ui = RE::UI::GetSingleton();
+		if (!j || !ui || !g_inGame || !g_askAgain || g_silence.Turn() != g_turn || !IsNearby(a) || world::DistanceOf(a, j) > 1800 || ui->GetMenuOpen("DialogueMenu")) {
+			logger::info("question: no longer waiting");
+			g_silence.LetGo();
+			return;
+		}
+		bool quiet = !g_waiting && t > g_busy + 300 && !ScreenOpen() && !world::InCombat(j) && !world::InCombat(a) && !a->GetCurrentScene() && !j->GetCurrentScene();
+		if (quiet) {
+			std::scoped_lock l(g_queueGuard);
+			quiet = g_queueOf.empty();
+		}
+		quiet = quiet && !PlayerTalks();
+		if (!g_silence.Step(t, quiet, Box::words != g_wordsThen, g_silenceMs)) {
+			if (!g_silence.Turn()) {
+				logger::info("question: the player has spoken, or too long went by");
+			}
+			return;
+		}
+		remarks::Request p;
+		p.moment = remarks::Occasion("silence");
+		if (p.moment.empty()) {
+			return;
+		}
+		logger::info("question: {:.0f} s of silence, they speak again", static_cast<double>(g_silenceMs) / 1000.0);
+		Remark(g_whom, std::move(p));
+		g_afterSilence = g_turn;
+	}
+
+	// A few times a second, on the main thread: the player's talk with somebody else is over, and whoever was beside them may speak of it.
+	void AfterTalk()
+	{
+		static after::Talk talk;
+		static std::uint32_t of = 0;
+		static std::string who;  // who it was with, while the remark waits for a good moment
+		static std::uint64_t since = 0;
+		static std::minstd_rand luck{ std::random_device{}() };
+		const auto j = RE::PlayerCharacter::GetSingleton();
+		const auto ui = RE::UI::GetSingleton();
+		if (!j || !ui || !g_inGame) {
+			return;
+		}
+		const auto t = GetTickCount64();
+		const auto other = WithWhom();
+		after::Talk::Now now{ t, other ? other->GetFormID() : 0, ui->GetMenuOpen("BarterMenu") || ui->GetMenuOpen("ContainerMenu"), static_cast<int>(world::HowManyOf(j, 0xF)), g_playerChose, g_theyAnswered };
+		if (const std::uint32_t save = g_loadId; of != save) {  // another save
+			of = save;
+			talk.Forget(now);
+			who.clear();
+			return;
+		}
+		if (const auto id = talk.Step(now)) {
+			const auto r = RE::TESForm::GetFormByID<RE::TESObjectREFR>(id);
+			const bool speaks = g_remark && std::uniform_int_distribution<int>(1, 100)(luck) <= g_afterTalk;
+			logger::info("talk: the player finished with {:08X}, {}", id, speaks ? "a remark comes" : "nothing to say");
+			if (speaks && r && Which(r) < 0) {
+				who = r->data.objectReference ? world::Name(r->data.objectReference) : ""s;
+				who = who.empty() ? "someone"s : who;
+				since = t;
+			}
+		}
+		if (who.empty()) {
+			return;
+		}
+		if (t - since > 15000 || other) {  // the moment has passed
+			who.clear();
+			return;
+		}
+		if (ScreenOpen() || PlayerTalks() || Busy() || world::InCombat(j) || j->GetCurrentScene()) {
+			return;
+		}
+		int nearest = -1;
+		float far_ = 1800.0F;
+		for (int i = 0; i < static_cast<int>(g_everyone.size()); ++i) {
+			const auto a = Actor(i);
+			if (TurnedOff(i) || !Speech(i) || !IsNearby(a) || !(g_standingOnes || world::Travels(a)) || !world::SamePlace(a, j) || world::InCombat(a) || world::Hostile(a, j) || a->GetCurrentScene()) {
+				continue;
+			}
+			if (const float d = world::DistanceOf(a, j); d < far_) {
+				far_ = d;
+				nearest = i;
+			}
+		}
+		auto m = remarks::Occasion("after talk");
+		const auto name = std::exchange(who, {});
+		if (nearest < 0 || m.empty()) {
+			return;
+		}
+		if (const auto k = m.find("{who}"); k != m.npos) {
+			m.replace(k, 5, name);
+		}
+		remarks::Request p;
+		p.moment = std::move(m);
+		Remark(nearest, std::move(p));
 	}
 
 	// ------------------------------------------------------------ what happened
@@ -2392,6 +2532,8 @@ namespace
 			if (static std::uint64_t iLooked = 0; now - iLooked >= 250) {
 				iLooked = now;
 				OnGameThread([] {
+					Unanswered();
+					AfterTalk();
 					Stared();
 					Liked();
 					hands::Step(RE::PlayerCharacter::GetSingleton());

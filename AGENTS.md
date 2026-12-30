@@ -23,6 +23,7 @@ The project is called Fallout 4 Full AI Companions. Files, folders and settings 
 | `src/world.h` | The situation around the companion, and the actions |
 | `src/happenings.h`, `facts.h` | What happened, and who could notice it |
 | `src/remarks.h` | The game's own remarks, and when one becomes ours |
+| `src/after.h` | What comes after the words: a question left in silence, and a talk of the player's with somebody else that has just ended. No game in it, tested in `test.cpp` |
 | `src/hands.h`, `arc.h` | What they do with their hands: give, hand over the game's own gift, use on the player, throw a grenade, cook. One task at a time, over a few seconds. A gesture of offering always goes through here, so it never plays with an empty hand |
 | `src/taste.h`, `opinion.h` | What each companion thinks of what you just did, read from the game's own scripts |
 | `src/photo.h` | The picture from the companion's eyes |
