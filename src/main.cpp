@@ -46,6 +46,7 @@ namespace
 
 	constexpr auto MOD = "FullAICompanions";
 	constexpr int SLOTS = 8;
+	constexpr int WHOLE = 2;  // the last ones are for sound that is already whole; the others always hold a file of the same size, since the game may remember the first one
 
 	struct GameSound
 	{
@@ -110,6 +111,7 @@ namespace
 		std::vector<std::pair<std::string, float>> gestures{};  // what to do and at what point of the line, from 0 to 1
 		std::shared_ptr<stream::Speech> come{};                // the voice is still arriving, already with pauses and volume
 		bool readyNow{ false };                                 // the sound already went through pauses and volume
+		bool goingOn{ false };                                  // the rest of a line that already started in another file
 	};
 	struct Marked
 	{
@@ -574,7 +576,7 @@ namespace
 	}
 	void Store(int a_i, const std::string& a_called, const std::string& a_t) { Store(a_i, a_called, a_t.c_str()); }
 
-	void Speech(const Preferences& a_settings, std::uint32_t a_turn, const std::string& a_file, const std::string& a_content, float a_seconds, const std::shared_ptr<stream::Speech>& a_come = {})
+	void Speech(const Preferences& a_settings, std::uint32_t a_turn, const std::string& a_file, const std::string& a_content, float a_seconds, const std::shared_ptr<stream::Speech>& a_come = {}, bool a_goingOn = false)
 	{
 		const int whom = g_whom;
 		const auto a = Actor(whom);
@@ -617,7 +619,7 @@ namespace
 			if (j && g_body && !world::InCombat(a)) {
 				g_meeting.Look(a, j, static_cast<std::uint64_t>(std::clamp(a_seconds, 1.5F, 3.0F) * 1000.0F));
 			}
-			if (g_hear) {
+			if (g_hear && !a_goingOn) {
 				Store(whom, g_everyone[static_cast<std::size_t>(whom)].c.name, a_content);
 			}
 		}
@@ -2239,7 +2241,7 @@ namespace
 	// ------------------------------------------------------------ queue of the lines (its own thread, never holds the game)
 	void QueueOf()
 	{
-		static std::uint32_t slot = 0;
+		static std::uint32_t slot = 0, wholeSlot = 0;
 		std::uint32_t looked = 0;  // the last answer that already started with a glance
 		// The line that started before it was whole.
 		struct
@@ -2250,17 +2252,29 @@ namespace
 			std::string text;
 			bool adjusted{ false };
 		} play;
-		const auto finishNow = [&](std::uint16_t a_ms, std::uint64_t a_subtitle) {
+		int refused = 0;  // in a row
+		const auto finishNow = [&](std::uint16_t a_ms, std::uint64_t a_subtitle, std::uint32_t a_id) {
 			const auto now = GetTickCount64();
 			g_busy = now + a_ms;
 			g_subtitle = g_subtitle ? now + a_subtitle : 0;
-			OnGameThread([f = std::exchange(play.f, nullptr), a_ms] {
-				sound::FinishNow(f, a_ms);
+			OnGameThread([f = std::exchange(play.f, nullptr), a_ms, a_id] {
+				sound::FinishNow(f, a_id, a_ms);
 				g_meeting.Spoke(0);
 				if (const auto a = ActorItself(g_whom); a && a->currentProcess) {
 					reinterpret_cast<void (*)(void*, float)>(RVA(0xE3B360))(a->currentProcess, 0.0F);
 				}
 			});
+		};
+		// With play.f->guard held: this file is over; if there is voice left, it is the next to play. The sound is stopped first, by its own number.
+		const auto goOn = [&](std::uint16_t a_ms) {
+			const auto f = play.f;
+			const auto id = f->id.load();
+			const bool more = play.id == g_turn && f->GoOn();
+			if (more) {
+				std::scoped_lock l(g_queueGuard);
+				g_queueOf.push_front({ play.id, play.text, {}, 0, {}, f, false, true });
+			}
+			finishNow(a_ms, 400, id);
 		};
 		bool listening = false;
 		std::uint32_t turnAtOpening = 0;
@@ -2314,33 +2328,30 @@ namespace
 				});
 			}
 			if (play.f) {
-				auto& f = *play.f;
-				const bool halted = !f.alive && now - play.began > 2500;
+				const auto keep = play.f;
+				auto& f = *keep;
+				const bool halted = !f.alive && !f.doesNotFit && now - play.began > 2500;
 				if (play.id != g_turn && !f.finishAt) {  // the player already said something else, and the rest is not coming
-					finishNow(150, 200);
+					finishNow(150, 200, f.id);
 				} else if (f.doesNotFit || halted) {
-					// The game opened the sound another way: plays only the beginning. What was missing goes out as a plain line, and the next ones come whole.
-					g_noChunks = true;
-					if (f.finishAt) {
-						logger::warn("line bit by bit: the sound refused the rest ({}); back to whole sentences", f.doesNotFit ? "opened another way" : "stopped");
-						ReadyOne r{ play.id, play.text, {}, 0 };
-						{
-							std::scoped_lock l(f.guard);
-							r.sound = { f.rate, { f.sound.begin() + static_cast<std::ptrdiff_t>(f.readSoFar), f.sound.end() } };
-							f.readSoFar = f.sound.size();
+					// The game opened the sound another way: plays only the beginning. When that ends, the rest goes on in another file.
+					std::scoped_lock l(f.guard);
+					if (now - play.began >= static_cast<std::uint64_t>(f.written) * 1000 / f.rate || halted) {
+						logger::warn("line bit by bit: the sound refused the rest ({}): asked for {} samples; it has {}, channels {}, bytes {}, from the disk {}, position {}",
+							f.doesNotFit ? "opened another way" : "stopped", f.fits, f.opened[0], f.opened[1], f.opened[2], f.opened[3], f.opened[4]);
+						if (++refused == 3) {
+							g_noChunks = true;
+							logger::warn("line bit by bit: refused three times in a row; back to whole sentences");
 						}
-						r.readyNow = true;
-						if (r.sound.SecondsOf() > 0.2F && r.id == g_turn) {
-							std::scoped_lock l(g_queueGuard);
-							g_queueOf.push_front(std::move(r));
-						}
-						finishNow(60, 400);
+						goOn(60);
 					} else {
 						g_busy = now + 200;
 					}
 				} else if (f.Finished() || now - play.began > 60000) {
+					refused = 0;
 					logger::info("line bit by bit: {:.1f} s, ran out of sound {} times ({:.2f} s)", f.SecondsOf(), f.times, static_cast<float>(f.lacked) / static_cast<float>(f.rate));
-					finishNow(40, 400);
+					std::scoped_lock l(f.guard);
+					goOn(40);
 				} else {
 					g_busy = now + 200;
 					g_subtitle = g_subtitle ? now + 1000 : 0;
@@ -2350,7 +2361,7 @@ namespace
 						{
 							std::scoped_lock l(f.guard);
 							total = static_cast<float>(f.sound.size() + f.lacked) / static_cast<float>(f.rate);
-							went = static_cast<float>(f.cursor) / static_cast<float>(f.rate);
+							went = static_cast<float>(f.base + f.cursor) / static_cast<float>(f.rate);
 						}
 						std::scoped_lock l(g_scheduleGuard);
 						for (auto& m : g_schedule) {
@@ -2433,16 +2444,17 @@ namespace
 				const bool wholeOne = p.come->finishAt;
 				{
 					std::scoped_lock l(g_paceGuard, p.come->guard);
-					const float has = p.come->SecondsOf();
+					const float has = p.come->Waiting();
 					if (!wholeOne && (g_noChunks || !g_chunks || !g_pace.Can(p.text.size(), has))) {
 						continue;  // gather a little more
 					}
-					p.sound = { p.come->rate, p.come->sound };
+					p.sound = { p.come->rate, { p.come->sound.begin() + static_cast<std::ptrdiff_t>(p.come->base), p.come->sound.end() } };
 					bitByBit = !wholeOne;
-					total = std::max(has + 0.5F, g_pace.Total(p.text.size()));
+					total = std::max(has + 0.5F, g_pace.Total(p.text.size()) - static_cast<float>(p.come->base) / static_cast<float>(p.come->rate));
 					if (bitByBit) {
-						p.come->readSoFar = p.come->written = p.sound.samples.size();
-						p.come->fits = std::max(stream::Fits(p.text.size(), p.sound.rate), p.sound.samples.size() + p.sound.rate * 5);
+						p.come->written = p.sound.samples.size();
+						p.come->readSoFar = p.come->base + p.come->written;
+						p.come->fits = std::max(stream::Fits(p.sound.rate), p.sound.samples.size() + p.sound.rate * 5);
 						p.sound.samples.resize(p.come->fits);
 					}
 				}
@@ -2453,7 +2465,7 @@ namespace
 					util::Pauses(p.sound, g_settings.pauses);
 					util::Volume(p.sound, g_settings.volume);
 				}
-				const auto name = fmt::format(FMT_STRING("slot{}.wav"), slot++ % SLOTS);
+				const auto name = fmt::format(FMT_STRING("slot{}.wav"), bitByBit ? slot++ % (SLOTS - WHOLE) : SLOTS - WHOLE + wholeSlot++ % WHOLE);
 				if (util::SaveWav(g_dataFolder / "Sound" / "Voice" / MOD / name, p.sound)) {
 					file = fmt::format(FMT_STRING("Voice\\{}\\{}"), MOD, name);
 					spokenSeconds = bitByBit ? total : p.sound.SecondsOf();
@@ -2462,7 +2474,7 @@ namespace
 				}
 			}
 			g_answer = 0;
-			OnGameThread([settings = g_settings, id = p.id, file, text = p.text, spokenSeconds, come = bitByBit && !file.empty() ? p.come : nullptr] { Speech(settings, id, file, text, spokenSeconds, come); });
+			OnGameThread([settings = g_settings, id = p.id, file, text = p.text, spokenSeconds, come = bitByBit && !file.empty() ? p.come : nullptr, goingOn = p.goingOn] { Speech(settings, id, file, text, spokenSeconds, come, goingOn); });
 			for (int i = 0; i < 250 && !g_answer; ++i) {
 				Sleep(10);
 			}

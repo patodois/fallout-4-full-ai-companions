@@ -48,11 +48,13 @@ namespace sound
 					const auto fits = In<std::uint32_t>(font, 0xC8) / 2;
 					const auto where = play ? reinterpret_cast<std::uint32_t (*)(const void*)>(world::Rva(0x1AFC0C0))(a_s) : 0u;
 					// It has to be exactly what was recorded: 16-bit PCM, one channel, the right size, all in memory.
-					if (((In<std::uint32_t>(font, 0x0C) >> 25) & 1) || In<std::uint16_t>(font, 0x20) != 1 || In<std::uint16_t>(font, 0x2C) != 2 || fits != f->fits || where > fits) {
+					// A position past the end is a counter that has not started yet: the next step sees it right.
+					if (((In<std::uint32_t>(font, 0x0C) >> 25) & 1) || In<std::uint16_t>(font, 0x20) != 1 || In<std::uint16_t>(font, 0x2C) != 2 || fits != f->fits) {
+						f->opened = { fits, In<std::uint16_t>(font, 0x20), In<std::uint16_t>(font, 0x2C), (In<std::uint32_t>(font, 0x0C) >> 25) & 1, where };
 						f->doesNotFit = true;
-					} else if (play) {
+					} else if (play && where <= fits) {
 						f->alive = true;
-						f->Refill(In<std::int16_t*>(font, 0xD0), fits, where);
+						f->Refill(In<std::int16_t*>(font, 0xD0), f->Room(), where);
 					}
 				}
 			}
@@ -90,17 +92,17 @@ namespace sound
 		g_id = a_id;
 	}
 	// On the main thread. The rest of the file is silence: the sound stops here.
-	inline void FinishNow(const std::shared_ptr<stream::Speech>& a_f, std::uint16_t a_ms)
+	inline void FinishNow(const std::shared_ptr<stream::Speech>& a_f, std::uint32_t a_id, std::uint16_t a_ms)
 	{
 		struct
 		{
 			std::uint32_t id;
 			bool right{ false };
 			std::uint8_t stateOf{ 0 };
-		} s{ a_f->id };
+		} s{ a_id };
 		{
 			std::scoped_lock l(g_guard);
-			if (g_currentOne == a_f) {
+			if (g_currentOne == a_f && g_id == a_id) {
 				g_id = 0xFFFFFFFF;
 				g_currentOne.reset();
 			}

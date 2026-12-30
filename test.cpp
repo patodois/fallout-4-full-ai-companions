@@ -164,7 +164,7 @@ int main(int c, char** v)
 			stream::Pace r; r.delay = static_cast<float>(delay); r.perLetter = 0.05F;
 			stream::Speech f; f.rate = T; std::size_t arrived = 0; double now = 0;
 			while (arrived < voice.size() && !r.Can(100, f.SecondsOf())) { now += 0.5 * delay; arrived = std::min(voice.size(), arrived + T / 2); f.sound.assign(voice.begin(), voice.begin() + std::ptrdiff_t(arrived)); }
-			const double beginning = now; std::vector<std::int16_t> mem(stream::Fits(100, T)), left;
+			const double beginning = now; std::vector<std::int16_t> mem(stream::Fits(T)), left;
 			std::copy(f.sound.begin(), f.sound.end(), mem.begin()); f.readSoFar = f.written = f.sound.size();
 			double nextUp = now + 0.5 * delay;
 			for (; !f.Finished(); now += 0.01) {
@@ -185,9 +185,23 @@ int main(int c, char** v)
 			f.sound.resize(T * 2, 5000); f.Refill(mem.data(), mem.size(), T * 2); assert(f.readSoFar == T * 2 && f.times == 1 && f.written == T * 3 + T * 6 / 100 && mem[T * 2 + T * 6 / 100] == 0 && mem[f.written - 1] == 5000);
 			assert(!f.Finished()); f.finishAt = true; f.cursor = static_cast<std::uint32_t>(f.written); assert(f.Finished());
 			f.sound.resize(T * 9, 5000); f.Refill(mem.data(), mem.size(), T * 3); assert(f.written == mem.size() && f.readSoFar == T * 9 - (T * 7 - (T * 6 - (T * 3 + T * 6 / 100))));
-			f.Refill(mem.data(), mem.size(), T * 4); assert(f.readSoFar == f.sound.size());
+			f.Refill(mem.data(), mem.size(), T * 4); assert(f.readSoFar < f.sound.size() && f.written == mem.size());
 		}
-		stream::Pace r; assert(r.Can(20, 0.8F) && !r.Can(20, 0.5F)); r.delay = 2; assert(!r.Can(200, 3)); r.Learn(100, 5, 4, 2); assert(r.delay < 2 && r.perLetter < 0.06F); r.Learn(3, 0, 0, 0);
+		{	// a line longer than the file, and one whose rest was refused: every sample is heard once, in order
+			for (const std::size_t opening : { std::size_t(T), std::size_t(T * 3) }) for (const int refusal : { 0, 1 }) {
+				stream::Speech f; f.rate = T; f.finishAt = true; for (std::size_t i = 0; i < T * 7; ++i) f.sound.push_back(static_cast<std::int16_t>(1000 + i / 100));
+				std::vector<std::int16_t> heard; int files = 0;
+				do {
+					++files; std::vector<std::int16_t> mem(T * 5);
+					f.written = std::min(opening, f.sound.size() - f.base); f.readSoFar = f.base + f.written; f.fits = mem.size();
+					std::copy(f.sound.begin() + std::ptrdiff_t(f.base), f.sound.begin() + std::ptrdiff_t(f.readSoFar), mem.begin());
+					if (files > refusal) for (std::size_t t = 0; !f.Finished(); t += T / 100) { assert(t < mem.size()); f.Refill(mem.data(), f.Room(), t); }
+					heard.insert(heard.end(), mem.begin(), mem.begin() + std::ptrdiff_t(f.written));
+				} while (f.GoOn());
+				assert(heard == f.sound && files >= 2 && files <= 3 && f.times == 0);
+			}
+		}
+		stream::Pace r; assert(r.Can(20, 0.85F) && !r.Can(20, 0.75F)); r.delay = 2; assert(!r.Can(200, 3)); r.Learn(100, 5, 4, 2); assert(r.delay < 2 && r.perLetter < 0.08F); r.Learn(3, 0, 0, 0);
 	}
 	{
 		std::string p; std::map<std::string, std::uint32_t> m;

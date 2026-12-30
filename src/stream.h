@@ -2,6 +2,7 @@
 // A line that starts playing while the rest is still being made. Only sums, without the game: tested in test.cpp.
 // The game opens a file with the beginning of the voice and silence until the end; the rest enters the sound's memory, always ahead of what has played.
 #include <algorithm>
+#include <array>
 #include <atomic>
 #include <cmath>
 #include <cstdint>
@@ -102,6 +103,7 @@ namespace stream
 		std::uint32_t rate{ 0 };
 		std::vector<std::int16_t> sound;    // what already arrived, ready to play
 		std::uint64_t since{ 0 };         // when the first chunk arrived
+		std::size_t base{ 0 };                 // where in the sound the file that is playing starts: a line may need more than one
 		std::size_t readSoFar{ 0 };            // how much sound is already in the game's memory
 		std::size_t written{ 0 };         // where the next one goes
 		std::size_t fits{ 0 };            // how many samples the file the game opened has
@@ -110,7 +112,8 @@ namespace stream
 		bool erased{ false };
 		std::atomic<bool> finishAt{ false };   // everything arrived
 		std::atomic<bool> alive{ false };  // the game is playing and the memory is the expected one
-		std::atomic<bool> doesNotFit{ false }; // the game opened it another way: nothing to complete
+		std::atomic<bool> doesNotFit{ false }; // the game opened it another way: the rest needs a new file
+		std::array<std::uint32_t, 5> opened{};  // how it opened it, for the log: samples, channels, bytes per sample, straight from the disk, position
 		std::atomic<std::uint32_t> cursor{ 0 }, id{ 0xFFFFFFFF };
 
 		// On the sound thread. a_m holds a_fits samples; a_played = the one going out now.
@@ -121,9 +124,7 @@ namespace stream
 			auto remains = sound.size() - readSoFar;
 			const bool delayed = a_played + slack > written;
 			if (!remains || written >= a_fits) {
-				if (written >= a_fits) {
-					readSoFar = sound.size();
-				} else if (!finishAt && !erased && delayed && written > a_played + slack / 3 && written >= ramp) {  // sound is about to run out: fades away, without a click
+				if (written < a_fits && !finishAt && !erased && delayed && written > a_played + slack / 3 && written >= ramp) {  // sound is about to run out: fades away, without a click
 					for (std::size_t k = 0; k < ramp; ++k) {
 						auto& v = a_m[written - ramp + k];
 						v = static_cast<std::int16_t>(v * static_cast<int>(ramp - k) / static_cast<int>(ramp));
@@ -143,8 +144,7 @@ namespace stream
 				erased = true;
 			}
 			if (written >= a_fits) {
-				readSoFar = sound.size();
-				return;
+				return;  // the file is over: the rest goes in the next one
 			}
 			remains = (std::min)(remains, a_fits - written);
 			std::memcpy(a_m + written, sound.data() + readSoFar, remains * sizeof(std::int16_t));
@@ -157,15 +157,32 @@ namespace stream
 			readSoFar += remains;
 			written += remains;
 		}
-		bool Finished() const { return finishAt && readSoFar == sound.size() && cursor >= written; }
+		// How much of the file takes voice. The silence after it is there so that the position is seen going past the last word.
+		std::size_t Room() const { return fits > rate / 2 ? fits - rate / 2 : 0; }
+		bool Finished() const { return ((finishAt && readSoFar == sound.size()) || (Room() && written >= Room())) && cursor >= written; }
+		// What is left goes on in another file. False = there is nothing left worth a file.
+		bool GoOn()
+		{
+			if (finishAt && sound.size() - readSoFar < rate / 5) {
+				return false;
+			}
+			base = readSoFar;
+			written = fits = 0;
+			erased = false;
+			cursor = 0;
+			id = 0xFFFFFFFF;
+			alive = doesNotFit = false;
+			return true;
+		}
+		float Waiting() const { return rate ? static_cast<float>(sound.size() - base) / static_cast<float>(rate) : 0.0F; }
 		float SecondsOf() const { return rate ? static_cast<float>(sound.size()) / static_cast<float>(rate) : 0.0F; }
 	};
 
 	// The pace measured in the previous lines.
 	struct Pace
 	{
-		float perLetter{ 0.06F };  // seconds of speech per letter
-		float delay{ 1.0F };     // seconds to make a second of speech
+		float perLetter{ 0.08F };  // seconds of speech per letter
+		float delay{ 1.15F };    // seconds to make a second of speech; the first line of a session is the slowest
 		void Learn(std::size_t a_letters, float a_secondsOf, float a_restOf, float a_took)
 		{
 			if (a_letters >= 10 && a_secondsOf > 0.5F) {
@@ -183,6 +200,7 @@ namespace stream
 			return a_has >= 0.6F + (std::max)(0.0F, delay * 1.1F - 1.0F) * restOf;
 		}
 	};
-	// The size of the file the game opens: enough for the slowest speech the program sends.
-	inline std::size_t Fits(std::size_t a_letters, std::uint32_t a_rate) { return (std::min)(a_letters / 5 + 6, std::size_t(41)) * a_rate; }
+	// The size of the file the game opens. Always the same: files of 22 seconds are known to open whole, and one of 41 was once refused.
+	// A longer line goes on in the next file.
+	inline std::size_t Fits(std::uint32_t a_rate) { return std::size_t(22) * a_rate; }
 }
