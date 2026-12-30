@@ -60,7 +60,7 @@ Put a `voice.txt` beside `companion.ini` with the numbers of the game's lines th
     worried = 10F0D8_1, 10F0F4_2, 10F104_1
 
 - A line is its form ID in the plugin and which sentence of it. It is the name of the game's voice file: `Sound\Voice\Fallout4.esm\NPCFCurie\001A9707_1.fuz`.
-- The first line of an occasion leads the tone. The other two are optional.
+- The voice follows the first line of an occasion most closely. The other two are optional. What worked best with Codsworth: an ordinary line first, which keeps the voice of the character, then one with the mood of the occasion, then one with another mood.
 - `voices` is the game's voice type, the folder of that file. The first is the usual one. Any other is for a body with a voice of its own, and goes in a folder with its name.
 - `plugin = Name.esp` when the lines are in another plugin than the companion's. `tone` is what goes into `tone.txt`, below.
 - Lines a mod replaced come as the mod has them. A line that is missing, shorter than 0.8 seconds or longer than 15 is skipped, and the log says which.
@@ -74,7 +74,7 @@ The folder it makes has a note, `from-your-game.txt`. While the note is there, t
 
 - `calm` is the one used when nothing else fits. Add one pair for each other occasion you want: `worried`, `cheerful`, `stern`, `urgent`... The file name is the occasion, in a-z, 0-9, `-` and `_`.
 - The model reads the list of occasions and picks one for each reply. The voice copies the character and the tone of that recording, so choose clean lines, 5 to 15 seconds, one speaker, no music, at their original sample rate (44.1 kHz is best). Never join lines in one file.
-- Up to two more recordings per occasion, `calm.2.wav` and `calm.3.wav` with their own `.txt`, bring the voice closer to the character. `calm.wav` leads the tone. More than three in all is ignored.
+- Up to two more recordings per occasion, `calm.2.wav` and `calm.3.wav` with their own `.txt`, bring the voice closer to the character or give it more expression. The voice follows `calm.wav` most closely. More than three in all is ignored.
 - A companion whose voice changes with the body, such as Curie before and after she becomes a synth, can have a folder for that body, named after the game's voice type in small letters: `voices/<id>/robotcurie/calm.wav`. While the game gives them that voice, the folder is used instead. The log names the voice type (`voz do jogo`).
 - `tone.txt` is optional: 31 numbers, in dB, that correct the timbre from 100 to 9000 Hz on a mel scale.
 

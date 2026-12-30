@@ -1,6 +1,8 @@
 ; Which of the game's own lines this companion's voice is made from. Only their numbers: the sound and the words come from the
 ; player's own copy of the game, stay on that PC, and must never be put in a mod.
-; occasion = the line that leads the tone, then up to two more that bring the voice closer.
+; occasion = the line the voice follows most closely, then up to two more.
+; What worked best by ear and by measure: an ordinary line first, which keeps the voice of the character; then a line with the
+; mood of the occasion; then one with another mood. Four lines at once made the voice repeat words now and then.
 ; A line is its form ID in the plugin and which sentence of it, as in the name of the game's voice file (0016FC02_1).
 ; "calm" is needed: it is used when nothing else fits. Add "plugin = Name.esp" if the lines are not in the companion's own plugin.
 
@@ -10,12 +12,12 @@ voices = RobotMrHandy
 tone = -15.4 0.0 0.0 0.0 0.0 0.0 0.0 0.0 0.0 0.0 0.0 0.0 0.0 0.0 0.0 0.0 0.0 0.0 0.0 0.0 0.0 0.0 0.0 0.0 0.0 0.0 0.0 0.0 0.0 0.0 0.0
 
 calm = 16EA7C_1, 16FC02_1, 8E5BD_1
-cheerful = 1717C4_1, 16FC02_1, 1A0E3E_2
-witty = 171794_1, 65F9A_1, 65FF8_1
-impressed = 8E5BD_1, 16FC02_1, 1A0E3E_2
-worried = 8E61B_1, 16EB24_1, 8E5FB_1
-sad = 22415C_1, 16FC02_1, 21A57C_1
-indignant = 16A0C1_1, 16FC02_1, 16AA71_1
-stern = 16A819_1, 16FC02_1, 16A1A5_1
-relieved = 1AC682_1, 169A7C_1, 168B24_1
-urgent = 16A855_1, 16FC02_1, 16A1C9_1
+cheerful = 75D64_1, 51538_1, 5688C_1
+witty = 75D64_1, 51538_1, 5688C_1
+impressed = 75D64_1, 51538_1, 5688C_1
+worried = 75D64_1, 5688C_1, 51538_1
+sad = 75D64_1, 5688C_1, 51538_1
+indignant = 75D64_1, 5BC57_3, 51538_1
+stern = 75D64_1, 5BC57_3, 51538_1
+relieved = 75D64_1, 51538_1, 5688C_1
+urgent = 75D64_1, 5BC57_3, 51538_1
