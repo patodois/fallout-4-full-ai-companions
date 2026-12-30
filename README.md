@@ -30,6 +30,7 @@ Type or say anything. They answer in character, remember what you told them, not
 |---|---|
 | **Just talk** | "What do you make of this place?" "Remember my brother?" Write in any language and they answer in it |
 | **Ask for things** | Follow, wait, attack, pick something up, open a door, trade, get into power armor. They decide in character, so they may say no |
+| **Set out together** | Ask someone to come along and, if they agree, the game pauses and asks you to confirm. A plain "come here" does not do it, and the story still decides who can join you |
 | **Open what is locked** | By the game's own rules: Cait picks locks, Nick Valentine hacks terminals. [You can change who can do what](package/F4SE/Plugins/FullAICompanions/HOW-TO-ADD-A-COMPANION.md#locks-and-terminals) |
 | **Get a hand** | They hand you things, use a Stimpak on you, throw a grenade at the enemy you name, and cook |
 | **Ask what they see** | They look at you, ahead, at the sky or behind you, and tell you about it |
@@ -100,6 +101,8 @@ Do you make mods and only want new lines in the voice of a character? [Quality V
 | **Is the microphone always listening?** | Not unless you choose it. The sound is turned into text on your PC and is never saved or sent |
 | **Where is my key kept?** | In the Windows Credential Manager. Never in the mod, in a save or in a log |
 | **Can I read or change what they remember?** | Yes. It is plain text, in `Documents\My Games\Fallout4\FullAICompanions\memory` |
+| **Can they join me without the question?** | Yes: turn on **Join Without Asking**, under **What They Can Do**. To keep them from joining at all, turn off **May Ask to Travel with You** |
+| **How much of the context is in use?** | It is under **Context Size**, in **AI Model**, for the companion you last talked to |
 | **They know something they should not** | Probably a bug. They should know only what they could have seen, heard or been told |
 | **Can I add another companion?** | Yes, without programming: it is a folder with two text files. [See how](package/F4SE/Plugins/FullAICompanions/HOW-TO-ADD-A-COMPANION.md) |
 

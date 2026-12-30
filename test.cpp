@@ -31,7 +31,7 @@ int main(int c, char** v)
 	if (c == 5 && std::string_view(v[1]) == "/hello") {  // for the tests: writes the introduction and the list of actions as the plugin sends them
 		const auto o = game::Hello();
 		std::ofstream(v[2], std::ios::binary) << o.text << '\n' << o.extra;
-		std::ofstream(v[3], std::ios::binary) << game::Actions(v[4][0] == '1', v[4][1] == '1', v[4][2] == '1') << '\n' << game::ACTION_NOTES;
+		std::ofstream(v[3], std::ios::binary) << game::Actions(v[4][0] == '1', v[4][1] == '1', v[4][2] == '1', false, false, false, false, false, false, v[4][3] != '0') << '\n' << game::ActionNotes(v[4][3] != '0');
 		return 0;
 	}
 	if (c == 4 && std::string_view(v[1]) == "/wav") {  // same: the game's recording as the program receives it
@@ -394,11 +394,17 @@ int main(int c, char** v)
 			assert(lockOf::Refuse(cait, 4, false, "Safe").find("needs its key") != std::string::npos && !lockOf::Refuse(turnedOff, 0, false, "Safe").empty() && lockOf::StateOf(-1).empty());
 			assert(lockOf::RemarkNote(cait).starts_with("You can pick locks. You do not know how to hack") && lockOf::RemarkNote(until).starts_with("You can pick locks up to Advanced. You can hack terminals up to Novice.") && lockOf::RemarkNote(nothing).find("locks or hack") != std::string::npos);
 			assert(game::Actions(true, true, true).find("unlock") == std::string::npos && game::Actions(true, true, true, false, false, false, false, true, false).find("unlock {N}") != std::string::npos);
-			assert(game::Actions(true, true, true, true, true, true, true, true, true).size() < 2000 && std::string(game::ACTION_NOTES).size() + 1 + lockOf::RemarkNote(until).size() < 600);
+			assert(game::Actions(true, true, true, true, true, true, true, true, true).size() < 2000 && game::ActionNotes().size() + 1 + lockOf::RemarkNote(until).size() < 600);
+		}
+		{
+			const auto with = [](bool a_j) { return game::Actions(true, true, true, true, true, true, true, true, true, a_j); };
+			assert(with(false).find("join (") == std::string::npos && with(true).find("go somewhere with them), leave") != std::string::npos && game::ActionNotes(false).find("join") == std::string::npos);
+			assert(game::AnimalActions(true).find("join") == std::string::npos);
 		}
 		assert(game::Actions(false, false, false).ends_with("go home)") && game::Actions(true, false, true).find("catch up") < game::Actions(true, false, true).find("leave settlement") && game::Actions(true, true, true).find('\n') == std::string::npos);
 	}
 	for (int i = 1; i < c; ++i) { auto a = util::ReadWav(*util::Read(v[i])); assert(a); std::printf("%s: %.2f s, %u Hz\n", v[i], a->SecondsOf(), a->rate); }
+	assert(util::ContextUse("Codsworth", 3240, 8000, true) == "Codsworth: 3,240 of 8,000 tokens in use (41%)." && util::ContextUse("Curie", 2968, 12000, false) == "Curie: about 3,000 of 12,000 tokens in use (25%)." && util::ContextUse("Curie", 9000, 4000, true).ends_with("(100%).") && util::ContextUse("", 1, 8000, true).starts_with("Talk to") && util::ContextUse("Curie", 0, 8000, true).starts_with("Talk to"));
 	assert(util::AcceptsTemperature(0, "") && util::AcceptsTemperature(3, "") && util::AcceptsTemperature(5, "") && !util::AcceptsTemperature(6, "") && !util::AcceptsTemperature(7, "") && !util::AcceptsTemperature(8, "") && util::AcceptsTemperature(4, "") && util::AcceptsTemperature(4, "http://127.0.0.1:8080/v1/chat/completions") && !util::AcceptsTemperature(4, "https://x.y/v1/messages/?a=1") && !util::AcceptsTemperature(4, "https://x.y/v1/responses") && !util::AcceptsTemperature(4, "https://api.openai.com/v1/chat/completions"));
 	std::puts("ALL RIGHT");
 }

@@ -9,11 +9,13 @@
 
 namespace game
 {
-	// Everything the game accepts as <do:X>, in the order the model reads it. The last three depend on the menu and on the body.
-	inline std::string Actions(bool a_reach, bool a_armor, bool a_settlement, bool a_handOver = false, bool a_apply = false, bool a_grenade = false, bool a_cook = false, bool a_lock = false, bool a_terminal = false)
+	// Everything the game accepts as <do:X>, in the order the model reads it. Several depend on the menu and on the body.
+	inline std::string Actions(bool a_reach, bool a_armor, bool a_settlement, bool a_handOver = false, bool a_apply = false, bool a_grenade = false, bool a_cook = false, bool a_lock = false, bool a_terminal = false, bool a_join = true)
 	{
 		return std::string("follow, wait, stay close, stay near, stay far (how far you walk from the player), attack {N}, stop fighting, take {N}, open {N} (also use or search), "
-		                   "trade (shows what you carry), give (hands over what the [Situation] says is ready), join (travel together), leave (stop travelling together and go home)") +
+		                   "trade (shows what you carry), give (hands over what the [Situation] says is ready), ") +
+		       (a_join ? "join (become the player's travelling companion, when you are not one and agree to go somewhere with them), " : "") +
+		       "leave (stop travelling together and go home)" +
 		       (a_lock ? ", unlock {N} (pick its lock)" : "") +
 		       (a_terminal ? ", hack {N} (break into a locked terminal)" : "") +
 		       (a_handOver ? ", give {X} (hands the player one of the things the [Situation] says you carry; {X} is its name)" : "") +
@@ -30,7 +32,13 @@ namespace game
 		return std::string("follow (come along), wait (stay, sit), stay close, stay near, stay far, attack {N}, stop fighting, take {N} (fetch it), trade (lets the player reach what you carry), leave (go home)") +
 		       (a_reach ? ", catch up (you were left behind: find a way round to the player)" : "");
 	}
-	constexpr const char* ACTION_NOTES = "Stopping or holding a place is wait; moving on or coming along is follow; distance is how much room they want; ending your journey together is leave.";
+	inline std::string ActionNotes(bool a_join = true)
+	{
+		return std::string("Stopping or holding a place is wait; moving on or coming over to the player is follow; ") + (a_join ? "setting out together when you are not travelling with them is join; " : "") +
+		       "distance is how much room they want; ending your journey together is leave.";
+	}
+	// Ends the sentence "You are not travelling with the player at the moment".
+	constexpr const char* TAKES_JOIN = ". Being asked along is an order to join: if you agree, put that tag first, before any word.";
 
 	// What does not change until the game closes. The words of each language were counted in the texts of the game itself (words.h).
 	inline std::string OfWorld()

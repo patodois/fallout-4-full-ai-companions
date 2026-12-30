@@ -708,7 +708,7 @@
 					"type": "switcher",
 					"id": "bActions:General",
 					"text": "Follow Orders",
-					"help": "Lets the companion act on what you ask: wait, follow, attack an enemy, take or open something, trade, join or leave. Only while travelling with you.",
+					"help": "Lets the companion act on what you ask: wait, follow, attack an enemy, take or open something, trade or leave. Only while travelling with you.",
 					"valueOptions": {
 						"sourceType": "ModSettingBool"
 					}
@@ -718,6 +718,24 @@
 					"id": "bGifts:General",
 					"text": "Gives You Things",
 					"help": "Some companions have something for you now and then, such as water or ammo. The game decides when the next one is ready, 12 to 24 hours after the last; the companion decides when to hand it over. Needs Follow Orders.",
+					"valueOptions": {
+						"sourceType": "ModSettingBool"
+					}
+				},
+				{
+					"type": "switcher",
+					"id": "bAskToJoin:General",
+					"text": "May Ask to Travel with You",
+					"help": "Talk about going somewhere together and a companion who is not travelling with you may ask to come along. The question pauses the game, and nothing changes unless you agree. Only for those the story already lets you recruit. Needs Follow Orders.",
+					"valueOptions": {
+						"sourceType": "ModSettingBool"
+					}
+				},
+				{
+					"type": "switcher",
+					"id": "bJoinWithoutAsking:General",
+					"text": "Join Without Asking",
+					"help": "Skips the question of the option above: the companion joins you as soon as their line ends. Whoever is travelling with you leaves, as when you recruit someone in the game. Needs May Ask to Travel with You.",
 					"valueOptions": {
 						"sourceType": "ModSettingBool"
 					}
@@ -1083,6 +1101,11 @@
 						"step": 1000,
 						"sourceType": "ModSettingFloat"
 					}
+				},
+				{
+					"type": "text",
+					"id": "contextUse",
+					"text": "Talk to a companion to see how much of it they use."
 				},
 				{
 					"type": "text",

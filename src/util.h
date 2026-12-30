@@ -251,6 +251,23 @@ namespace util
 		return std::nullopt;
 	}
 
+	// The line under the context setting: "Codsworth: 3,240 of 8,000 tokens in use (41%)."
+	inline std::string ContextUse(const std::string& a_name, int a_tokens, int a_context, bool a_measured)
+	{
+		const auto n = [](int a_n) {
+			auto s = std::to_string(std::max(a_n, 0));
+			for (auto i = static_cast<std::ptrdiff_t>(s.size()) - 3; i > 0; i -= 3) {
+				s.insert(static_cast<std::size_t>(i), ",");
+			}
+			return s;
+		};
+		if (a_name.empty() || a_tokens <= 0 || a_context <= 0) {
+			return "Talk to a companion to see how much of it they use.";
+		}
+		const auto tokens = a_measured ? a_tokens : (a_tokens + 50) / 100 * 100;
+		return a_name + ": " + (a_measured ? "" : "about ") + n(tokens) + " of " + n(a_context) + " tokens in use (" + std::to_string(std::min<long long>(100, (100LL * tokens + a_context / 2) / a_context)) + "%).";
+	}
+
 	// Only the common format accepts temperature; the models of OpenAI and Anthropic refuse it.
 	inline bool AcceptsTemperature(int a_service, std::string a_addressOf)
 	{

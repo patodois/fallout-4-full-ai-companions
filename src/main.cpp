@@ -13,6 +13,7 @@
 #include "happenings.h"
 #include "talk_box.h"
 #include "called.h"
+#include "question.h"
 #include "photo.h"
 #include "approach.h"
 #include "remarks.h"
@@ -145,7 +146,7 @@ namespace
 	std::atomic<bool> g_actions{ true }, g_affinity{ true }, g_hear{ true }, g_store{ true };
 	std::atomic<std::uint16_t> g_pairOf{ 0 };       // button that goes with View; 0 = shortcut off
 	std::atomic<bool> g_fromController{ false };     // the pair was pressed and has not been served yet
-	std::atomic<bool> g_option{ true }, g_come{ true };
+	std::atomic<bool> g_option{ true }, g_come{ true }, g_askJoin{ true }, g_joinAtOnce{ false };
 	Meeting g_meeting;                         // only the main thread touches it
 
 	std::uintptr_t RVA(std::uintptr_t a_r) { return REL::Module::get().base() + a_r; }
@@ -158,9 +159,20 @@ namespace
 	std::map<std::string, util::Heard> g_heard;     // what each one heard that has not entered a conversation yet
 	std::atomic<std::uint32_t> g_loadId{ 1 };          // changes with every save loaded: what arrives from before is thrown away
 
+	// How much of the context each one uses, as the program beside says. Shown in the menu, under the setting.
+	struct Use
+	{
+		int tokens{ 0 }, limit{ 0 };
+		bool fixed{ false }, measured{ false };  // fixed = the size chosen in the menu does not count
+	};
+	std::map<std::string, Use> g_use;                 // same lock
+	std::string g_useAsked;                           // UI thread and main thread: under the same lock
+
 	void ForgetEverything()
 	{
 		std::scoped_lock l(g_memoryGuard);
+		g_use.clear();
+		g_useAsked.clear();
 		++g_loadId;
 		g_session.clear();
 		g_remember.clear();
@@ -304,11 +316,12 @@ namespace
 		const int ofThis = g_dressed;  // whose body and orders these are
 		const bool speech = Speech(ofThis);
 		const auto knows = Unlock(ofThis);
+		const bool ofJoin = turnOn("bAskToJoin")[0] == '1';
 		// In the order of the menu. Empty = the player's.
 		constexpr const char* LANGUAGES[]{ "", "English", "Brazilian Portuguese", "Spanish", "French", "German", "Italian", "Polish", "Russian", "Simplified Chinese", "Japanese", "Korean" };
 		const auto l = static_cast<std::size_t>(std::atoi(MenuValue("iLanguage", "0").c_str()));
 		return "Model.kind="s + (UsesAccount() ? "account" : UsesPlan() ? "chatgpt" : "chat") + "\nModel.url=" + url + "\nModel.model=" + model + "\nModel.language=" + LANGUAGES[l < std::size(LANGUAGES) ? l : 0] + "\nLimits.perMinute=" + number("fPerMinute", 12) + "\nLimits.perSession=" + number("fPerSession", 300) + "\nModel.costLog=" + turnOn("bCostLog") +
-		       "\nModel.temperature=" + MenuValue("fModelTemperature", "1.0") + "\nGame.actions=" + turnOn("bActions") + "\nBody.speech=" + (speech ? "1" : "0") + "\nGame.actionList=" + (speech ? game::Actions(turnOn("bCatchUp")[0] == '1', world::FitsPowerArmor(Actor(ofThis)), turnOn("bDestination")[0] == '1', hands::g_handOver, hands::g_apply, hands::g_grenade, hands::g_cook, knows.enabled && knows.locks, knows.enabled && knows.terminals) : game::AnimalActions(turnOn("bCatchUp")[0] == '1')) + "\nGame.actionNotes=" + game::ACTION_NOTES + (speech ? " " + lockOf::RemarkNote(knows) : ""s) + "\nGame.sight=" + turnOn("bSight") + "\nGame.feelings=" + turnOn("bAffinity") + "\nGame.nobodyKnows=" + (KnowsSecrets(ofThis) ? "0" : turnOn("bSecrets")) + "\nMemory.enabled=" + turnOn("bMemory") + "\nMemory.aboutPlayer=" + turnOn("bAboutPlayer") + "\nGame.mirror=" + turnOn("bMirror") + "\nGame.lookAround=" + turnOn("bLookAround") + Transcription() + "\nVoice.device=" + (MenuValue("iVoiceDevice", "0") == "1" ? "cpu" : "gpu") + "\nVoice.gpu=" + MenuValue("iCardPriority", "0") + "\nModel.context=" + number("fContext", 8000) + "\nVoice.maxSeconds=" + number("fAnswerSeconds", 60) + "\nVoice.temperature=" + MenuValue("fTemperature", "1.8") + "\nVoice.stream=" + (g_noChunks ? "0" : turnOn("bStream")) +
+		       "\nModel.temperature=" + MenuValue("fModelTemperature", "1.0") + "\nGame.actions=" + turnOn("bActions") + "\nBody.speech=" + (speech ? "1" : "0") + "\nGame.actionList=" + (speech ? game::Actions(turnOn("bCatchUp")[0] == '1', world::FitsPowerArmor(Actor(ofThis)), turnOn("bDestination")[0] == '1', hands::g_handOver, hands::g_apply, hands::g_grenade, hands::g_cook, knows.enabled && knows.locks, knows.enabled && knows.terminals, ofJoin) : game::AnimalActions(turnOn("bCatchUp")[0] == '1')) + "\nGame.actionNotes=" + game::ActionNotes(ofJoin) + (speech ? " " + lockOf::RemarkNote(knows) : ""s) + "\nGame.sight=" + turnOn("bSight") + "\nGame.feelings=" + turnOn("bAffinity") + "\nGame.nobodyKnows=" + (KnowsSecrets(ofThis) ? "0" : turnOn("bSecrets")) + "\nMemory.enabled=" + turnOn("bMemory") + "\nMemory.aboutPlayer=" + turnOn("bAboutPlayer") + "\nGame.mirror=" + turnOn("bMirror") + "\nGame.lookAround=" + turnOn("bLookAround") + Transcription() + "\nVoice.device=" + (MenuValue("iVoiceDevice", "0") == "1" ? "cpu" : "gpu") + "\nVoice.gpu=" + MenuValue("iCardPriority", "0") + "\nModel.context=" + number("fContext", 8000) + "\nVoice.maxSeconds=" + number("fAnswerSeconds", 60) + "\nVoice.temperature=" + MenuValue("fTemperature", "1.8") + "\nVoice.stream=" + (g_noChunks ? "0" : turnOn("bStream")) +
 		       (turnOn("bGestures")[0] == '1' ? "\nBody.look=1" + (turnOn("bCome")[0] == '1' ? "\nBody.come=1"s : ""s) + Body::List() : "\nBody.look=0") + Body::Voice() + "\n";
 	}
 
@@ -357,6 +370,9 @@ namespace
 		g_store = read("bMemory", 1) != 0;
 		g_option = a.active && read("bTalkOption", 1) != 0;
 		g_come = read("bCome", 1) != 0;
+		g_askJoin = read("bAskToJoin", 1) != 0;
+		world::g_mayJoin = g_askJoin && g_actions;
+		g_joinAtOnce = read("bJoinWithoutAsking", 0) != 0;
 		g_list = read("iShortcutWho", 0) != 0;
 		g_standingOnes = read("bStandingOnes", 0) != 0;
 		g_body = read("bGestures", 1) != 0;
@@ -824,6 +840,82 @@ namespace
 		OnGameThread([settings = g_settings, t = std::move(a_t)] { Notify(settings, t.c_str()); });
 	}
 
+	// The companion wants to travel with the player. Nothing changes until the player says yes on their own screen, unless the menu says to skip the question. Main thread only.
+	struct Wish
+	{
+		int whom{ -1 };
+		std::uint32_t turn{ 0 };
+		std::uint64_t since{ 0 };
+	} g_wish;
+
+	std::string WantsToJoin(std::uint32_t a_id, const RE::Actor* a_it)
+	{
+		if (!g_askJoin) {
+			return "nothing: there is no such action.";
+		}
+		if (a_id == g_remarking) {  // neither the question nor a change of companion ever comes out of nowhere
+			return "nothing: that is for when the player talks to you about it.";
+		}
+		if (auto s = world::MayNotJoin(a_it); !s.empty()) {
+			return s;
+		}
+		g_wish = { g_whom, a_id, GetTickCount64() };
+		return {};
+	}
+
+	// Waits for the end of the line and for a quiet moment: no menu, fight or scene of the game in the way.
+	void AskToJoin()
+	{
+		if (g_wish.whom < 0) {
+			return;
+		}
+		const auto now = GetTickCount64();
+		const auto a = Actor(g_wish.whom);
+		const auto j = RE::PlayerCharacter::GetSingleton();
+		if (!g_inGame || !j || !g_askJoin || g_wish.turn != g_turn || !IsNearby(a) || now - g_wish.since > 45000) {
+			logger::info("join: let go before asking");
+			g_wish = {};
+			return;
+		}
+		{
+			std::scoped_lock l(g_queueGuard);
+			if (!g_queueOf.empty()) {
+				return;
+			}
+		}
+		const auto ui = RE::UI::GetSingleton();
+		if (g_waiting || now < g_busy + 600 || ScreenOpen() || !ui || ui->GetMenuOpen("WorkshopMenu") || ui->GetMenuOpen("MessageBoxMenu") || world::InCombat(a) || world::InCombat(j) || a->GetCurrentScene() || j->GetCurrentScene()) {
+			return;
+		}
+		const int whom = std::exchange(g_wish, {}).whom;
+		if (auto s = world::MayNotJoin(a); !s.empty()) {
+			world::g_done = std::move(s);
+			return;
+		}
+		const auto& name = g_everyone[static_cast<std::size_t>(whom)].c.name;
+		const auto other = world::WhoGivesWay(a);
+		if (g_joinAtOnce) {
+			world::g_done = world::Join(a, false);
+			logger::info("join: without asking -> {}; gives way: {}", world::g_done, other.empty() ? "nobody" : other);
+			if (world::g_done.starts_with("you joined")) {
+				Notify(g_settings, (name + " is now travelling with you.").c_str());
+			}
+			return;
+		}
+		const bool ok = question::Ask(name + " wants to travel with you." + (other.empty() ? ""s : "\n\n" + other + " will stop travelling with you."), "Travel together", "Not now",
+			[whom, loadId = g_loadId.load()](std::uint32_t a_button) {
+				OnGameThread([=] {
+					const auto it = Actor(whom);
+					if (!g_inGame || loadId != g_loadId || !it) {
+						return;
+					}
+					world::g_done = a_button == 0 ? world::Join(it, true) : "you asked the player to travel together and they said not now.";
+					logger::info("join: button {} -> {}", a_button, world::g_done);
+				});
+			});
+		logger::info("join: {}; gives way: {}", ok ? "asked" : "the game has no message box yet", other.empty() ? "nobody" : other);
+	}
+
 	// The model asked for something. One action and one feeling per answer, and nothing if the player already said something else or loaded a save.
 	void Action(std::uint32_t a_id, const std::string& a_t)
 	{
@@ -842,8 +934,13 @@ namespace
 			}
 			if (a_t == "do follow" && g_come && g_body && !world::Travels(c) && !world::InCombat(c) && g_meeting.ComeOver()) {
 				// "Come here" to someone who does not travel with the player: they cannot follow, but they can come closer.
-				world::g_done = "you came over to the player. You are not travelling together: that takes join.";
+				world::g_done = "you came over to the player. You are not travelling together"s + (g_askJoin ? ": that takes join." : ".");
 				logger::info("action: follow -> comes to the player, without becoming a travelling companion");
+				return;
+			}
+			if (a_t == "do join") {
+				world::g_done = WantsToJoin(a_id, c);
+				logger::info("action: join -> {}", world::g_done.empty() ? "when the line ends" : world::g_done);
 				return;
 			}
 			world::g_done = Speech(g_whom) ? hands::Ask(c, j, a_t.substr(3)) : ""s;  // the dog has no hands
@@ -928,6 +1025,19 @@ namespace
 				logger::info("{}, link {}", q.text, q.id);
 				if (!q.extra.empty()) {
 					NotifyLater(q.extra);
+				}
+				continue;
+			}
+			if (q.kind == channel::kUse) {
+				std::scoped_lock l(g_memoryGuard);
+				Use u;
+				int fixed = 0, measured = 0;
+				if (q.id == g_loadId && Companion::ValidId(q.text) && sscanf_s(q.extra.c_str(), "%d\t%d\t%d\t%d", &u.tokens, &u.limit, &fixed, &measured) == 4) {
+					u.fixed = fixed != 0;
+					u.measured = measured != 0;
+					if (auto& mine = g_use[q.text]; u.measured || !mine.measured) {
+						mine = u;
+					}
 				}
 				continue;
 			}
@@ -1698,6 +1808,90 @@ namespace
 		}).detach();
 	}
 
+	int Whole(const RE::Scaleform::GFx::Value& a_v)  // the library can only read the number with a comma
+	{
+		static_assert(sizeof(a_v) == 0x20);
+		return *reinterpret_cast<const int*>(reinterpret_cast<const char*>(&a_v) + 0x10);
+	}
+
+	// Whose use the menu shows: who the player last spoke with, or else who travels with them.
+	int ContextWhom()
+	{
+		if (const int w = g_whom; w >= 0 && w < static_cast<int>(g_everyone.size()) && Actor(w)) {
+			return w;
+		}
+		for (int i = 0; i < static_cast<int>(g_everyone.size()); ++i) {
+			if (const auto a = TurnedOff(i) ? nullptr : Actor(i); a && Speech(i) && world::Travels(a)) {
+				return i;
+			}
+		}
+		return -1;
+	}
+
+	void AskForUse(const std::string& a_id)
+	{
+		{
+			std::scoped_lock l(g_memoryGuard);
+			if (g_use.contains(a_id) || std::exchange(g_useAsked, a_id) == a_id) {
+				return;
+			}
+		}
+		std::thread([a_id, moment = a_id + "\n" + When(a_id) + "\n"] {
+			std::scoped_lock l(g_pipeGuard);
+			if (TurnOn()) {
+				channel::SendTo(g_outbound, { channel::kPreferences, 0, ProgramSettings(), {} });
+				channel::SendTo(g_outbound, { channel::kMeasure, 0, {}, moment });
+			}
+		}).detach();
+	}
+
+	// The MCM has no text that changes: while its page is on the screen, the line under the setting is written here.
+	void ShowContextUse()
+	{
+		const auto ui = RE::UI::GetSingleton();
+		const auto menu = ui && ui->GetMenuOpen("PauseMenu") ? ui->GetMenu("PauseMenu") : nullptr;
+		if (!menu || !menu->uiMovie) {
+			return;
+		}
+		RE::Scaleform::GFx::Value list, all, one, v;
+		if (!menu->uiMovie->GetVariable(&list, "root.mcm_loader.content.mcmMenu.configPanel_mc.configList_mc") || !list.IsObject() || !list.GetMember("entryList", &all) || !all.GetMember("length", &v)) {
+			return;
+		}
+		const int n = v.IsNumber() ? static_cast<int>(v.GetNumber()) : v.IsInt() || v.IsUInt() ? Whole(v) : 0;
+		int chosen = 0;
+		for (int i = 0; i < std::min(n, 200); ++i) {
+			if (!all.GetMember(std::to_string(i).c_str(), &one) || !one.IsObject() || !one.GetMember("id", &v) || !v.IsString()) {
+				continue;
+			}
+			const std::string id(v.GetString());
+			if (id == "fContext:General" && one.GetMember("value", &v)) {
+				chosen = v.IsNumber() ? static_cast<int>(v.GetNumber()) : v.IsInt() || v.IsUInt() ? Whole(v) : 0;
+			} else if (id == "contextUse") {
+				const int whom = g_inGame ? ContextWhom() : -1;
+				Use u;
+				std::string name;
+				if (whom >= 0) {
+					const auto& who = g_everyone[static_cast<std::size_t>(whom)].c;
+					if (Speech(whom)) {  // an animal is only measured
+						AskForUse(who.id);
+					}
+					name = world::Name(Actor(whom)->data.objectReference);
+					std::scoped_lock l(g_memoryGuard);
+					if (const auto it = g_use.find(who.id); it != g_use.end()) {
+						u = it->second;
+					}
+				}
+				const auto text = util::ContextUse(name, u.tokens, u.fixed || (u.limit && u.limit < chosen) ? u.limit : chosen, u.measured);
+				if (one.GetMember("text", &v) && v.IsString() && text != v.GetString()) {
+					v = text.c_str();
+					one.SetMember("text", v);
+					list.Invoke("UpdateList");
+				}
+				return;
+			}
+		}
+	}
+
 	void SayTo(int a_who, std::string a_text, bool a_spoken)
 	{
 		const auto id = g_everyone[static_cast<std::size_t>(a_who)].c.id;
@@ -2007,6 +2201,10 @@ namespace
 				g_subtitle = g_subtitle ? g_subtitle + 20 : 0;
 				g_meeting.Pause(20);
 				play.began += 20;
+				if (static std::uint64_t shown = 0; GetTickCount64() - shown >= 250) {  // the menu is only there while the game is paused
+					shown = GetTickCount64();
+					OnGameThread(ShowContextUse);
+				}
 				std::scoped_lock l(g_scheduleGuard);
 				for (auto& m : g_schedule) {
 					m.when += 20;
@@ -2098,6 +2296,7 @@ namespace
 					Stared();
 					Liked();
 					hands::Step(RE::PlayerCharacter::GetSingleton());
+					AskToJoin();
 					Walk();
 					Happenings();
 				});
@@ -2398,12 +2597,6 @@ namespace
 		}
 	};
 
-	int Whole(const RE::Scaleform::GFx::Value& a_v)  // the library can only read the number with a comma
-	{
-		static_assert(sizeof(a_v) == 0x20);
-		return *reinterpret_cast<const int*>(reinterpret_cast<const char*>(&a_v) + 0x10);
-	}
-
 	// The MCM only hides by a switch: this one keeps whether the current service accepts temperature. Reads and writes in the MCM itself, which has not saved the file yet.
 	class ServiceChanged : public RE::Scaleform::GFx::FunctionHandler
 	{
@@ -2416,16 +2609,16 @@ namespace
 			}
 			RE::Scaleform::GFx::Value q[3], n, e;
 			q[0] = "FullAICompanions";
-			q[1] = "iServico:General";
+			q[1] = "iService:General";
 			if (!m->Invoke("root.mcm.GetModSettingInt", &n, q, 2)) {
 				logger::warn("menu: could not read the service");
 				return;
 			}
-			q[1] = "sEndereco:General";
+			q[1] = "sAddress:General";
 			m->Invoke("root.mcm.GetModSettingString", &e, q, 2);
 			const int service = n.IsNumber() ? static_cast<int>(n.GetNumber()) : n.IsInt() || n.IsUInt() ? Whole(n) : 0;
 			const bool valid = util::AcceptsTemperature(service, e.IsString() ? std::string(e.GetString()) : std::string());
-			q[1] = "bTempVale:General";
+			q[1] = "bTemperatureCounts:General";
 			q[2] = valid;
 			const bool ok = m->Invoke("root.mcm.SetModSettingBool", nullptr, q, 3);
 			logger::info("menu: service {}, temperature {}{}", service, valid ? "shown" : "hidden", ok ? "" : " (could not keep it)");
@@ -2544,6 +2737,7 @@ namespace
 			}
 			world::g_list.clear();
 			world::g_done.clear();
+			g_wish = {};
 			g_trail.clear();
 			events::Forget();
 			g_facts.clear();

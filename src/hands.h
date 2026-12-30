@@ -64,17 +64,17 @@ namespace hands
 	{
 		using T = RE::ENUM_FORM_ID;
 		switch (a_f->GetFormType()) {
-		case T::kALCH: return world::Var(static_cast<RE::AlchemyItem*>(a_f));
-		case T::kWEAP: return world::Var(static_cast<RE::TESObjectWEAP*>(a_f));
-		case T::kMISC: return world::Var(static_cast<RE::TESObjectMISC*>(a_f));
-		case T::kINGR: return world::Var(static_cast<RE::IngredientItem*>(a_f));
-		case T::kAMMO: return world::Var(static_cast<RE::TESAmmo*>(a_f));
+		case T::kALCH: return world::As("Form", static_cast<RE::AlchemyItem*>(a_f));
+		case T::kWEAP: return world::As("Form", static_cast<RE::TESObjectWEAP*>(a_f));
+		case T::kMISC: return world::As("Form", static_cast<RE::TESObjectMISC*>(a_f));
+		case T::kINGR: return world::As("Form", static_cast<RE::IngredientItem*>(a_f));
+		case T::kAMMO: return world::As("Form", static_cast<RE::TESAmmo*>(a_f));
 		default: return {};
 		}
 	}
 	inline bool TakeOut(RE::Actor* a_from, RE::TESForm* a_f, int a_n, RE::TESObjectREFR* a_stop, bool a_silent)
 	{
-		return world::CallOut(a_from, "Actor", "RemoveItem", { Thing(a_f), world::Var(a_n), world::Var(a_silent), a_stop ? world::Var(a_stop) : RE::BSScript::Variable{} });
+		return world::CallOut(a_from, "Actor", "RemoveItem", { Thing(a_f), world::Var(a_n), world::Var(a_silent), a_stop ? world::As("ObjectReference", a_stop) : RE::BSScript::Variable{} });
 	}
 
 	// ------------------------------------------------------------ cooking
@@ -430,11 +430,11 @@ namespace hands
 		if (t.build == Build::Cook) {
 			const auto r = t.target.get();
 			if (!r || !r->Get3D() || now - t.since > 45000) {
-				world::CallOut(world::Followers(), "FollowersScript", "FollowerFollow", { world::Var(a) });
+				world::CallOut(world::Followers(), "FollowersScript", "FollowerFollow", { world::As("Actor", a) });
 				return Finish("nothing: you could not get to the cooking station.");
 			}
 			if (world::InCombat(a)) {
-				world::CallOut(world::Followers(), "FollowersScript", "FollowerFollow", { world::Var(a) });
+				world::CallOut(world::Followers(), "FollowersScript", "FollowerFollow", { world::As("Actor", a) });
 				return Finish("you had to leave the cooking: a fight broke out.");
 			}
 			if (t.step == 0) {
@@ -445,7 +445,7 @@ namespace hands
 				return;
 			}
 			const auto v = MenuOf(a, j);
-			world::CallOut(world::Followers(), "FollowersScript", "FollowerFollow", { world::Var(a) });
+			world::CallOut(world::Followers(), "FollowersScript", "FollowerFollow", { world::As("Actor", a) });
 			if (std::none_of(v.begin(), v.end(), [&](const Dish& p) { return p.r == t.recipe; })) {
 				return Finish("nothing: some of the ingredients were gone.");
 			}

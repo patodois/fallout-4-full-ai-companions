@@ -2,6 +2,7 @@
 // What the companion notices of the game and what they can do in it. All on the main thread.
 // The actions use the game's own scripts and functions, with its rules: affinity with the tastes and the wait of each
 // companion, dismissal, distance, orders. Addresses: Fallout 4 1.10.163.
+#include "game.h"
 #include "lock.h"
 #include "pointing.h"
 #include "trail.h"
@@ -82,6 +83,21 @@ namespace world
 		const auto vm = Machine();
 		const Arguments a(std::move(a_v));
 		return vm && vm->DispatchStaticCall(a_script, a_f, a.Stop(), NoReturn());
+	}
+
+	// A character, place or item handed to a script. The game refuses the whole call, with nothing but a line in its script log, unless the value
+	// carries exactly the type the function declares: Codsworth is a "CodsworthReferenceScript", and "Actor" is what they ask for.
+	template <class T>
+	RE::BSScript::Variable As(const char* a_type, T* a_v)
+	{
+		static_assert(sizeof(RE::BSScript::Variable) == 16);  // type, then value
+		auto v = Var(a_v);
+		const auto vm = Machine();
+		RE::BSTSmartPointer<RE::BSScript::ObjectTypeInfo> type;
+		if (vm && v.is<RE::BSScript::Object>() && vm->GetScriptObjectType(a_type, type) && type) {
+			*reinterpret_cast<const void**>(&v) = type.get();
+		}
+		return v;
 	}
 
 	// Function of a script already attached to a character or to a quest.
@@ -832,6 +848,8 @@ namespace world
 	}
 
 	// What changes little. Clothes and pocket only enter when they changed or when the subject asks: the rest of the time they distract the model.
+	inline std::atomic<bool> g_mayJoin{ true };  // orders and joining are on in the menu
+	std::string MayNotJoin(const RE::Actor* a_me);
 	inline std::string Fixed(RE::Actor* a_me, RE::PlayerCharacter* a_j, const std::string& a_saying, std::uint32_t a_loadId)
 	{
 		static std::map<std::uint32_t, std::string> before;  // per companion
@@ -845,7 +863,7 @@ namespace world
 			const auto f = ValueOf(a_me, 0x344);  // FollowerState: 1 follows, 2 waits
 			s += f && *f == 2 ? " You are travelling with the player, but waiting here as told." : " You are travelling with the player and following them.";
 		} else {
-			s += " You are not travelling with the player at the moment.";
+			s += MayNotJoin(a_me).empty() ? " You are not travelling with the player at the moment"s + (g_mayJoin ? game::TAKES_JOIN : ".") : " You are not travelling with the player at the moment, and the time to join them has not come.";
 		}
 		if (const auto a = Pieces(a_me); !a.empty()) {
 			s += fmt::format(FMT_STRING(" Your robot body has: {}."), a);
@@ -1076,6 +1094,44 @@ namespace world
 
 	inline bool OfDogmeat(const RE::Actor* a_it) { return a_it->race && a_it->race->GetFormID() == 0x1D698; }
 
+	// The same three checks the game's own dialogue makes before it lets someone be picked up: the story released them, nothing forbids it now,
+	// and they are not the companion already. Empty = they may join.
+	inline std::string MayNotJoin(const RE::Actor* a_me)
+	{
+		if (Travels(a_me) || InTheFaction(a_me, 0x23C01)) {
+			return "you were already travelling together.";
+		}
+		return !InTheFaction(a_me, 0xA1B85) || InTheFaction(a_me, 0x75D56) ? "you could not join: the time for that has not come yet." : "";
+	}
+	// Who the game sends home when someone new joins: the companion and the dog, each in their own place of the Followers quest.
+	inline std::string WhoGivesWay(const RE::Actor* a_me)
+	{
+		const auto q = Followers();
+		std::string s;
+		for (const std::uint32_t alias : { 0U, 5U }) {
+			RE::ObjectRefHandle h;
+			if (q) {
+				reinterpret_cast<RE::ObjectRefHandle* (*)(const RE::TESQuest*, RE::ObjectRefHandle*, std::uint32_t)>(Rva(0x5DCF60))(q, &h, alias);
+			}
+			const auto r = h.get();
+			if (const auto n = r && r.get() != a_me ? Name(r->data.objectReference) : ""s; !n.empty()) {
+				s += (s.empty() ? "" : " and ") + n;
+			}
+		}
+		return s;
+	}
+	// The game's own way in: it says goodbye to the previous one, lets the player choose their settlement and tells every script about the change.
+	inline std::string Join(RE::Actor* a_me, bool a_asked)
+	{
+		if (auto s = MayNotJoin(a_me); !s.empty()) {
+			return s;
+		}
+		const auto q = Followers();
+		const bool ok = OfDogmeat(a_me) ? CallOut(q, "FollowersScript", "SetDogmeatCompanion", { As("Actor", a_me) }) :
+		                                  CallOut(q, "FollowersScript", "SetCompanion", { As("Actor", a_me), Var(true), Var(true), Var(false) });
+		return !ok ? "nothing happened." : a_asked ? "you asked the player to travel together and they said yes." : "you joined the player: you are travelling together now.";
+	}
+
 	// Returns what happened, so the model knows. a_that comes from the model: only what is here exists.
 	inline std::string Build(RE::Actor* a_me, RE::PlayerCharacter* a_j, const std::string& a_that, const lockOf::Knows& a_knows = {})
 	{
@@ -1083,30 +1139,18 @@ namespace world
 		auto verb = a_that.substr(0, cutAt);
 		const auto restOf = cutAt == a_that.npos ? ""s : a_that.substr(cutAt + 1);
 		const auto q = Followers();
-		if (verb == "join") {
-			if (Travels(a_me)) {
-				return "you were already travelling together.";
-			}
-			if (!InTheFaction(a_me, 0xA1B85) || InTheFaction(a_me, 0x75D56)) {  // only whoever the story already released
-				return "you could not join: the time for that has not come yet.";
-			}
-			if (OfDogmeat(a_me)) {
-				return CallOut(q, "FollowersScript", "SetDogmeatCompanion", { Var(a_me) }) ? "you joined the player." : "nothing happened.";
-			}
-			return CallOut(q, "FollowersScript", "SetCompanion", { Var(a_me), Var(true), Var(true), Var(false) }) ? "you joined the player." : "nothing happened.";
-		}
 		if (!Travels(a_me)) {
 			return "nothing: you only take orders while travelling with the player.";
 		}
 		if (verb == "leave" && restOf == "settlement" && g_destination) {
 			// The same list as the game's when dismissing someone; with no settlement to take them, the script itself sends them home.
-			return CallOut(q, "FollowersScript", "DismissCompanion", { Var(a_me), Var(true), Var(false) }) ? "you stopped travelling with the player, who is choosing where you will live." : "nothing happened.";
+			return CallOut(q, "FollowersScript", "DismissCompanion", { As("Actor", a_me), Var(true), Var(false) }) ? "you stopped travelling with the player, who is choosing where you will live." : "nothing happened.";
 		}
 		if (verb == "leave" && OfDogmeat(a_me)) {  // they have a place of their own in the game's list
 			return CallOut(q, "FollowersScript", "DismissDogmeatCompanion", { Var(false), Var(false) }) ? "you stopped going along with the player and headed home." : "nothing happened.";
 		}
 		if (verb == "leave") {
-			return CallOut(q, "FollowersScript", "DismissCompanion", { Var(a_me), Var(false), Var(false) }) ? "you stopped travelling with the player and headed home." : "nothing happened.";
+			return CallOut(q, "FollowersScript", "DismissCompanion", { As("Actor", a_me), Var(false), Var(false) }) ? "you stopped travelling with the player and headed home." : "nothing happened.";
 		}
 		if (verb == "trade") {
 			return CallOut(a_me, "Actor", "OpenInventory", { Var(false) }) ? "you showed the player what you carry." : "nothing happened.";
@@ -1137,13 +1181,13 @@ namespace world
 			// A step behind the player, where they are not looking, and from there to the nearest firm ground.
 			const auto g = a_j->data.angle.z;
 			const auto target = static_cast<RE::TESObjectREFR*>(a_j);
-			const bool went = CallOut(a_me, "Actor", "MoveTo", { Var(target), Var(std::sin(g) * -120.0F), Var(std::cos(g) * -120.0F), Var(0.0F), Var(false) });
+			const bool went = CallOut(a_me, "Actor", "MoveTo", { As("ObjectReference", target), Var(std::sin(g) * -120.0F), Var(std::cos(g) * -120.0F), Var(0.0F), Var(false) });
 			return went && CallOut(a_me, "Actor", "MoveToNearestNavmeshLocation", {}) ? "you found another way round and are beside the player again." : "nothing happened.";
 		}
 		if (a_that == "stop fighting") {
 			return CallOut(a_me, "Actor", "StopCombat", {}) ? "you stopped fighting." : "nothing happened.";
 		}
-		const auto simple = [&](const char* a_f, const char* a_r) { return CallOut(q, "FollowersScript", a_f, { Var(a_me) }) ? a_r : "nothing happened."; };
+		const auto simple = [&](const char* a_f, const char* a_r) { return CallOut(q, "FollowersScript", a_f, { As("Actor", a_me) }) ? a_r : "nothing happened."; };
 		if (a_that == "follow") {
 			return simple("FollowerFollow", "you are following the player.");
 		}

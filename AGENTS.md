@@ -30,6 +30,7 @@ The project is called Fallout 4 Full AI Companions. Files, folders and settings 
 | `src/trail.h` | Where both have just been |
 | `src/radio.h`, `music.h` | What is playing on the radio |
 | `src/talk_box.h`, `edit.h` | The text box |
+| `src/question.h` | A question on screen that pauses the game, in the game's own message box |
 | `src/controller.h`, `option.h` | The controller shortcut, and "Talk (AI)" on screen |
 | `src/companion.h` | Reading a character's folder |
 | `src/xwm.h` | The game's recordings into WAV |
@@ -45,7 +46,7 @@ Everything is in English: names, comments, log lines, setting names, file names 
 
 1. **The game thread is sacred.** No network, disk or model work in the game's main thread. Work that repeats is a few reads, not a scan. The camera for pictures exists only for the frame of the picture.
 2. **Every feature has an option in the menu**: the entry in `config.json`, its default in `settings.ini`, and the code that reads it. All three, or it does not work. Keep existing ids, or players lose their settings.
-3. **A character is a folder**, not code: `package/F4SE/Plugins/FullAICompanions/companions/<id>/`, plus one switch in the menu, `bWho_<id>`. A character that is off is the game's own character: ask `Ator`, never the game directly, so that it stays that way.
+3. **A character is a folder**, not code: `package/F4SE/Plugins/FullAICompanions/companions/<id>/`, plus one switch in the menu, `bWho_<id>`. A character that is off is the game's own character: ask `Actor()`, never the game directly, so that it stays that way.
 4. **Profiles** are in English, in your own words, about 300 of them, adult characters only. Never paste lines from the game. Keep out whatever the game or another mod can change: clothes, weapons, parts, who is alive, what happened in the story, who the player is.
 5. **Never commit** keys, recordings, voice samples, anything taken from the game's files, or paths of your own PC. Nothing the player says goes into a log.
 6. **Text for the model:** state facts and let it decide. Do not force length, questions or mood, do not give sample lines, and do not claim what the game or another mod may change. What `game.h` sends stays identical between lines, so the provider can cache it.
@@ -57,9 +58,9 @@ Everything is in English: names, comments, log lines, setting names, file names 
 
 - **A new companion:** two text files and one switch. Follow `HOW-TO-ADD-A-COMPANION.md`.
 - **A new option:** the three places of rule 2. The help text says what it does in plain words, not how it works.
-- **A new event to notice:** a line in the table of `src/facts.h`, or a listener and a case in `Diz`, in `src/happenings.h`. `facts.h` merges events per companion and names the menu option of each group.
-- **A new action:** its name and meaning in `src/game.h`, what it does in `src/world.h` (or `src/hands.h` when it takes a few seconds), always through the game's own functions, with a line for how it ended.
-- **Who can open locks or hack terminals:** `locks=` and `terminals=` in each `companion.ini`; the values are in `HOW-TO-ADD-A-COMPANION.md`. The words the model reads are in `src/lock.h`, with tests in `test.cpp`. How the game does it is `Arromba` in `src/world.h`: the game's order event for who the game allows, its own scene for the others.
+- **A new event to notice:** a line in the table of `src/facts.h`, or a listener and a case in `Say`, in `src/happenings.h`. `facts.h` merges events per companion and names the menu option of each group.
+- **A new action:** its name and meaning in `src/game.h`, what it does in `src/world.h` (or `src/hands.h` when it takes a few seconds), always through the game's own functions, with a line for how it ended. A character, place or item given to a script goes through `As("Actor", ...)`, with exactly the type that function declares: with any other the game refuses the call and says so only in `Papyrus.0.log`. So check in the game that the thing happened, not only that the call went out.
+- **Who can open locks or hack terminals:** `locks=` and `terminals=` in each `companion.ini`; the values are in `HOW-TO-ADD-A-COMPANION.md`. The words the model reads are in `src/lock.h`, with tests in `test.cpp`. How the game does it is `Pick` in `src/world.h`: the game's order event for who the game allows, its own scene for the others.
 - **The voice while it is still being made:** `src/stream.h` decides when there is enough to start and has the tests; `src/sound.h` writes what arrives into the sound the game is playing. Where the game does not allow it, whole sentences are used until it closes.
 - **Names the microphone should get right:** `speech-names.txt`, one per line. Misheard names are found by their sound, in `program/names.h` of the framework: never add lists of mistakes for one name. `everyday-words.txt` holds the words of the game's own dialogue, without its names; a word that is not there is more likely to be a misheard name.
 - **Which lines a voice is made from:** `voice.txt` in the companion's folder. Only numbers, never the sound or the words. Changing it makes every player's folder be made again, unless they put their own recordings there.
