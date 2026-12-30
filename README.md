@@ -1,12 +1,28 @@
 # Fallout 4 Full AI Companions
 
+![Full AI Companions](docs/cover.jpg)
+
 **Talk to your companions in Fallout 4 with your own words, and hear them answer.**
 
 Type or say anything. They answer in character, remember what you told them, notice what happens on the road, look around when you ask, and do things for you. No dialogue wheel, no fixed lines.
 
-Codsworth and Curie are ready to play, Curie both as a robot and as a synth. Dogmeat is in too: he does not talk, but he knows your tone and simple orders, and answers the way a dog does. More will follow.
+## Download
 
-> **Still in development.** There is no download to install yet, and it only works on Fallout 4 version 1.10.163.
+> **Still in development.** There is no download yet. When it is ready, there will be two, and you will need only one. Both are the whole mod:
+
+| | Size | What you get |
+|---|---|---|
+| **With voice** | about 1.5 GB | Companions speak. Nothing else to install |
+| **Without voice** | a few MB | Companions answer in subtitles. You can install the other one over it later |
+
+## Who you can talk to
+
+| | |
+|---|---|
+| **Codsworth** | Ready to play |
+| **Curie** | Ready to play, both as a robot and as a synth |
+| **Dogmeat** | He does not talk, but he knows your tone and simple orders, and answers the way a dog does |
+| **The others** | On the way. [You can add one yourself](package/F4SE/Plugins/FullAICompanions/HOW-TO-ADD-A-COMPANION.md), without programming |
 
 ## What you can do
 
@@ -37,19 +53,30 @@ Everything has a switch in the Mod Configuration Menu. Turn a companion off ther
 | **Online, with a plan** | The ChatGPT plan you already have or a Fiandra account. No key |
 | **On your PC** | Ollama or LM Studio. No bill, but it shares your graphics card or processor with the game |
 
-## Installing
+## How quick it is
 
-There are two downloads, and you need only one. Both are the whole mod:
+Times we measured, with the game open:
 
-| Download | Size | What you get |
+| What | On | Time |
 |---|---|---|
-| **With voice** | about 1.5 GB | Companions speak. Nothing else to install |
-| **Without voice** | a few MB | Companions answer in subtitles. You can install the other one over it later |
+| **Understanding the player**, a sentence of 2.9 seconds | Core i5-13400F | **0.2 seconds** |
+| **First word of the answer** | DeepSeek, online | **0.6 to 0.8 seconds** |
+| **Voice**, 4.8 seconds of speech | Radeon RX 6700 XT | **4.2 seconds** |
+
+The voice starts to play while the rest of the line is still being made, so nobody waits for the whole of it.
+
+## Installing
 
 1. Install the mod like any other.
 2. In the game, open the Mod Configuration Menu, choose **AI Companion**, then **AI Model**.
 3. Choose the service. If it is online, press **AI Key**: the mod's window opens where you paste your key or sign in.
 4. Go up to Codsworth or Curie, look at them and choose **Talk (AI)**. For the one travelling with you, press **K** instead, or tap **A** twice on a controller.
+
+The mod's window, where you choose how to connect and test the microphone:
+
+| AI service | Microphone |
+|---|---|
+| ![The AI service tab](docs/window-service.png) | ![The microphone tab](docs/window-microphone.png) |
 
 ## Voice and microphone
 
@@ -61,6 +88,8 @@ There are two downloads, and you need only one. Both are the whole mod:
 | **Changing the models** | The microphone's, in the menu. The voice's, in a text file |
 
 The details of each one are in [Voice and microphone](docs/VOICE-AND-MICROPHONE.md).
+
+Do you make mods and only want new lines in the voice of a character? [Quality Voice Generator](https://github.com/patodois/fallout-4-quality-voice-generator) is a separate tool for that, with the same voice model.
 
 ## Questions
 

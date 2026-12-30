@@ -10,7 +10,13 @@ There are two downloads of the mod, with voice and without, and you need only on
 
 **The companion's own voice comes from your game.** The first time you load a save, the mod copies the few recordings it needs out of your own Fallout 4, a matter of seconds, and keeps them in the `voices` folder on your PC. There is nothing to prepare. It only happens once, and **Take Voices From My Game** in the menu turns it off. If you put recordings of your own there, they are left alone: see [Voice](../package/F4SE/Plugins/FullAICompanions/HOW-TO-ADD-A-COMPANION.md#voice).
 
-**By hand:** you can also add the voice to the version without it, in two downloads. In the menu, **Open Folder** opens `Documents\My Games\Fallout4\FullAICompanions`. Inside it, make a folder called `engine`. Unzip all of the engine into it, then put the model there too and rename it to `voice.gguf`.
+### Adding the voice by hand
+
+You can also add it to the version without voice:
+
+1. In the menu, **Open Folder** opens `Documents\My Games\Fallout4\FullAICompanions`. Make a folder called `engine` in it.
+2. Download the engine and unzip all of it into `engine`.
+3. Download the model, put it in `engine` too, and rename it to `voice.gguf`.
 
 This is the approved model, the one the mod was tuned and tested with. It was only tested in English:
 
@@ -27,14 +33,30 @@ This is the approved model, the one the mod was tuned and tested with. It was on
 It uses the same engine as the voice. The version with voice already has it; for the other one, add only the engine by hand, as above. The model that understands speech is a separate download.
 
 In `Documents\My Games\Fallout4\FullAICompanions`, make a folder `engine\speech` and put in it one or more of these, from [this page](https://huggingface.co/audio-cpp/audio.cpp-gguf/tree/main):
-- `cohere-transcribe-2.0-nano-q8_0.gguf` (0.5 GB): the most accurate, ten languages.
-- `parakeet-tdt-0.6b-v3-q8_0.gguf` (0.9 GB): eight languages, Russian among them.
 
-Then turn on **Speak with the Microphone** in the menu. From there, the talk button opens the text box already listening, and the microphone drawn in it shows what is going on: dim is closed, moving bars are your voice, running dots mean it is writing. Start typing and it closes. To press another button before speaking, turn off **Talk Button Also Opens the Microphone**.
+| File | Size | |
+|---|---|---|
+| `cohere-transcribe-2.0-nano-q8_0.gguf` | 0.5 GB | The most accurate, ten languages |
+| `parakeet-tdt-0.6b-v3-q8_0.gguf` | 0.9 GB | Eight languages, Russian among them |
 
-There are two ways to talk without any button. Both are off until you turn them on, and both keep the microphone open while you play:
-- **Answer When Called by Name:** say a line with the companion's name in it, such as "Codsworth, what do you make of this?". Everything else is thrown away on your PC. If you say only the name, the text box opens and listens.
-- **Listen to Everything:** everything you say near a companion who travels with you is heard. **Answers Without Being Called** says how often a line with no name in it goes to the AI model, 50% to begin with; the rest is only remembered, at no cost.
+Then turn on **Speak with the Microphone** in the menu. From there, the talk button opens the text box already listening, and the microphone drawn in it shows what is going on:
+
+| The microphone shows | Meaning |
+|---|---|
+| **Dim** | It is closed |
+| **Moving bars** | It hears your voice |
+| **Running dots** | It is writing what you said |
+
+Start typing and it closes. To press another button before speaking, turn off **Talk Button Also Opens the Microphone**.
+
+### Talking without any button
+
+There are two ways. Both are off until you turn them on, and both keep the microphone open while you play:
+
+| | |
+|---|---|
+| **Answer When Called by Name** | Say a line with the companion's name in it, such as "Codsworth, what do you make of this?". Everything else is thrown away on your PC. If you say only the name, the text box opens and listens |
+| **Listen to Everything** | Everything you say near a companion who travels with you is heard. **Answers Without Being Called** says how often a line with no name in it goes to the AI model, 50% to begin with; the rest is only remembered, at no cost |
 
 A dim microphone stays on screen while it is open. It closes in menus, in the game's own conversations and when you leave the game's window, and it ignores what it hears while the companion speaks. Use headphones: other voices from your speakers can be taken for yours.
 
