@@ -744,7 +744,7 @@
 					"type": "switcher",
 					"id": "bStopToTalk:General",
 					"text": "Stop and Face You",
-					"help": "Outside combat, whoever you talk to stops what they are doing and turns to you until the conversation ends. If you walk away, a travelling companion keeps following you.",
+					"help": "Outside combat, whoever you talk to looks at you. If they are walking they keep walking; once they stop, they stay there and turn to you until the conversation ends. If you walk away, a travelling companion keeps following you.",
 					"valueOptions": {
 						"sourceType": "ModSettingBool"
 					}
