@@ -115,7 +115,9 @@ public:
 		}
 		drawn = now;
 		pen.Invoke("clear");
-		for (const bool shadow : { true, false }) {
+		// Every filled piece first: once a line style is on, the game draws lines around and between the fills too.
+		for (const int step : { 0, 1, 2, 3 }) {
+			const bool shadow = step % 2 == 0, lines = step >= 2;
 			const double d = shadow ? 1.6 : 0.0, alpha = (shadow ? 0.55 : 1.0) * a_alpha;
 			const std::uint32_t c = shadow ? 0x000000 : color;
 			const auto call = [&](const char* f, std::initializer_list<double> a) {
@@ -129,10 +131,21 @@ public:
 			const auto fill = [&](double x, double y, double l, double a, double r) {
 				const Value p[]{ c, alpha };
 				pen.Invoke("beginFill", nullptr, p, 2);
-				call("drawRoundRect", { x + d, y + d, l, a, r, r });
+				r > 0 ? call("drawRoundRect", { x + d, y + d, l, a, r, r }) : call("drawRect", { x + d, y + d, l, a });
 				pen.Invoke("endFill");
 			};
-			fill(-7, -26, 14, 28, 14);
+			if (!lines) {
+				fill(-7, -26, 14, 28, 14);
+				for (int i = 0; i < bars; ++i) {
+					constexpr double height[]{ 0.75, 1.0, 0.6, 0.85, 0.45 };
+					// Writing: a wave of dots runs outwards. Listening: the height is the volume of the voice.
+					const double a = writing ? (static_cast<int>(clock * 5.0F) % 4 == i ? 8.0 : 3.0) : 3.0 + 31.0 * height[i] * bar;
+					for (const double side : { -1.0, 1.0 }) {
+						fill(side * (firstBar + (bars < 5 ? 6.0 : 7.0) * i) - 1.5, -5.0 - a / 2, 3, a, 0);
+					}
+				}
+				continue;
+			}
 			const Value p[]{ 2.5, c, alpha };
 			pen.Invoke("lineStyle", nullptr, p, 3);
 			call("moveTo", { -13 + d, -9 + d });
@@ -144,15 +157,6 @@ public:
 			call("lineTo", { 0 + d, 17 + d });
 			call("moveTo", { -8 + d, 17 + d });
 			call("lineTo", { 8 + d, 17 + d });
-			pen.Invoke("lineStyle");
-			for (int i = 0; i < bars; ++i) {
-				constexpr double height[]{ 0.75, 1.0, 0.6, 0.85, 0.45 };
-				// Writing: a wave of dots runs outwards. Listening: the height is the volume of the voice.
-				const double a = writing ? (static_cast<int>(clock * 5.0F) % 4 == i ? 8.0 : 3.0) : 3.0 + 31.0 * height[i] * bar;
-				for (const double side : { -1.0, 1.0 }) {
-					fill(side * (firstBar + (bars < 5 ? 6.0 : 7.0) * i) - 1.5, -5.0 - a / 2, 3, a, 0);
-				}
-			}
 		}
 	}
 
