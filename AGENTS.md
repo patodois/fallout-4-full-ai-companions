@@ -61,7 +61,7 @@ Everything is in English: names, comments, log lines, setting names, file names 
 - **A new action:** its name and meaning in `src/game.h`, what it does in `src/world.h` (or `src/hands.h` when it takes a few seconds), always through the game's own functions, with a line for how it ended.
 - **Who can open locks or hack terminals:** `locks=` and `terminals=` in each `companion.ini`; the values are in `HOW-TO-ADD-A-COMPANION.md`. The words the model reads are in `src/lock.h`, with tests in `test.cpp`. How the game does it is `Arromba` in `src/world.h`: the game's order event for who the game allows, its own scene for the others.
 - **The voice while it is still being made:** `src/stream.h` decides when there is enough to start and has the tests; `src/sound.h` writes what arrives into the sound the game is playing. Where the game does not allow it, whole sentences are used until it closes.
-- **Names the microphone should get right:** `speech-names.txt`. After `=` go everyday words that sound like the name and must never be turned into it.
+- **Names the microphone should get right:** `speech-names.txt`, one per line. Misheard names are found by their sound, in `program/names.h` of the framework: never add lists of mistakes for one name. `everyday-words.txt` holds the words of the game's own dialogue, without its names; a word that is not there is more likely to be a misheard name.
 - **Which lines a voice is made from:** `voice.txt` in the companion's folder. Only numbers, never the sound or the words. Changing it makes every player's folder be made again, unless they put their own recordings there.
 - **Gestures for another race:** a `.txt` in `gestures/`. The format is at the top of `game.txt`.
 

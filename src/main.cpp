@@ -282,7 +282,8 @@ namespace
 	{
 		constexpr const char* whom[]{ "best", "cohere_asr2", "parakeet_tdt", "windows" };
 		const auto n = static_cast<std::size_t>(std::atoi(MenuValue("iSpeechModel", "0").c_str()));
-		return "\nMicrophone.enabled="s + (MenuValue("bMicrophone", "0") == "1" ? "1" : "0") + "\nMicrophone.engine=" + whom[n < std::size(whom) ? n : 0] + "\nMicrophone.device=" + (MenuValue("iSpeechDevice", "0") == "1" ? "gpu" : "cpu") +
+		const auto words = (g_dataFolder / "F4SE" / "Plugins" / MOD / "everyday-words.txt").u8string();
+		return "\nMicrophone.enabled="s + (MenuValue("bMicrophone", "0") == "1" ? "1" : "0") + "\nMicrophone.engine=" + whom[n < std::size(whom) ? n : 0] + "\nMicrophone.words=" + std::string(words.begin(), words.end()) + "\nMicrophone.device=" + (MenuValue("iSpeechDevice", "0") == "1" ? "gpu" : "cpu") +
 		       "\nMicrophone.silence=" + (MenuValue("bSilence", "1") == "0" ? "0" : MenuValue("fSilence", "1.5")) + "\nMicrophone.giveUp=" + MenuValue("fGiveUp", "8") + "\nMicrophone.longest=" + MenuValue("fLongestLine", "30") + "\nMicrophone.sensitivity=" + MenuValue("fSensitivity", "5");
 	}
 
@@ -1666,22 +1667,23 @@ namespace
 		reinterpret_cast<show_t*>(RVA(0x12AD4E0))(boxes, "", "Talk to whom?", &comeBack, 0x1A, buttons, true, false);
 	}
 
-	// Names worth writing correctly: the companions, this place, whoever and whatever is nearby, and the world's own list.
+	// Names worth writing correctly. First who is being talked to, then the other companions and whoever is nearby: a misheard name is most likely theirs.
+	// After an empty line, this place, the things nearby and the world's own list.
 	std::string NamesAround(int a_who)
 	{
-		std::string r;
+		auto close = g_everyone[static_cast<std::size_t>(a_who)].c.name + "\n";
 		for (const auto& t : g_everyone) {
-			r += t.c.name + "\n";
+			close += t.c.name + "\n";
 		}
 		const auto player = RE::PlayerCharacter::GetSingleton();
-		r += world::Name(player->currentLocation) + "\n";
+		auto rest = "\n" + world::Name(player->currentLocation) + "\n";
 		world::List(Actor(a_who), player);
 		for (const auto& h : world::g_list) {
 			if (const auto ref = h.get(); ref && ref->data.objectReference) {
-				r += world::Name(ref->data.objectReference) + "\n";
+				(ref->formType == RE::ENUM_FORM_ID::kACHR ? close : rest) += world::Name(ref->data.objectReference) + "\n";
 			}
 		}
-		return r + WorldNames();
+		return close + rest + WorldNames();
 	}
 
 	// Only now the voice takes graphics memory: who never talks never pays for it. The other recordings are prepared only while the game is paused.
@@ -1859,7 +1861,7 @@ namespace
 		std::string names;
 		for (auto sorted = who; std::sort(sorted.begin(), sorted.end()), !sorted.empty(); sorted.pop_back()) {
 			const auto& c = g_everyone[static_cast<std::size_t>(sorted.back())].c;
-			names += (names.empty() ? "" : ", ") + c.name + c.heardAs;
+			names += (names.empty() ? "" : ", ") + c.name;
 		}
 		const auto now = (g_hearEverything ? "*" : "") + names;
 		if (g_openMic && now == opened) {
@@ -1874,7 +1876,7 @@ namespace
 		OpenMicrophoneMenu::Show(true);
 		const auto id = ++g_listenTo;
 		g_openMic = id;
-		std::thread([id, extra = (g_hearEverything ? "" : names) + "\n" + NamesAround(who.front())] {
+		std::thread([id, extra = (g_hearEverything ? "\n" : names + "\n") + NamesAround(who.front())] {
 			std::scoped_lock l(g_pipeGuard);
 			if (!(TurnOn() && channel::SendTo(g_outbound, { channel::kPreferences, 0, ProgramSettings(), {} }) && channel::SendTo(g_outbound, { channel::kMicrophone, id, "2", extra }))) {
 				g_openMicRetry = GetTickCount64() + 30000;

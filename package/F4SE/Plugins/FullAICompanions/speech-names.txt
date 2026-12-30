@@ -1,23 +1,22 @@
-; Names of this world, so that speech recognition writes them as the game does.
-; Name = everyday words that sound like it and must stay as they are. Taken from the game's own dialogue.
+; Names of this world, so that speech recognition writes them as the game does. A word that sounds like one of them becomes that name.
 ; Add names from your mods here, one per line. Names are only one or a few words, never a sentence.
-Codsworth = cars worth
-Dogmeat = do great
+Codsworth
+Dogmeat
 Curie
-Preston = press on
+Preston
 Garvey
 Piper
-MacCready = back ready, maam ready, made ready
-Deacon = beacon, beacons, dead on, deal on
+MacCready
+Deacon
 Danse
-Valentine = talent ive
+Valentine
 Cait
 Hancock
 Longfellow
 Kellogg
 Shaun
 Desdemona
-Maxson = mason
+Maxson
 Sturges
 Mama Murphy
 Jun
@@ -25,7 +24,7 @@ Marcy
 Ingram
 Quinlan
 Proctor
-Virgil = vigil, virgin
+Virgil
 Amari
 Travis
 McDonough
@@ -33,23 +32,23 @@ Kessler
 Bobbi
 Fahrenheit
 Tinker Tom
-Carrington = arlington, carrying on, carrying too
+Carrington
 Takahashi
 Myrna
 Arturo
 Haylen
 Rhys
-Cutler = butler, butlers, cut her
+Cutler
 Ellie
-Sanctuary = sanitary
+Sanctuary
 Concord
 Diamond City
-Goodneighbor = and neighbors, had neighbors, your neighbor, your neighbors
+Goodneighbor
 Bunker Hill
-Commonwealth = common with, commonwealthers
+Commonwealth
 Quincy
 Lexington
-Cambridge = a bridge
+Cambridge
 Fort Hagen
 Vault 111
 Vault-Tec
@@ -57,11 +56,11 @@ Red Rocket
 Corvega
 Prydwen
 Glowing Sea
-Covenant = cover and, cover cant
+Covenant
 Railroad
 Institute
-Brotherhood = brother hope, brothers good, brothers old
-Minutemen = minute bet, minute he, minute my, minute we
+Brotherhood
+Minutemen
 Far Harbor
 Acadia
 Nuka-World
@@ -70,30 +69,30 @@ Trinity Tower
 Memory Den
 Third Rail
 Boston Common
-Mechanist = mechanic, mechanics, mechanism
+Mechanist
 Deathclaw
 Mirelurk
 Radroach
-Radscorpion = a scorpion, radscorp dont
+Radscorpion
 Bloatfly
 Bloatflies
-Stingwing = singing, slinging, stinking, swinging
+Stingwing
 Yao guai
 Radstag
 Brahmin
 Ghoul
 Synth
 Super Mutant
-Raider = raided, rider
-Gunner = gunned, runner
-Courser = courier, course, courses
-Triggermen = trigger an, trigger on, triggered
-Protectron = projections, protect one, protect you, protection, protector, protests on
-Assaultron = assault fan, assault in, assault on
+Raider
+Gunner
+Courser
+Triggermen
+Protectron
+Assaultron
 Sentry Bot
 Mister Handy
 Stimpak
-RadAway = ran away
+RadAway
 Rad-X
 Mentats
 Buffout
@@ -105,13 +104,13 @@ Laserlock
 Bobblehead
 Molerat
 Mole Rat
-Holotape = holotag, holotags
+Holotape
 Cryo
 Gauss
 Fat Man
 Gwinnett
-Wasteland = master and, tastes and, wanted and, waste an, waste and, waste any, wastelander, wastelanders, wastelandit, water and
-Minuteman = minute and, minute maam
+Wasteland
+Minuteman
 Radroaches
 Stingwings
 Bloodbug
@@ -121,8 +120,8 @@ Hermit Crab
 Fog Crawler
 Gulper
 Synths
-Raiders = riders
-Gunners = runners
+Raiders
+Gunners
 Ghouls
 Super Mutants
 Deathclaws
@@ -133,12 +132,12 @@ Sole Survivor
 Atom Cats
 Children of Atom
 Rust Devils
-Automatron = automaton
+Automatron
 Ada
 Jezebel
 Nisha
 Gage
-Overboss = one boss, over most, over pass, overdose, overpass
+Overboss
 DiMA
 Kasumi
 Avery
@@ -167,8 +166,8 @@ Sunshine Tidings
 Taffington
 Kingsport
 Coastal Cottage
-Murkwater = dark water, more water, much water, mum water, our water, pure water
-Nordhagen = fort hagen
+Murkwater
+Nordhagen
 County Crossing
 Boston Airport
 Cambridge Police Station
@@ -178,7 +177,7 @@ Saugus
 Natick
 Med-Tek
 Medford
-Malden = maddens, maiden, maidens, walden
+Malden
 ArcJet
 Greenetech
 HalluciGen
@@ -207,10 +206,10 @@ Sugar Bombs
 Mutfruit
 Tato
 Razorgrain
-Addictol = addict, addicted, addiction, addictions, addicts
+Addictol
 Med-X
-Calmex = calmed
-Overdrive = ones drives, over ive, override, overrides
+Calmex
+Overdrive
 Blood Pack
 Molotov
 Nuka Grenade

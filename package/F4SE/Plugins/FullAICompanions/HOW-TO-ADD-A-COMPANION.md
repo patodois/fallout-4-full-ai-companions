@@ -19,7 +19,6 @@ A companion is one folder of text. Codsworth and Curie are two of them, and any 
 
 - `name`, `plugin` and `reference` are required.
 - `reference` is the form ID of the placed character (the reference, not the base NPC), in hexadecimal, without the load order digits. For a light plugin, use the last three digits.
-- `heardAs` is optional: how speech recognition tends to write the name when it gets it wrong, separated by commas. It helps **Answer When Called by Name**. Leave out words people say for other reasons.
 - `keepLines` is optional: form IDs of game lines that announce something real, such as "your water is ready". They are never replaced.
 - `gift` is optional: the plugin and the form ID of the leveled list with what this companion gives the player, as `Fallout4.esm|06600B`. It works for companions whose `companionactorscript` has `ShouldGivePlayerItems` on. The game's own timer says when the next one is ready (12 to 24 game hours), and the model picks the moment. The lists of the game:
 

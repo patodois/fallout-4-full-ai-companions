@@ -60,7 +60,7 @@ There are two ways. Both are off until you turn them on, and both keep the micro
 
 A dim microphone stays on screen while it is open. It closes in menus, in the game's own conversations and when you leave the game's window, and it ignores what it hears while the companion speaks. Use headphones: other voices from your speakers can be taken for yours.
 
-Names such as Mirelurk or MacCready are often misheard, so the mod corrects them from a list, `speech-names.txt`, in `F4SE\Plugins\FullAICompanions`. You can add names from your other mods to it.
+Names such as Codsworth or MacCready are often misheard. The mod compares how each strange word sounds with the names of the game, and the companion you are talking to comes first. The names are in `speech-names.txt`, in `F4SE\Plugins\FullAICompanions`. You can add names from your other mods to it.
 
 ## Changing the models
 

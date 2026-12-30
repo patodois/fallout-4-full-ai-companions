@@ -17,7 +17,6 @@ struct Companion
 {
 	std::string id;         // name of the folder
 	std::string name;       // how it appears in the messages
-	std::string heardAs;    // heardAs=: how speech recognition tends to hear the name, each after a slash
 	std::string file;    // plugin that brings the character, for example Fallout4.esm
 	std::uint32_t ref{ 0 }; // number of the reference inside that plugin
 	std::string he, she;   // what they call the player; empty = the profile decides
@@ -58,11 +57,6 @@ struct Companion
 		}
 		a_c.name = read(L"name");
 		a_c.file = read(L"plugin");
-		for (std::istringstream f(read(L"heardAs")); std::getline(f, a_c.heardAs, '\0');) {
-			std::erase(a_c.heardAs, '/');
-			std::replace(a_c.heardAs.begin(), a_c.heardAs.end(), ',', '/');
-			a_c.heardAs.insert(0, 1, '/');
-		}
 		a_c.he = read(L"addressMale");
 		a_c.she = read(L"addressFemale");
 		a_c.speech = read(L"speech") != "no";
