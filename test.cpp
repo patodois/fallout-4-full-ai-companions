@@ -28,6 +28,8 @@ int main(int c, char** v)
 		const std::vector<std::string> n{ "Codsworth", "Curie" };
 		assert(called::Who("Come here, Curie!", n) == 1 && called::Who("Curie, ask Codsworth.", n) == 1 && called::Who("Codsworth's hat", n) == 0 && called::Who("Curiel, wait", n) == -1 && called::Who("", n) == -1);
 		assert(called::OnlyTheName("Hey, Curie.", "Curie") && called::OnlyTheName("Curie?", "Curie") && !called::OnlyTheName("Curie, wait.", "Curie") && !called::OnlyTheName("Hey.", "Curie"));
+		const std::vector<std::string> v{ "Nick Valentine", "Nick", "X6-88", "X6" };
+		assert(called::Who("What now, Nick?", v) == 1 && called::Who("X6, wait.", v) == 3 && called::OnlyTheName("Hey, Nick Valentine.", v) && called::OnlyTheName("Nick?", v) && called::OnlyTheName("X6-88.", v) && !called::OnlyTheName("Nick, wait.", v));
 	}
 	if (c == 5 && std::string_view(v[1]) == "/hello") {  // for the tests: writes the introduction and the list of actions as the plugin sends them
 		const auto o = game::Hello();
@@ -75,7 +77,19 @@ int main(int c, char** v)
 		std::ofstream(d / "a/mine.txt") << "x"; assert(build(9) == 2 && Recipe::Exchange(d / "n", d / "a", "another") && !another.Missing(d / "a") && fs::exists(d / "a/mine.txt") && fs::exists(d / "a/calm.3.wav") && !fs::exists(d / "n"));
 		fs::remove(d / "a/from-your-game.txt"); assert(!r.Missing(d / "a"));  // without the ticket the folder is the player's
 		assert(toRead("calm=5_1").empty() && r.Record(d / "z", [&](const Recipe::Line&) { return &shortOne; }) == 0); fs::remove_all(d);
-		for (const char* q : { "codsworth", "curie" }) { const auto t = util::Read(fs::path("../package/F4SE/Plugins/FullAICompanions/companions") / q / "voice.txt"); assert(t && toRead(t->c_str()).empty() && r.occasions.size() == 10); for (const auto& o : r.occasions) assert(o.lines.size() == 3); }
+		int speakers = 0;
+		for (const auto& p : Companion::Folders("../package/F4SE/Plugins/FullAICompanions/companions")) {  // every character that ships
+			Companion k;
+			assert(Companion::Read(p, k).empty() && !k.names.empty() && k.names[0] == k.name && k.file.ends_with(".esm") && (k.gift == 0) == k.giftFile.empty());
+			const auto t = util::Read(p / "voice.txt");
+			assert(k.speech == t.has_value());
+			if (t) {
+				++speakers;
+				assert(Recipe::Read(*t, k.file, r).empty() && r.occasions.size() == 10 && !r.voices.empty());
+				for (const auto& o : r.occasions) assert(!o.lines.empty() && o.lines.size() <= 3);
+			}
+		}
+		assert(speakers == 15);
 	}
 	{
 		using namespace pointTo;

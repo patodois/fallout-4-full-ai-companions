@@ -5,6 +5,7 @@
 #include <cstdint>
 #include <cstdlib>
 #include <filesystem>
+#include <sstream>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -20,6 +21,7 @@ struct Companion
 	std::string file;    // plugin that brings the character, for example Fallout4.esm
 	std::uint32_t ref{ 0 }; // number of the reference inside that plugin
 	std::string he, she;   // what they call the player; empty = the profile decides
+	std::vector<std::string> names;  // what the player may call them: the name, and what alsoCalled adds
 	std::string giftFile;       // where the list of what they give the player from time to time comes from...
 	std::uint32_t gift{ 0 };       // ...and its number; 0 = gives nothing
 	bool speech{ true };                 // speech=no: an animal. No voice and no subtitle; answers only with gestures and orders
@@ -59,6 +61,13 @@ struct Companion
 		a_c.file = read(L"plugin");
 		a_c.he = read(L"addressMale");
 		a_c.she = read(L"addressFemale");
+		a_c.names = { a_c.name };
+		std::istringstream also(read(L"alsoCalled"));
+		for (std::string one; std::getline(also, one, ',');) {
+			if (const auto a = one.find_first_not_of(' '); a != one.npos) {
+				a_c.names.push_back(one.substr(a, one.find_last_not_of(' ') - a + 1));
+			}
+		}
 		a_c.speech = read(L"speech") != "no";
 		a_c.knowsSecrets = read(L"knowsSecrets") == "yes";
 		for (const auto& [key, where] : { std::pair{ L"locks", &a_c.locks }, std::pair{ L"terminals", &a_c.terminals } }) {

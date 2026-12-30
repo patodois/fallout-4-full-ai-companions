@@ -2321,7 +2321,9 @@ namespace
 		std::string names;
 		for (auto sorted = who; std::sort(sorted.begin(), sorted.end()), !sorted.empty(); sorted.pop_back()) {
 			const auto& c = g_everyone[static_cast<std::size_t>(sorted.back())].c;
-			names += (names.empty() ? "" : ", ") + c.name;
+			for (const auto& n : c.names) {
+				names += (names.empty() ? "" : ", ") + n;
+			}
 		}
 		const auto now = (g_hearEverything ? "*" : "") + names;
 		if (g_openMic && now == opened) {
@@ -2368,16 +2370,20 @@ namespace
 			return;
 		}
 		std::vector<std::string> names;
-		for (const int i : who) {
-			names.push_back(g_everyone[static_cast<std::size_t>(i)].c.name);
+		std::vector<int> whose;  // of each name, the position in who
+		for (std::size_t k = 0; k < who.size(); ++k) {
+			for (const auto& n : g_everyone[static_cast<std::size_t>(who[k])].c.names) {
+				names.push_back(n);
+				whose.push_back(static_cast<int>(k));
+			}
 		}
-		const int named = called::Who(a_text, names);
+		const int said = called::Who(a_text, names), named = said < 0 ? -1 : whose[static_cast<std::size_t>(said)];
 		if (named < 0 && !g_hearEverything) {
 			return;
 		}
 		const int i = who[static_cast<std::size_t>(std::max(named, 0))];
 		const auto& t = g_everyone[static_cast<std::size_t>(i)];
-		if (named >= 0 && called::OnlyTheName(a_text, t.c.name)) {  // "Hey, Curie": now say the rest
+		if (named >= 0 && called::OnlyTheName(a_text, t.c.names)) {  // "Hey, Curie": now say the rest
 			OpenTalkBox(g_settings, t.form);
 			Box::listensOnOpen = true;
 			return;
@@ -3051,7 +3057,7 @@ extern "C" DLLEXPORT bool F4SEAPI F4SEPlugin_Query(const F4SE::QueryInterface* a
 	logger::info("{} v{}", Version::PROJECT, Version::NAME);
 	a_info->infoVersion = F4SE::PluginInfo::kVersion;
 	a_info->name = Version::PROJECT.data();
-	a_info->version = Version::MAJOR;
+	a_info->version = 1;
 	return !a_f4se->IsEditor() && a_f4se->RuntimeVersion() == F4SE::RUNTIME_1_10_163;
 }
 

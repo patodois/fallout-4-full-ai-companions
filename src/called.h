@@ -1,5 +1,6 @@
 #pragma once
 // Who the player spoke to without pressing anything. The program next to the game already threw away what named nobody.
+#include <algorithm>
 #include <cctype>
 #include <string>
 #include <string_view>
@@ -64,5 +65,9 @@ namespace called
 			}
 		}
 		return t.find_first_not_of(' ') == t.npos;
+	}
+	inline bool OnlyTheName(std::string_view a_said, const std::vector<std::string>& a_names)
+	{
+		return std::any_of(a_names.begin(), a_names.end(), [&](const std::string& n) { return OnlyTheName(a_said, n); });
 	}
 }
