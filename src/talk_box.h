@@ -9,6 +9,54 @@
 #include <functional>
 #include <mutex>
 
+// Where the compass is now, on the 1280x720 stage. HUD mods move it and change its size, so it is asked every time. Without an answer, its place in the original game.
+namespace compass
+{
+	struct Place
+	{
+		double right{ 640.0 + 180.0 }, middle{ 684.0 - 24.0 - 8.0 };
+	};
+	// x, y and the scale of one piece of the HUD. The kinds of number in the header do not match the game's: 3 = whole, 4 = whole and positive, 5 = with decimals.
+	inline bool Read(RE::Scaleform::GFx::Movie& a_hud, const char* a_piece, double (&a_out)[4])
+	{
+		RE::Scaleform::GFx::Value o, v;
+		if (!a_hud.GetVariable(&o, a_piece) || !o.IsObject()) {
+			return false;
+		}
+		int i = 0;
+		for (const char* k : { "x", "y", "scaleX", "scaleY" }) {
+			if (!o.GetMember(k, &v)) {
+				return false;
+			}
+			const auto raw = reinterpret_cast<const std::byte*>(&v);
+			const auto kind = *reinterpret_cast<const std::int32_t*>(raw + 0x08);
+			if (kind < 3 || kind > 5) {
+				return false;
+			}
+			a_out[i++] = kind == 5 ? *reinterpret_cast<const double*>(raw + 0x10) : *reinterpret_cast<const std::int32_t*>(raw + 0x10);
+		}
+		return true;
+	}
+	inline Place Find()
+	{
+		static const RE::BSFixedString hud{ "HUDMenu" };
+		const auto ui = RE::UI::GetSingleton();
+		const auto menu = ui ? ui->GetMenu(hud) : nullptr;
+		double group[4]{}, own[4]{};
+		if (!menu || !menu->uiMovie || !Read(*menu->uiMovie, "root.BottomCenterGroup_mc", group) || !Read(*menu->uiMovie, "root.BottomCenterGroup_mc.CompassWidget_mc", own)) {
+			return {};
+		}
+		// Its marks reach 180 to each side; the bar is 8 high and its marks rise above it.
+		const Place r{ group[0] + (own[0] + 180.0 * own[2]) * group[2], group[1] + (own[1] - 8.0 * own[3]) * group[3] };
+		const bool onScreen = r.right > 0 && r.right < 1500 && r.middle > 0 && r.middle < 720;
+		static bool said = false;
+		if (!std::exchange(said, true)) {
+			logger::info("compass: ends at {:.0f}, {:.0f} of 1280x720{}", r.right, r.middle, onScreen ? "" : "; off the screen, using the original place");
+		}
+		return onScreen ? r : Place{};
+	}
+}
+
 // The microphone drawn with lines, bars on both sides and the short shadow the game's own texts have.
 class MicrophoneIcon
 {
@@ -33,12 +81,21 @@ public:
 		shape.SetMember("scaleY", Value(a_scale));
 		return a_parent.Invoke("addChild", nullptr, &shape, 1);
 	}
-	// a_x and a_y go from 0 to 1, across the screen. The 1280x720 stage sits in the middle: a wider (21:9) or taller (16:10) screen has room around it.
-	bool CreateOnScreen(RE::Scaleform::GFx::Movie& a_movie, double a_x, double a_y, double a_scale)
+	// Small and narrow. Beside the compass, or a_x and a_y from 0 to 1, across the screen.
+	// The 1280x720 stage sits in the middle: a wider (21:9) or taller (16:10) screen has room around it.
+	bool CreateOnScreen(RE::Scaleform::GFx::Movie& a_movie, bool a_compass, double a_x, double a_y, double a_scale)
 	{
 		Value root;
 		if (!a_movie.asMovieRoot || !a_movie.GetVariable(&root, "root") || !root.IsObject()) {
 			return false;
+		}
+		constexpr double SMALL = 0.55;  // the HUD's own icons are about this big
+		a_scale *= SMALL;
+		bars = 3;
+		firstBar = 19;
+		if (a_compass) {
+			const auto c = compass::Find();
+			return Create(a_movie, root, c.right + 6 + 32 * a_scale, c.middle + 4 * a_scale, a_scale);  // it is drawn from 26 above to 18 below its center
 		}
 		RECT t{};
 		GetClientRect(GetForegroundWindow(), &t);
@@ -88,12 +145,12 @@ public:
 			call("moveTo", { -8 + d, 17 + d });
 			call("lineTo", { 8 + d, 17 + d });
 			pen.Invoke("lineStyle");
-			for (int i = 0; i < 5; ++i) {
+			for (int i = 0; i < bars; ++i) {
 				constexpr double height[]{ 0.75, 1.0, 0.6, 0.85, 0.45 };
 				// Writing: a wave of dots runs outwards. Listening: the height is the volume of the voice.
 				const double a = writing ? (static_cast<int>(clock * 5.0F) % 4 == i ? 8.0 : 3.0) : 3.0 + 31.0 * height[i] * bar;
 				for (const double side : { -1.0, 1.0 }) {
-					fill(side * (24.0 + 7.0 * i) - 1.5, -5.0 - a / 2, 3, a, 0);
+					fill(side * (firstBar + (bars < 5 ? 6.0 : 7.0) * i) - 1.5, -5.0 - a / 2, 3, a, 0);
 				}
 			}
 		}
@@ -102,7 +159,8 @@ public:
 private:
 	Value pen, shape;
 	float bar{ 0 }, clock{ 0 };
-	int drawn{ -1 };
+	int drawn{ -1 }, bars{ 5 };
+	double firstBar{ 24.0 };
 };
 
 class Box : public RE::IMenu
@@ -125,6 +183,7 @@ public:
 	static inline float check{ 1.0F };  // seconds with the text in the box before sending
 	static inline bool listensOnOpen{ true };   // opens listening
 	static inline bool symbol{ false };  // without a box
+	static inline bool byCompass{ true };  // the symbol; if not, at symbolX and symbolY
 	static inline float symbolSize{ 1.0F }, symbolX{ 0.5F }, symbolY{ 0.72F }, strong{ 1.0F };
 
 	// From the controller (another thread) to the box: served every frame.
@@ -183,7 +242,7 @@ public:
 		}
 		depthPriority = RE::UI_DEPTH_PRIORITY::kDebug;
 		const auto g = RE::BSScaleformManager::GetSingleton();
-		readyOne = g && g->LoadMovie(*this, uiMovie, "FullAICompanionsTalk", nullptr, RE::Scaleform::GFx::Movie::ScaleModeType::kShowAll, 0.0F) && uiMovie && (symbol ? icon.CreateOnScreen(*uiMovie, symbolX, symbolY, symbolSize) : Assemble());
+		readyOne = g && g->LoadMovie(*this, uiMovie, "FullAICompanionsTalk", nullptr, RE::Scaleform::GFx::Movie::ScaleModeType::kShowAll, 0.0F) && uiMovie && (symbol ? icon.CreateOnScreen(*uiMovie, byCompass, symbolX, symbolY, symbolSize) : Assemble());
 		dictated = false;
 		if (!readyOne) {
 			logger::error("text box: could not build it");
@@ -566,13 +625,15 @@ private:
 	}
 };
 
-// On screen while the player left the microphone open (listening without the button). Dim: open, nobody speaking.
-// Bars: it hears a voice. Running dots: writing it down. It takes no key and pauses nothing.
+// Listening without the button. It takes no key and pauses nothing.
+// When everything is listened to, it stays on screen. Dim: open, nobody speaking. Bars: it hears a voice. Running dots: writing it down.
+// When the companion is called by name, it shows up only after a name was understood, with running dots, until the answer comes.
 class OpenMicrophoneMenu : public RE::IMenu
 {
 public:
 	static constexpr const char* NAME = "FullAICompanionsOpenMicrophoneMenu";
 	static inline std::atomic<int> level{ 0 };  // -1 = writing it down
+	static inline std::atomic<bool> called{ false };  // on screen because of a name
 
 	static void Register()
 	{
@@ -594,7 +655,7 @@ public:
 		menuFlags.set(RE::UI_MENU_FLAGS::kAllowSaving);
 		depthPriority = RE::UI_DEPTH_PRIORITY::kDebug;
 		const auto g = RE::BSScaleformManager::GetSingleton();
-		ready = g && g->LoadMovie(*this, uiMovie, "FullAICompanionsTalk", nullptr, RE::Scaleform::GFx::Movie::ScaleModeType::kShowAll, 0.0F) && uiMovie && icon.CreateOnScreen(*uiMovie, Box::symbolX, Box::symbolY, Box::symbolSize);
+		ready = g && g->LoadMovie(*this, uiMovie, "FullAICompanionsTalk", nullptr, RE::Scaleform::GFx::Movie::ScaleModeType::kShowAll, 0.0F) && uiMovie && icon.CreateOnScreen(*uiMovie, Box::byCompass, Box::symbolX, Box::symbolY, Box::symbolSize);
 		if (!ready) {
 			logger::error("open microphone: could not draw the icon");
 		}
@@ -615,7 +676,7 @@ public:
 	{
 		if (ready) {
 			using S = MicrophoneIcon::State;
-			const int n = level;
+			const int n = called ? -1 : level.load();
 			icon.Draw(a_dt, n > 0 ? S::kListening : n < 0 ? S::kWriting : S::kIdle, n, Box::colorOf, Box::strong * (n ? 1.0F : 0.3F));
 		}
 		IMenu::AdvanceMovie(a_dt, a_t);

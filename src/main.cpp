@@ -1719,6 +1719,14 @@ namespace
 
 	// a_form: the reference chosen on the screen; 0 = the shortcut: only who travels with the player, or the list of who is nearby.
 	std::atomic<bool> g_list{ false };
+	void ReadSymbol()
+	{
+		const auto number = [](const char* k, const char* d, float a_from, float a_until) { return std::clamp(static_cast<float>(std::atof(MenuValue(k, d).c_str())), a_from, a_until) / 100; };
+		Box::byCompass = MenuValue("bSymbolByCompass", "1") != "0";
+		Box::symbolSize = number("fSymbolSize", "100", 40, 300);
+		Box::symbolX = number("fSymbolX", "50", 0, 100);
+		Box::symbolY = number("fSymbolY", "72", 0, 100);
+	}
 	void OpenTalkBox(const Preferences& a_settings, std::uint32_t a_form = 0)
 	{
 		if (ScreenOpen()) {
@@ -1804,9 +1812,7 @@ namespace
 		Box::sends = turnOn("bSend", "1");
 		Box::check = number("fReview", "1", 0, 10);
 		Box::listensOnOpen = turnOn("bListenOnOpen", "1");
-		Box::symbolSize = number("fSymbolSize", "100", 40, 300) / 100;
-		Box::symbolX = number("fSymbolX", "50", 0, 100) / 100;
-		Box::symbolY = number("fSymbolY", "72", 0, 100) / 100;
+		ReadSymbol();
 		const auto names = Box::microphone ? NamesAround(whom) : std::string{};
 		Box::onSpeak = [names](const char* a_order) { Microphone(a_order[0], names); };
 		Box::onError = [a_settings](std::string t) { Notify(a_settings, t.c_str()); };
@@ -1849,6 +1855,20 @@ namespace
 		return r;
 	}
 
+	// Called by name, the symbol is on screen only from when a name was understood until the answer comes. Listening to everything, all the time.
+	std::uint64_t g_called = 0;  // when a name was understood
+	void KeepSymbol()
+	{
+		const auto since = GetTickCount64() - g_called;
+		const bool called = !g_hearEverything && g_called && (since < 1500 || (g_waiting && since < 10000));
+		const bool show = g_openMic && (g_hearEverything || called);
+		if (show) {
+			ReadSymbol();
+		}
+		OpenMicrophoneMenu::called = called;
+		OpenMicrophoneMenu::Show(show);
+	}
+
 	// Twice a second, on the game's main thread.
 	void KeepMicrophone()
 	{
@@ -1865,15 +1885,11 @@ namespace
 		}
 		const auto now = (g_hearEverything ? "*" : "") + names;
 		if (g_openMic && now == opened) {
-			return;
+			return KeepSymbol();
 		}
 		CloseMicrophone();
 		opened = now;
-		Box::symbolSize = std::clamp(static_cast<float>(std::atof(MenuValue("fSymbolSize", "100").c_str())), 40.0F, 300.0F) / 100;
-		Box::symbolX = std::clamp(static_cast<float>(std::atof(MenuValue("fSymbolX", "50").c_str())), 0.0F, 100.0F) / 100;
-		Box::symbolY = std::clamp(static_cast<float>(std::atof(MenuValue("fSymbolY", "72").c_str())), 0.0F, 100.0F) / 100;
 		OpenMicrophoneMenu::level = 0;
-		OpenMicrophoneMenu::Show(true);
 		const auto id = ++g_listenTo;
 		g_openMic = id;
 		std::thread([id, extra = (g_hearEverything ? "\n" : names + "\n") + NamesAround(who.front())] {
@@ -1947,6 +1963,10 @@ namespace
 		world::StoreGaze(Actor(i), RE::PlayerCharacter::GetSingleton());
 		SayTo(i, std::move(a_text), true);
 		lastTurn = g_turn;
+		if (named >= 0) {
+			g_called = GetTickCount64();
+			KeepSymbol();
+		}
 		WakeVoice(t.c.id, false);
 	}
 

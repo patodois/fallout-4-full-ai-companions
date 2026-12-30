@@ -198,7 +198,7 @@
 					"id": "bAnswerToName:General",
 					"text": "Answer When Called by Name",
 					"type": "switcher",
-					"help": "Talk without a button: say a line with the companion's name in it. The microphone stays open while you play, with its symbol on screen. Speech is written down on this PC, which uses the processor, and lines without the name are thrown away. Best with headphones.",
+					"help": "Talk without a button: say a line with the companion's name in it. The microphone stays open while you play, and its symbol shows up when the name was understood. Speech is written down on this PC, which uses the processor, and lines without the name are thrown away. Best with headphones.",
 					"valueOptions": {
 						"sourceType": "ModSettingBool"
 					}
@@ -383,10 +383,19 @@
 					}
 				},
 				{
+					"id": "bSymbolByCompass:General",
+					"text": "Symbol Beside the Compass",
+					"type": "switcher",
+					"help": "On: the symbol follows the compass, wherever your HUD puts it. Off: it goes where the two options below say.",
+					"valueOptions": {
+						"sourceType": "ModSettingBool"
+					}
+				},
+				{
 					"id": "fSymbolX:General",
 					"text": "Symbol Position: Across (%)",
 					"type": "slider",
-					"help": "0 is the left edge of the screen, 100 is the right edge.",
+					"help": "Used when the symbol is not beside the compass. 0 is the left edge of the screen, 100 is the right edge.",
 					"valueOptions": {
 						"min": 0,
 						"max": 100,
@@ -398,7 +407,7 @@
 					"id": "fSymbolY:General",
 					"text": "Symbol Position: Down (%)",
 					"type": "slider",
-					"help": "0 is the top of the screen, 100 is the bottom.",
+					"help": "Used when the symbol is not beside the compass. 0 is the top of the screen, 100 is the bottom.",
 					"valueOptions": {
 						"min": 0,
 						"max": 100,
