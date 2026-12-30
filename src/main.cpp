@@ -177,6 +177,8 @@ namespace
 		g_session.clear();
 		g_remember.clear();
 		g_heard.clear();
+		std::scoped_lock g(world::g_firstGuard);
+		world::g_firstGiven.clear();
 	}
 
 	std::vector<facts::Account> g_facts;  // one per companion, in the order of g_everyone; main thread only
@@ -185,6 +187,13 @@ namespace
 	void F4SEAPI OnSave(const F4SE::SerializationInterface* a_s)
 	{
 		NoteFacts(true);
+		{
+			std::scoped_lock l(world::g_firstGuard);
+			const std::vector<std::uint32_t> v(world::g_firstGiven.begin(), world::g_firstGiven.end());
+			if (!v.empty() && !a_s->WriteRecord('GIFT', 1, v.data(), static_cast<std::uint32_t>(v.size() * sizeof(v[0])))) {
+				logger::error("gifts: could not keep them in the save");
+			}
+		}
 		std::scoped_lock l(g_memoryGuard);
 		if (const auto o = util::WriteHeard(g_heard); !o.empty() && !a_s->WriteRecord('OUVI', 1, o.data(), static_cast<std::uint32_t>(o.size()))) {
 			logger::error("heard: could not keep it in the save");
@@ -205,6 +214,17 @@ namespace
 	{
 		std::uint32_t kind = 0, version = 0, n = 0;
 		while (a_s->GetNextRecordInfo(kind, version, n)) {
+			if (kind == 'GIFT' && version == 1 && n && n <= 4096 && n % 4 == 0) {
+				std::vector<std::uint32_t> v(n / 4);
+				v.resize(a_s->ReadRecordData(v.data(), n) / 4);
+				std::scoped_lock l(world::g_firstGuard);
+				for (const auto f : v) {
+					if (const auto now = a_s->ResolveFormID(f)) {  // the order of the plugins may have changed
+						world::g_firstGiven.insert(*now);
+					}
+				}
+				continue;
+			}
 			if ((kind != 'MEMO' && kind != 'OUVI') || version != 1 || !n || n > 512 * 1024) {
 				continue;
 			}
@@ -370,6 +390,7 @@ namespace
 		g_store = read("bMemory", 1) != 0;
 		g_option = a.active && read("bTalkOption", 1) != 0;
 		g_come = read("bCome", 1) != 0;
+		g_meeting.stop = read("bStopToTalk", 1) != 0;
 		g_askJoin = read("bAskToJoin", 1) != 0;
 		world::g_mayJoin = g_askJoin && g_actions;
 		g_joinAtOnce = read("bJoinWithoutAsking", 0) != 0;
@@ -916,6 +937,8 @@ namespace
 		logger::info("join: {}; gives way: {}", ok ? "asked" : "the game has no message box yet", other.empty() ? "nobody" : other);
 	}
 
+	std::uint32_t g_offered = 0;  // the answer in which a gesture of offering already handed something over
+
 	// The model asked for something. One action and one feeling per answer, and nothing if the player already said something else or loaded a save.
 	void Action(std::uint32_t a_id, const std::string& a_t)
 	{
@@ -927,8 +950,12 @@ namespace
 		}
 		if (a_t.starts_with("do ") && g_actions && did != a_id) {
 			did = a_id;
+			if (a_t.starts_with("do give") && g_offered == a_id && hands::Busy(c)) {
+				logger::info("action: {} -> already in their hands", a_t.substr(3));
+				return;
+			}
 			for (const auto* v : { "do attack", "do take", "do open", "do unlock", "do hack", "do search", "do use", "do wear", "do get out", "do catch up", "do leave" }) {
-				if (a_t.starts_with(v)) {
+				if (a_t.starts_with(v) && world::Travels(c)) {  // the others will be refused, and stay in the conversation
 					g_meeting.Release("has something to do");
 				}
 			}
@@ -937,6 +964,9 @@ namespace
 				world::g_done = "you came over to the player. You are not travelling together"s + (g_askJoin ? ": that takes join." : ".");
 				logger::info("action: follow -> comes to the player, without becoming a travelling companion");
 				return;
+			}
+			if (a_t == "do follow") {
+				g_meeting.Loose();
 			}
 			if (a_t == "do join") {
 				world::g_done = WantsToJoin(a_id, c);
@@ -991,6 +1021,20 @@ namespace
 			const auto g = Body::Find(which);
 			if (!g || part >= g->pieces.size() || (!part && (fight || a->GetCurrentScene() || static_cast<int>(a->interactingState) != 0))) {
 				logger::info("gesture: {} -> {}", which, g ? "not now" : "this body does not have it");
+				return;
+			}
+			// Never an empty hand: a gesture of offering is the thing itself being handed over, and the task plays it on reaching the player.
+			if (!part && (which.starts_with("offer ") || which == "hand over")) {
+				if (hands::Busy(a)) {
+					logger::info("gesture: {} -> comes with the item", which);
+					return;
+				}
+				const auto r = g_offered == a_id ? "nothing: once is enough."s : !g_actions ? "nothing: they do not take orders."s : hands::Ask(a, j, which == "hand over" ? "give" : "give " + which.substr(6));
+				g_offered = a_id;
+				logger::info("gesture: {} -> {}", which, r);
+				if (hands::Busy(a) || world::g_done.empty()) {
+					world::g_done = r;
+				}
 				return;
 			}
 			const auto& p = g->pieces[part];
@@ -1655,10 +1699,34 @@ namespace
 		});
 	}
 
+	// Whoever is talking to the player stays: the game asks here, at each step of someone's routine, whether it may go on (AIProcess::CanProcessPackage),
+	// and answers no by itself for whoever is held back or has a menu open. Only the calls of the step, and only if nobody touched them.
+	using MayGoOn = bool(void*, RE::Actor*, void*);
+	MayGoOn* g_mayGoOn = nullptr;
+	constexpr std::array<std::uintptr_t, 5> ROUTINES{ 0xE4DFAE, 0xE4E6BE, 0xE4D036, 0xE7D3AA, 0xE7DC61 };
+	bool Routine(void* a_process, RE::Actor* a_it, void* a_package)
+	{
+		return !(a_it && g_meeting.Holds(a_it->formID)) && g_mayGoOn(a_process, a_it, a_package);
+	}
+	std::size_t HoldRoutines()
+	{
+		g_mayGoOn = reinterpret_cast<MayGoOn*>(RVA(0xE2CC80));
+		std::size_t n = 0;
+		for (const auto r : ROUTINES) {
+			const auto p = RVA(r);
+			if (*reinterpret_cast<const std::uint8_t*>(p) == 0xE8 && p + 5 + *reinterpret_cast<const std::int32_t*>(p + 1) == RVA(0xE2CC80)) {
+				F4SE::GetTrampoline().write_call<5>(p, &Routine);
+				++n;
+			}
+		}
+		return n;
+	}
+
 	// Everything that hooks the game's code, once, on loading.
 	void InstallHooks()
 	{
-		F4SE::AllocTrampoline(14 * SPEECHES.size() + 192);
+		F4SE::AllocTrampoline(14 * (SPEECHES.size() + ROUTINES.size()) + 192);
+		logger::info("talk: {} of {} points hooked", HoldRoutines(), ROUTINES.size());
 		Photo::actor = [](std::uint32_t a_q) { return Actor(a_q); };
 		Photo::onExit = [](std::uint32_t a_id, std::string a_b) {
 			std::scoped_lock l(g_pipeGuard);
@@ -2013,6 +2081,7 @@ namespace
 		Box::onSend = [whom](std::string t) { SayTo(whom, std::move(t), Box::dictated); };
 		world::StoreGaze(Actor(whom), j);
 		Box::Display(true);
+		g_meeting.Begin(Actor(whom));  // they stop to listen while the player writes or speaks
 		WakeVoice(id, Box::pause);
 	}
 
@@ -2190,11 +2259,27 @@ namespace
 				}
 			});
 		};
+		bool listening = false;
+		std::uint32_t turnAtOpening = 0;
+		std::uint64_t kept = 0;
 		for (;;) {
 			Sleep(20);
 			const auto ui = RE::UI::GetSingleton();
 			if (!g_inGame || !ui) {
 				continue;
+			}
+			// While the player writes or speaks, they wait. If nothing was said in the end, they go back to what they were doing.
+			if (const auto t = GetTickCount64(); Box::isOpen) {
+				if (!listening) {
+					listening = true;
+					turnAtOpening = g_turn;
+				}
+				if (!ui->menuMode && t - kept >= 1000) {
+					kept = t;
+					OnGameThread([] { g_meeting.Keep(); });
+				}
+			} else if (std::exchange(listening, false) && turnAtOpening == g_turn) {
+				OnGameThread([] { g_meeting.Spoke(0); });
 			}
 			if (ui->menuMode) {  // game paused: the sound stops too, so the clock waits along
 				g_busy = g_busy ? g_busy + 20 : 0;
@@ -2696,6 +2781,7 @@ namespace
 					remarks::opinion = TakeOutOpinion;
 					world::g_hands = hands::Say;
 					hands::release = [] { g_meeting.Release("going to cook"); };
+					hands::still = [](std::uint64_t a_ms) { g_meeting.Quiet(a_ms); };
 					hands::callOut = [](RE::Actor* a_it) {
 						g_meeting.Begin(a_it);
 						g_meeting.ComeOver();

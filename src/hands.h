@@ -11,8 +11,10 @@ namespace hands
 	inline std::atomic<bool> g_handOver{ true }, g_apply{ true }, g_grenade{ true }, g_cook{ true };  // in the MCM
 	inline std::function<void(RE::Actor*)> callOut;  // walks to the player
 	inline std::function<void()> release;
+	inline std::function<void(std::uint64_t)> still;  // a gesture is playing: they do not turn for this long
 
 	constexpr std::uint32_t STOVE = 0x102152, STIMPAK = 0xF4AEB;  // WorkbenchCooking, ObjectTypeStimpak
+	constexpr std::uint32_t WATER = 0xF4AED, FOOD = 0x55ECC;       // ObjectTypeWater, ObjectTypeFood
 	constexpr int GRENADE = 10;                                   // the game's weapon type
 
 	struct Item
@@ -32,12 +34,13 @@ namespace hands
 		const auto x = p ? p->data.explosionType : nullptr;
 		return x && (x->data.damage > 0 || x->formEnchanting) ? p : nullptr;
 	}
-	inline bool Syringe(const RE::TESForm* a_f)
+	inline bool Kind(const RE::TESForm* a_f, std::uint32_t a_k)
 	{
-		const auto k = world::Form<RE::BGSKeyword>(STIMPAK);
+		const auto k = world::Form<RE::BGSKeyword>(a_k);
 		const auto l = a_f->As<RE::BGSKeywordForm>();
 		return k && l && l->HasKeyword(k, nullptr);
 	}
+	inline bool Syringe(const RE::TESForm* a_f) { return Kind(a_f, STIMPAK); }
 	// What they carry that can be given or used. Their clothes and weapons are left to the trade.
 	inline std::vector<Item> Pocket(const RE::TESObjectREFR* a_r)
 	{
@@ -163,6 +166,7 @@ namespace hands
 		Nothing,
 		HandOver,
 		Apply,
+		Gift,  // what the game itself gives them for the player
 		Grenade,
 		Cook
 	};
@@ -176,16 +180,22 @@ namespace hands
 		int n{ 1 }, step{ 0 };
 		std::uint32_t before{ 0 }, playerBefore{ 0 };
 		std::uint64_t since{ 0 }, hour{ 0 };
+		std::vector<RE::TESForm*> gifts;  // everything the gift may turn out to be
 	};
 	inline Task g_t;
+	inline bool Busy(const RE::Actor* a_it) { return g_t.build != Build::Nothing && g_t.whom == a_it->GetFormID(); }
 
-	inline void Gesture(RE::Actor* a_it, bool a_syringe)
+	inline void Gesture(RE::Actor* a_it, const RE::TESForm* a_f, bool a_syringe)
 	{
 		if (world::InCombat(a_it) && !a_syringe) {
 			return;
 		}
-		// HandyGiveStimpak suits the robots with three arms; for people, the injection on someone else or the gesture of handing over.
-		const auto idle = world::Mark(a_it, 0x2CB73) || !world::Mark(a_it, 0x13794) ? 0x1394D0U : a_syringe ? RE::PowerArmor::ActorInPowerArmor(*a_it) ? 0x2167C0U : 0x0C30F9U : 0x0CEA8DU;
+		if (still) {
+			still(3500);
+		}
+		const auto arm = Kind(a_f, WATER) ? 0x1394BFU : Kind(a_f, FOOD) ? 0x0666BAU : 0x1394D0U;
+		// HandyGiveWater, Food and Stimpak suit the robots with three arms; for people, the injection on someone else or the gesture of handing over.
+		const auto idle = world::Mark(a_it, 0x2CB73) || !world::Mark(a_it, 0x13794) ? arm : a_syringe ? RE::PowerArmor::ActorInPowerArmor(*a_it) ? 0x2167C0U : 0x0C30F9U : 0x0CEA8DU;
 		gestures::Piece p;
 		p.number = idle;
 		p.file = "Fallout4.esm";
@@ -256,17 +266,68 @@ namespace hands
 		return reach ? "you held back: something stands in the way of a throw at " + name + "." : "you held back: " + name + " is too far away for a throw.";
 	}
 
+	inline std::uint32_t Received(const RE::PlayerCharacter* a_j, const std::vector<RE::TESForm*>& a_v)
+	{
+		std::uint32_t n = 0;
+		for (const auto f : a_v) {
+			n += world::HowManyOf(a_j, f->GetFormID());
+		}
+		return n;
+	}
+	inline bool IsTheGift(const RE::Actor* a_me, const std::string& a_called)
+	{
+		const auto i = world::g_gifts.find(a_me->GetFormID());
+		if (!world::g_gives || i == world::g_gifts.end()) {
+			return false;
+		}
+		std::vector<std::string> v;
+		world::NamesFromList(RE::TESForm::GetFormByID(i->second), v);
+		return a_called.empty() || a_called.find("gift") != a_called.npos || arc::Which(v, a_called) >= 0;
+	}
+	// The gift belongs to the game: its script hands it over and starts the clock of the next one. It does not take travelling together.
+	inline std::string AskGift(RE::Actor* a_me)
+	{
+		const auto o = world::WhatIsGiven(a_me);
+		if (o.empty()) {
+			return "nothing: you have no gifts to give.";
+		}
+		if (!world::HasGift(a_me)) {
+			return "nothing: the next gift is not ready yet.";
+		}
+		if (Busy(a_me)) {
+			return "nothing: you were still busy with the last thing.";
+		}
+		Task t;
+		world::FormsFromList(RE::TESForm::GetFormByID(world::g_gifts.at(a_me->GetFormID())), t.gifts);
+		if (t.gifts.empty()) {
+			return "nothing: you have no gifts to give.";
+		}
+		t.build = Build::Gift;
+		t.whom = a_me->GetFormID();
+		t.item = t.gifts.front()->GetFormID();
+		t.name = o;
+		t.since = t.hour = GetTickCount64();
+		g_t = std::move(t);
+		if (callOut) {
+			callOut(a_me);
+		}
+		return "you are handing the player your gift (" + o + ").";
+	}
+
 	// Empty = the order does not belong here.
 	inline std::string Ask(RE::Actor* a_me, RE::PlayerCharacter* a_j, const std::string& a_that)
 	{
 		const auto cutAt = a_that.find(' ');
 		const auto verb = a_that.substr(0, cutAt);
 		auto restOf = cutAt == a_that.npos ? std::string{} : a_that.substr(cutAt + 1);
+		if (verb == "give" && restOf.empty()) {
+			return AskGift(a_me);
+		}
 		if (restOf.empty() || (verb != "give" && verb != "apply" && verb != "throw" && verb != "cook")) {
 			return {};
 		}
 		if (!world::Travels(a_me)) {
-			return "nothing: you only take orders while travelling with the player.";
+			return verb != "give" ? "nothing: you only take orders while travelling with the player." : IsTheGift(a_me, restOf) ? AskGift(a_me) : "nothing: you do not have that to give.";
 		}
 		if (g_t.build != Build::Nothing && g_t.whom == a_me->GetFormID()) {
 			return "nothing: you were still busy with the last thing.";
@@ -350,6 +411,9 @@ namespace hands
 			t.build = Build::Grenade;
 			t.target = RE::ObjectRefHandle(target);
 		} else {
+			if (verb == "give" && (i < 0 || !g_handOver) && IsTheGift(a_me, restOf)) {
+				return AskGift(a_me);
+			}
 			if (verb == "give" ? !g_handOver : !g_apply) {
 				return nothing;
 			}
@@ -474,14 +538,35 @@ namespace hands
 		// Handing over and using: near the player. In combat they do not stop fighting to come, so it counts from a little farther away.
 		if (t.step == 0) {
 			if (!world::SamePlace(a, j) || world::DistanceOf(a, j) > (world::InCombat(a) ? 420.0F : 215.0F)) {
-				if (now - t.since > 14000) {
-					Finish("nothing: you could not reach the player.");
+				if (now - t.since <= 14000) {
+					return;
 				}
-				return;
+				if (t.build != Build::Gift || !world::SamePlace(a, j) || world::DistanceOf(a, j) > 700) {
+					return Finish("nothing: you could not reach the player.");
+				}
 			}
-			Gesture(a, t.build == Build::Apply && Syringe(f));
+			Gesture(a, f, t.build == Build::Apply && Syringe(f));
 			t.step = 1;
 			t.hour = now + 1100;
+			return;
+		}
+		if (t.build == Build::Gift && t.step == 1) {
+			t.playerBefore = Received(j, t.gifts);
+			if (!world::CallOut(a, "companionactorscript", "GivePlayerItem", {})) {
+				return Finish("nothing happened.");
+			}
+			t.step = 2;
+			t.since = now;
+			return;
+		}
+		if (t.build == Build::Gift) {  // only when it really reached the player's inventory
+			if (Received(j, t.gifts) > t.playerBefore) {
+				world::GaveGift(a);
+				return Finish("you gave the player your gift (" + t.name + ").");
+			}
+			if (now - t.since > 5000) {
+				Finish("nothing happened.");
+			}
 			return;
 		}
 		if (t.step == 1) {

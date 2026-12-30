@@ -717,7 +717,7 @@
 					"type": "switcher",
 					"id": "bGifts:General",
 					"text": "Gives You Things",
-					"help": "Some companions have something for you now and then, such as water or ammo. The game decides when the next one is ready, 12 to 24 hours after the last; the companion decides when to hand it over. Needs Follow Orders.",
+					"help": "Some companions have something for you now and then, such as water or ammo. The game decides when the next one is ready, 12 to 24 hours after the last; the companion decides when to hand it over. They do not have to be travelling with you. Needs Follow Orders.",
 					"valueOptions": {
 						"sourceType": "ModSettingBool"
 					}
@@ -742,9 +742,18 @@
 				},
 				{
 					"type": "switcher",
+					"id": "bStopToTalk:General",
+					"text": "Stop and Face You",
+					"help": "Outside combat, whoever you talk to stops what they are doing and turns to you until the conversation ends. If you walk away, a travelling companion keeps following you.",
+					"valueOptions": {
+						"sourceType": "ModSettingBool"
+					}
+				},
+				{
+					"type": "switcher",
 					"id": "bCome:General",
 					"text": "May Come Closer",
-					"help": "Outside combat, the companion turns to you when you talk and answers from where they are. With this on, they may choose to walk up to you when what they say calls for it.",
+					"help": "Outside combat, the companion may choose to walk up to you when what they say calls for it. Off, they answer from where they are.",
 					"valueOptions": {
 						"sourceType": "ModSettingBool"
 					}

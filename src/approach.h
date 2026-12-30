@@ -1,6 +1,7 @@
 #pragma once
-// When the player talks to them and there is no combat: turns to the player and answers from where they are. They only come close, and stay until the
-// conversation ends, if the model chooses that in the answer (<come:player>).
+// When the player talks to them and there is no combat: they stop, turn to the player and answer from where they are. They only come close if the model
+// chooses that in the answer (<come:player>). While they are held, the game does not run their routine (Holds, asked by a hook in main.cpp): it is the
+// same answer the game gives itself for someone who must stay put, and it wears off by itself if nobody renews it.
 // Uses only the movement of the moment (the same as the game's PathToRef and StopMoving commands): none of this goes into the save, and on
 // release they go back by themselves to what they were doing. All on the main thread, called a few times a second.
 #include "world.h"
@@ -14,7 +15,10 @@ public:
 	static constexpr float FAR_AWAY = 210.0F;   // only walks again if the player moves away more than this
 	static constexpr float WENT = 480.0F;     // after the meeting, the player went away
 
+	std::atomic<bool> stop{ true };  // in the MCM
+
 	bool Active() const { return whom != 0 || look != 0; }  // from any thread
+	bool Holds(std::uint32_t a_form) const { return held == a_form && a_form && GetTickCount64() < heldUntil; }  // from any thread
 
 	// Only the eyes and the head, for a moment, in combat too: in the game the script's gaze beats the combat one, and aiming is something else.
 	void Look(RE::Actor* a_it, RE::TESObjectREFR* a_that, std::uint64_t a_ms)
@@ -39,7 +43,9 @@ public:
 			gaveUp = false;
 			come = false;
 			turnedOnes = 0;
+			facing = false;
 		}
+		loose = false;
 		whom = a_it->GetFormID();
 		until = GetTickCount64() + 30000;  // the time for the answer to arrive
 		nextUp = 0;
@@ -52,6 +58,14 @@ public:
 		return whom != 0;
 	}
 	void Spoke(float a_seconds) { until = whom ? GetTickCount64() + static_cast<std::uint64_t>(a_seconds * 1000.0F) + 6000 : 0; }
+	// The player is still writing or speaking.
+	void Keep() { until = whom ? GetTickCount64() + 30000 : 0; }
+	// They were told to walk along: only the eyes stay on the player.
+	void Loose()
+	{
+		loose = true;
+		held = 0;
+	}
 	void Pause(std::uint64_t a_ms)
 	{
 		if (whom) {
@@ -81,7 +95,7 @@ public:
 		nextUp = now + 400;
 		const auto a = world::Form<RE::Actor>(whom);
 		if (!a || !j || !a->currentProcess || !a->Get3D() || a->IsDead(true)) {
-			whom = 0;
+			whom = held = 0;
 			return;
 		}
 		if (now > until + (come && !arrived && !gaveUp ? 30000 : 0)) {  // whoever is on the way finishes arriving
@@ -100,14 +114,36 @@ public:
 		if (!look) {
 			TurnTo(a, j);
 		}
+		const auto &p = a->data.location, &o = j->data.location;
+		const float heading = std::atan2(o.x - p.x, o.y - p.y);
+		const int seat = static_cast<int>(a->interactingState);  // 0 = standing, 3 = settled on the furniture
+		// Who travels with the player goes on walking when the player does; the others wait for the end of the conversation.
+		const bool holds = stop && !loose && (seat == 0 || seat == 3) && d < (world::Travels(a) ? WENT : 1500.0F) * (held ? 1.0F : 0.8F);
+		if (holds) {
+			heldUntil = now + 1500;
+			if (held.exchange(whom) != whom) {
+				logger::info("meeting: stopped at {:.0f}, {:.0f} degrees away from facing the player", d, std::abs(std::remainder(heading - a->data.angle.z, 6.2831853F)) * 57.29578F);
+				Halt(a);
+				was = p;
+				turnAgain = turnedOnes = 0;
+				facing = false;
+			}
+		} else {
+			held = 0;
+		}
 		if (now < quiet) {
 			return;
 		}
-		if (static_cast<int>(a->interactingState) != 0 || gaveUp) {
+		if (seat != 0) {
 			return;  // sitting or using something: only looks
 		}
-		const auto &p = a->data.location, &o = j->data.location;
-		const float heading = std::atan2(o.x - p.x, o.y - p.y);
+		if ((!come || gaveUp) && holds) {
+			nextUp = now + 200;
+			return Face(a, heading, now);
+		}
+		if (gaveUp) {
+			return;
+		}
 		if (!come) {  // turns the body and nothing else: whoever was following the player keeps following
 			if (turnedOnes < 3 && std::abs(std::remainder(heading - a->data.angle.z, 6.2831853F)) > 0.6F) {
 				++turnedOnes;
@@ -135,6 +171,9 @@ public:
 		}
 		smallest = 1.0e9F;
 		standing = 0;
+		if (holds) {
+			return Face(a, heading, now);
+		}
 		const float missing = std::remainder(heading - a->data.angle.z, 6.2831853F);
 		if (std::abs(missing) > 0.5F) {
 			return Goes(a, a, p, heading, 60);
@@ -151,9 +190,9 @@ public:
 			}
 			logger::info("meeting: let go ({})", a_per);
 		}
-		whom = 0;
+		whom = held = 0;
 	}
-	void Forget() { whom = look = 0; }  // another save: the characters of before no longer exist
+	void Forget() { whom = look = held = 0; }  // another save: the characters of before no longer exist
 
 private:
 	std::atomic<std::uint32_t> whom{ 0 };
@@ -163,8 +202,43 @@ private:
 	std::uint64_t quiet{ 0 };
 	std::uint64_t nextUp{ 0 }, standing{ 0 };
 	float smallest{ 1.0e9F };
-	bool arrived{ false }, gaveUp{ false }, come{ false };
-	int turnedOnes{ 0 };
+	bool arrived{ false }, gaveUp{ false }, come{ false }, loose{ false }, facing{ false };
+	std::uint64_t turnedOnes{ 0 }, turnAgain{ 0 };
+	RE::NiPoint3A was;
+	std::atomic<std::uint32_t> held{ 0 };        // whose routine is waiting
+	std::atomic<std::uint64_t> heldUntil{ 0 };
+
+	static void Halt(RE::Actor* a_it) { reinterpret_cast<void (*)(RE::Actor*, float)>(world::Rva(0xDAEDA0))(a_it, 1.0F); }  // Actor::StopMoving
+
+	// Held in place: turns on the spot until they face the player, and again when the player walks around them.
+	void Face(RE::Actor* a_it, float a_heading, std::uint64_t a_now)
+	{
+		const float missing = std::abs(std::remainder(a_heading - a_it->data.angle.z, 6.2831853F));
+		const auto& p = a_it->data.location;
+		const bool moved = std::hypot(p.x - was.x, p.y - was.y) > 6.0F;
+		was = p;
+		if (missing <= 0.35F) {
+			if (!facing) {
+				facing = true;
+				turnedOnes = 0;
+				logger::info("meeting: facing the player");
+			}
+			if (moved) {
+				Halt(a_it);
+			}
+			return;
+		}
+		if (a_now < turnAgain || turnedOnes >= 8) {
+			return;
+		}
+		turnAgain = a_now + 1200;
+		facing = false;
+		if (++turnedOnes == 8) {
+			logger::info("meeting: still {:.0f} degrees away after {} turns", missing * 57.29578F, turnedOnes);
+			return;
+		}
+		reinterpret_cast<bool (*)(RE::Actor*, float, float)>(world::Rva(0xDAEC10))(a_it, a_heading, 0.15F);  // Actor::RotateActor
+	}
 
 	static void TurnTo(RE::Actor* a_it, RE::TESObjectREFR* a_that)
 	{

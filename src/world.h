@@ -8,6 +8,7 @@
 #include "trail.h"
 #include <cmath>
 #include <cstddef>
+#include <set>
 
 namespace world
 {
@@ -937,6 +938,23 @@ namespace world
 	inline std::atomic<bool> g_gives{ true };
 	inline std::map<std::uint32_t, std::uint32_t> g_gifts;  // reference of the companion -> list (LVLI) of what they give
 
+	// The clock of the gift only starts when they first join the player. Whoever never did has one gift to give before that, kept in the save as given.
+	inline std::mutex g_firstGuard;
+	inline std::set<std::uint32_t> g_firstGiven;
+
+	// Everything that may come out of the list.
+	inline void FormsFromList(const RE::TESForm* a_f, std::vector<RE::TESForm*>& a_v, int a_background = 0)
+	{
+		const auto l = a_f && a_background < 3 ? a_f->As<RE::TESLevItem>() : nullptr;
+		for (int i = 0; l && l->leveledLists && i < static_cast<std::uint8_t>(l->baseListCount); ++i) {
+			const auto f = l->leveledLists[i].form;
+			if (f && f->Is(RE::ENUM_FORM_ID::kLVLI)) {
+				FormsFromList(f, a_v, a_background + 1);
+			} else if (f) {
+				a_v.push_back(f);
+			}
+		}
+	}
 	inline void NamesFromList(const RE::TESForm* a_f, std::vector<std::string>& a_v, int a_background = 0)
 	{
 		const auto l = a_f && a_background < 3 ? a_f->As<RE::TESLevItem>() : nullptr;
@@ -966,12 +984,27 @@ namespace world
 	inline bool HasGift(const RE::Actor* a_me)
 	{
 		const auto v = ValueOf(a_me, 0x16FBC6);
-		return v && *v >= 1;
+		if (!v || *v >= 1) {
+			return v.has_value();
+		}
+		if (Travels(a_me) || InTheFaction(a_me, 0xA1B85)) {
+			return false;
+		}
+		std::scoped_lock l(g_firstGuard);
+		return !g_firstGiven.contains(a_me->GetFormID());
+	}
+	// The gift was handed over: whoever never joined the player does not have a second one until the game's clock says so.
+	inline void GaveGift(const RE::Actor* a_me)
+	{
+		if (!InTheFaction(a_me, 0xA1B85)) {
+			std::scoped_lock l(g_firstGuard);
+			g_firstGiven.insert(a_me->GetFormID());
+		}
 	}
 	inline std::function<std::string(RE::Actor*, RE::PlayerCharacter*)> g_hands;  // what they carry and can cook (hands.h)
 	inline std::string Gift(const RE::Actor* a_me)
 	{
-		if (!g_gives || !Travels(a_me)) {
+		if (!g_gives) {
 			return {};
 		}
 		const auto o = WhatIsGiven(a_me);
@@ -1013,7 +1046,7 @@ namespace world
 			s += target && !Name(target->GetNPC()).empty() ? fmt::format(FMT_STRING(" You are fighting {}."), Name(target->GetNPC())) : " You are in a fight.";
 		}
 		const auto has = Gift(a_me) + (g_hands ? g_hands(a_me, a_j) : ""s);
-		s += Unreals(a_j) + has + (Travels(a_me) ? fmt::format(FMT_STRING(" You have nothing {}to give the player, whatever they ask for."), has.empty() ? "" : "else ") : ""s) + Quests(a_j) + List(a_me, a_j, a_gaze);
+		s += Unreals(a_j) + has + fmt::format(FMT_STRING(" You have nothing {}to give the player, whatever they ask for."), has.empty() ? "" : "else ") + Quests(a_j) + List(a_me, a_j, a_gaze);
 		if (!g_done.empty()) {
 			s += " What came of your last action: " + std::exchange(g_done, {});
 		}
@@ -1154,16 +1187,6 @@ namespace world
 		}
 		if (verb == "trade") {
 			return CallOut(a_me, "Actor", "OpenInventory", { Var(false) }) ? "you showed the player what you carry." : "nothing happened.";
-		}
-		if (verb == "give") {
-			const auto o = WhatIsGiven(a_me);
-			if (o.empty()) {
-				return "nothing: you have no gifts to give.";
-			}
-			if (!HasGift(a_me)) {
-				return "nothing: the next gift is not ready yet.";
-			}
-			return CallOut(a_me, "companionactorscript", "GivePlayerItem", {}) ? "you gave the player your gift (" + o + ")." : "nothing happened.";
 		}
 		if (a_that == "get out") {
 			if (!RE::PowerArmor::ActorInPowerArmor(*a_me)) {

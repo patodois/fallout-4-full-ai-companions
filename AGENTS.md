@@ -23,10 +23,10 @@ The project is called Fallout 4 Full AI Companions. Files, folders and settings 
 | `src/world.h` | The situation around the companion, and the actions |
 | `src/happenings.h`, `facts.h` | What happened, and who could notice it |
 | `src/remarks.h` | The game's own remarks, and when one becomes ours |
-| `src/hands.h`, `arc.h` | What they do with their hands: give, use on the player, throw a grenade, cook. One task at a time, over a few seconds |
+| `src/hands.h`, `arc.h` | What they do with their hands: give, hand over the game's own gift, use on the player, throw a grenade, cook. One task at a time, over a few seconds. A gesture of offering always goes through here, so it never plays with an empty hand |
 | `src/taste.h`, `opinion.h` | What each companion thinks of what you just did, read from the game's own scripts |
 | `src/photo.h` | The picture from the companion's eyes |
-| `src/body.h`, `gestures.h`, `approach.h` | Gestures, expressions, turning and walking to the player |
+| `src/body.h`, `gestures.h`, `approach.h` | Gestures, expressions, stopping, turning and walking to the player. While they are held, `Routine` in `main.cpp` tells the game not to run their routine; the hold wears off by itself in 1.5 s and is never saved |
 | `src/trail.h` | Where both have just been |
 | `src/radio.h`, `music.h` | What is playing on the radio |
 | `src/talk_box.h`, `edit.h` | The text box |
