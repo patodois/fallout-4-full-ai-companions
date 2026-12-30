@@ -1,0 +1,19 @@
+; Which of the game's own lines this companion's voice is made from. Only their numbers: the sound and the words come from the
+; player's own copy of the game, stay on that PC, and must never be put in a mod.
+; occasion = the line that leads the tone, then up to two more in the same mood, which bring the voice closer.
+; A line is its form ID in the plugin and which sentence of it, as in the name of the game's voice file (0016FC02_1).
+; "calm" is needed: it is used when nothing else fits. Add "plugin = Name.esp" if the lines are not in the companion's own plugin.
+
+; The game's voice types, the folders of those files. The first is the usual one; any other is for a body with a voice of its own.
+voices = NPCMPaladinDanse
+
+calm = 1891C1_1, 188669_1, 1886AD_1
+cheerful = 1A2EB7_1, 1A2E94_1, 13C05F_1
+witty = 21B0F0_1, 189179_1, 169946_1
+impressed = 21B0F4_1, 0486A1_1, 21B0E8_1
+worried = 0B41B6_2, 11348A_3, 113460_5
+sad = 0B41D3_1, 1CFCCF_1, 1447A0_1
+indignant = 16A87B_1, 10BEDA_1, 10BED6_1
+stern = 0B6EC8_3, 188355_1, 1891D9_1
+relieved = 0B41D2_1, 0B415C_1, 143254_1
+urgent = 10D605_1, 06D6BE_1, 10D62A_1

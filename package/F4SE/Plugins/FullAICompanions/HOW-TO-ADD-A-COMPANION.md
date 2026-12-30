@@ -1,6 +1,6 @@
 # Adding a companion
 
-A companion is one folder of text. Codsworth and Curie are two of them, and any other mod can ship more:
+A companion is one folder of text. Every companion of the game and its add-ons already has one, and any other mod can ship more:
 
     Data/F4SE/Plugins/FullAICompanions/companions/<id>/companion.ini
     Data/F4SE/Plugins/FullAICompanions/companions/<id>/profile.txt
@@ -34,6 +34,7 @@ A companion is one folder of text. Codsworth and Curie are two of them, and any 
 | Ada | crafting components | `DLCRobot.esm\|01044F` |
 
 The others in the base game have none. Write the line without the backslash.
+- `alsoCalled` is optional: other names the player may use, for the option that answers to a name, such as `Nick, Valentine`. The whole `name` always counts.
 - `addressMale` and `addressFemale` are what the companion calls the player. Leave them out to let the profile decide.
 - `locks` and `terminals` are optional: what this companion can open. See [Locks and terminals](#locks-and-terminals).
 - `knowsSecrets=yes` is for someone from the Institute, such as X6-88. Every other companion is told that the Institute is a mystery to them, until the player or their memory says more, and for one of its own that would be wrong.
@@ -60,7 +61,7 @@ Put a `voice.txt` beside `companion.ini` with the numbers of the game's lines th
     worried = 10F0D8_1, 10F0F4_2, 10F104_1
 
 - A line is its form ID in the plugin and which sentence of it. It is the name of the game's voice file: `Sound\Voice\Fallout4.esm\NPCFCurie\001A9707_1.fuz`.
-- The voice follows the first line of an occasion most closely. The other two are optional. What worked best with Codsworth: an ordinary line first, which keeps the voice of the character, then one with the mood of the occasion, then one with another mood.
+- The voice follows the first line of an occasion most closely. The other two are optional. What worked best with Codsworth: three lines with the same mood, the one of the occasion.
 - `voices` is the game's voice type, the folder of that file. The first is the usual one. Any other is for a body with a voice of its own, and goes in a folder with its name.
 - `plugin = Name.esp` when the lines are in another plugin than the companion's. `tone` is what goes into `tone.txt`, below.
 - Lines a mod replaced come as the mod has them. A line that is missing, shorter than 0.8 seconds or longer than 15 is skipped, and the log says which.

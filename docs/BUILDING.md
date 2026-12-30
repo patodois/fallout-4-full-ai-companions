@@ -18,8 +18,8 @@ Then, in a *x64 Native Tools Command Prompt for VS 2022*, with `VCPKG_ROOT` set:
 
 A release is two files, and a player installs only one of them: the mod without the voice, and the same mod with it. The second takes the unzipped [audio.cpp 0.9.9](https://github.com/0xShug0/audio.cpp/releases/tag/v0.9.9) and the approved model (see the README):
 
-    python build.py "Full AI Companions (no voice).zip"
-    python build.py "Full AI Companions (with voice).zip" <engine folder> <model.gguf>
+    python build.py FullAICompanions-NoVoice.zip
+    python build.py FullAICompanions-WithVoice.zip <engine folder> <model.gguf>
 
 If the framework is somewhere else, set `FRAMEWORK_DIR` to its folder.
 

@@ -1,0 +1,19 @@
+; Which of the game's own lines this companion's voice is made from. Only their numbers: the sound and the words come from the
+; player's own copy of the game, stay on that PC, and must never be put in a mod.
+; occasion = the line that leads the tone, then up to two more in the same mood, which bring the voice closer.
+; A line is its form ID in the plugin and which sentence of it, as in the name of the game's voice file (0016FC02_1).
+; "calm" is needed: it is used when nothing else fits. Add "plugin = Name.esp" if the lines are not in the companion's own plugin.
+
+; The game's voice types, the folders of those files. The first is the usual one; any other is for a body with a voice of its own.
+voices = DLC01RobotCompanionFemaleDefault, DLC01RobotCompanionFemaleProcessed
+
+calm = 00A154_1, 00A157_1, 00FD9C_1
+cheerful = 00F646_1, 010270_2, 0103AA_2
+witty = 00FFD2_1, 01024D_1
+impressed = 00F643_1, 00F649_1, 00F644_1
+worried = 00EBA3_1, 008A3F_3, 00B299_1
+sad = 00FD8D_2, 0103A8_4, 00FD8C_1
+indignant = 01034D_3, 01034D_2, 00C2E5_1
+stern = 00FD8F_2, 00A749_1
+relieved = 0103AD_1, 0103AA_1, 0103AA_2
+urgent = 001027_1, 006F09_1, 001028_1

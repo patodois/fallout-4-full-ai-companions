@@ -10,21 +10,25 @@ Type or say anything. They answer in character, remember what you told them, not
 
 ## Download
 
-There is no download yet: for now it has to be [built](docs/BUILDING.md). When it is ready, there will be two, and you will need only one. Both are the whole mod:
+You need only one. Both are the whole mod:
 
 | | Size | What you get |
 |---|---|---|
-| **With voice** | about 1.5 GB | Companions speak. Nothing else to install |
-| **Without voice** | a few MB | Companions answer in subtitles. You can install the other one over it later |
+| [**With voice**](https://github.com/patodois/fallout-4-full-ai-companions/releases/latest/download/FullAICompanions-WithVoice.zip) | 1.9 GB | Companions speak. Nothing else to install |
+| [**Without voice**](https://github.com/patodois/fallout-4-full-ai-companions/releases/latest/download/FullAICompanions-NoVoice.zip) | 1 MB | Companions answer in subtitles. You can install the other one over it later |
+
+[What is new, and older versions](https://github.com/patodois/fallout-4-full-ai-companions/releases)
 
 ## Who you can talk to
 
 | | |
 |---|---|
-| **Codsworth** | Ready to play |
-| **Curie** | Ready to play, both as a robot and as a synth |
+| **From the game** | Cait, Codsworth, Curie, Danse, Deacon, Hancock, MacCready, Nick Valentine, Piper, Preston Garvey, Strong and X6-88 |
+| **From the add-ons** | Ada, Old Longfellow and Porter Gage, if you have Automatron, Far Harbor and Nuka-World |
 | **Dogmeat** | He does not talk, but he knows your tone and simple orders, and answers the way a dog does |
-| **The others** | On the way. [You can add one yourself](package/F4SE/Plugins/FullAICompanions/HOW-TO-ADD-A-COMPANION.md), without programming |
+| **From other mods** | [You can add one yourself](package/F4SE/Plugins/FullAICompanions/HOW-TO-ADD-A-COMPANION.md), without programming |
+
+Codsworth, Curie and Dogmeat are the ones played the most so far. The others are new: if one of them does not sound like themselves, tell us in [Issues](https://github.com/patodois/fallout-4-full-ai-companions/issues).
 
 ## What you can do
 
@@ -71,10 +75,10 @@ The voice starts to play while the rest of the line is still being made, so nobo
 
 ## Installing
 
-1. Install the mod like any other.
+1. Install the zip with your mod manager, like any other mod.
 2. In the game, open the Mod Configuration Menu, choose **AI Companion**, then **AI Model**.
 3. Choose the service. If it is online, press **AI Key**: the mod's window opens where you paste your key or sign in.
-4. Go up to Codsworth or Curie, look at them and choose **Talk (AI)**. For the one travelling with you, press **K** instead, or tap **A** twice on a controller.
+4. Go up to a companion, look at them and choose **Talk (AI)**. For the one travelling with you, press **K** instead, or tap **A** twice on a controller.
 
 The mod's window, where you choose how to connect and test the microphone:
 

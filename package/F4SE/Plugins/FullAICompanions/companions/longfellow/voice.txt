@@ -1,0 +1,19 @@
+; Which of the game's own lines this companion's voice is made from. Only their numbers: the sound and the words come from the
+; player's own copy of the game, stay on that PC, and must never be put in a mod.
+; occasion = the line that leads the tone, then up to two more in the same mood, which bring the voice closer.
+; A line is its form ID in the plugin and which sentence of it, as in the name of the game's voice file (0016FC02_1).
+; "calm" is needed: it is used when nothing else fits. Add "plugin = Name.esp" if the lines are not in the companion's own plugin.
+
+; The game's voice types, the folders of those files. The first is the usual one; any other is for a body with a voice of its own.
+voices = DLC03MaleOldLongfellow
+
+calm = 042EA2_2, 0480A8_1, 0480A8_3
+cheerful = 00F85D_1, 00F85E_1, 00F861_1
+witty = 0480BF_1, 00F153_1, 00BDAB_1
+impressed = 046365_1, 0480B3_1, 00F82C_1
+worried = 0480A9_1, 00F1B5_1, 00F160_1
+sad = 04400B_2, 043FF9_1, 046364_4
+indignant = 042394_3, 04238C_1, 012F3C_1
+stern = 020E01_1, 04400B_3, 044000_1
+relieved = 04636C_1, 00F85F_1, 04635F_1
+urgent = 015472_1, 0154FE_1, 04600D_1

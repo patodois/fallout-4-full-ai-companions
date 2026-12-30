@@ -119,6 +119,123 @@
 		},
 		{
 			"type": "switcher",
+			"id": "bWho_cait:General",
+			"text": "Cait",
+			"help": "Turns the AI off for Cait only. While it is off, Cait is the character the game ships: the game's own lines and dialogue, no remarks of ours, and nothing new is heard or remembered. What was remembered before is kept.",
+			"valueOptions": {
+				"sourceType": "ModSettingBool"
+			}
+		},
+		{
+			"type": "switcher",
+			"id": "bWho_danse:General",
+			"text": "Danse",
+			"help": "Turns the AI off for Danse only. While it is off, Danse is the character the game ships: the game's own lines and dialogue, no remarks of ours, and nothing new is heard or remembered. What was remembered before is kept.",
+			"valueOptions": {
+				"sourceType": "ModSettingBool"
+			}
+		},
+		{
+			"type": "switcher",
+			"id": "bWho_deacon:General",
+			"text": "Deacon",
+			"help": "Turns the AI off for Deacon only. While it is off, Deacon is the character the game ships: the game's own lines and dialogue, no remarks of ours, and nothing new is heard or remembered. What was remembered before is kept.",
+			"valueOptions": {
+				"sourceType": "ModSettingBool"
+			}
+		},
+		{
+			"type": "switcher",
+			"id": "bWho_hancock:General",
+			"text": "Hancock",
+			"help": "Turns the AI off for Hancock only. While it is off, Hancock is the character the game ships: the game's own lines and dialogue, no remarks of ours, and nothing new is heard or remembered. What was remembered before is kept.",
+			"valueOptions": {
+				"sourceType": "ModSettingBool"
+			}
+		},
+		{
+			"type": "switcher",
+			"id": "bWho_maccready:General",
+			"text": "MacCready",
+			"help": "Turns the AI off for MacCready only. While it is off, MacCready is the character the game ships: the game's own lines and dialogue, no remarks of ours, and nothing new is heard or remembered. What was remembered before is kept.",
+			"valueOptions": {
+				"sourceType": "ModSettingBool"
+			}
+		},
+		{
+			"type": "switcher",
+			"id": "bWho_nick:General",
+			"text": "Nick Valentine",
+			"help": "Turns the AI off for Nick Valentine only. While it is off, Nick Valentine is the character the game ships: the game's own lines and dialogue, no remarks of ours, and nothing new is heard or remembered. What was remembered before is kept.",
+			"valueOptions": {
+				"sourceType": "ModSettingBool"
+			}
+		},
+		{
+			"type": "switcher",
+			"id": "bWho_piper:General",
+			"text": "Piper",
+			"help": "Turns the AI off for Piper only. While it is off, Piper is the character the game ships: the game's own lines and dialogue, no remarks of ours, and nothing new is heard or remembered. What was remembered before is kept.",
+			"valueOptions": {
+				"sourceType": "ModSettingBool"
+			}
+		},
+		{
+			"type": "switcher",
+			"id": "bWho_preston:General",
+			"text": "Preston Garvey",
+			"help": "Turns the AI off for Preston Garvey only. While it is off, Preston Garvey is the character the game ships: the game's own lines and dialogue, no remarks of ours, and nothing new is heard or remembered. What was remembered before is kept.",
+			"valueOptions": {
+				"sourceType": "ModSettingBool"
+			}
+		},
+		{
+			"type": "switcher",
+			"id": "bWho_strong:General",
+			"text": "Strong",
+			"help": "Turns the AI off for Strong only. While it is off, Strong is the character the game ships: the game's own lines and dialogue, no remarks of ours, and nothing new is heard or remembered. What was remembered before is kept.",
+			"valueOptions": {
+				"sourceType": "ModSettingBool"
+			}
+		},
+		{
+			"type": "switcher",
+			"id": "bWho_x6-88:General",
+			"text": "X6-88",
+			"help": "Turns the AI off for X6-88 only. While it is off, X6-88 is the character the game ships: the game's own lines and dialogue, no remarks of ours, and nothing new is heard or remembered. What was remembered before is kept.",
+			"valueOptions": {
+				"sourceType": "ModSettingBool"
+			}
+		},
+		{
+			"type": "switcher",
+			"id": "bWho_ada:General",
+			"text": "Ada",
+			"help": "Turns the AI off for Ada only. While it is off, Ada is the character the game ships: the game's own lines and dialogue, no remarks of ours, and nothing new is heard or remembered. What was remembered before is kept.",
+			"valueOptions": {
+				"sourceType": "ModSettingBool"
+			}
+		},
+		{
+			"type": "switcher",
+			"id": "bWho_longfellow:General",
+			"text": "Old Longfellow",
+			"help": "Turns the AI off for Old Longfellow only. While it is off, Old Longfellow is the character the game ships: the game's own lines and dialogue, no remarks of ours, and nothing new is heard or remembered. What was remembered before is kept.",
+			"valueOptions": {
+				"sourceType": "ModSettingBool"
+			}
+		},
+		{
+			"type": "switcher",
+			"id": "bWho_gage:General",
+			"text": "Porter Gage",
+			"help": "Turns the AI off for Porter Gage only. While it is off, Porter Gage is the character the game ships: the game's own lines and dialogue, no remarks of ours, and nothing new is heard or remembered. What was remembered before is kept.",
+			"valueOptions": {
+				"sourceType": "ModSettingBool"
+			}
+		},
+		{
+			"type": "switcher",
 			"id": "bWho_dogmeat:General",
 			"text": "Dogmeat",
 			"help": "Dogmeat understands your tone and simple orders, and answers with gestures. He has no voice and no subtitles. Off: he is as the game made him.",

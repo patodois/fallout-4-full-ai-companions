@@ -1,0 +1,19 @@
+; Which of the game's own lines this companion's voice is made from. Only their numbers: the sound and the words come from the
+; player's own copy of the game, stay on that PC, and must never be put in a mod.
+; occasion = the line that leads the tone, then up to two more in the same mood, which bring the voice closer.
+; A line is its form ID in the plugin and which sentence of it, as in the name of the game's voice file (0016FC02_1).
+; "calm" is needed: it is used when nothing else fits. Add "plugin = Name.esp" if the lines are not in the companion's own plugin.
+
+; The game's voice types, the folders of those files. The first is the usual one; any other is for a body with a voice of its own.
+voices = NPCMHancock
+
+calm = 12CE42_1, 12EE5C_2, 17EF75_1
+cheerful = 1A64F9_1, 13248F_1, 1A6514_1
+witty = 12624F_1, 16A19D_1, 1284C9_1
+impressed = 222C04_1, 224321_1, 171568_1
+worried = 173D65_1, 1A65B9_1, 1805BE_1
+sad = 12CE50_1, 17CF6A_1, 034CF0_1
+indignant = 126276_1, 17156F_1, 169A38_1
+stern = 171573_1, 12EE2C_1, 126271_1
+relieved = 12EE5A_2, 168FBE_1, 1685B2_1
+urgent = 1284BC_1, 111F00_4, 111F0C_1
