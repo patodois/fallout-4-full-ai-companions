@@ -1228,7 +1228,7 @@ namespace
 						g_pace.Learn(letters, come->SecondsOf(), come->SecondsOf() - firstOf, static_cast<float>(GetTickCount64() - come->since) / 1000.0F);
 						pace = g_pace.Keep();
 					}
-					if (const auto p = Personal(); !p.empty()) {
+					if (const auto p = Personal(); !p.empty() && !pace.empty()) {
 						std::ofstream(p / "pace.txt", std::ios::trunc) << pace;
 					}
 					letGo();

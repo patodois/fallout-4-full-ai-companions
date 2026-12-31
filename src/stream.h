@@ -185,20 +185,27 @@ namespace stream
 	{
 		float perLetter{ 0.08F };  // seconds of speech per letter
 		float delay{ 1.15F };    // seconds to make a second of speech; the first line of a session is the slowest
+		float measured{ 0 };     // the same, only from real lines and with nothing added; 0 = none yet
 		void Learn(std::size_t a_letters, float a_secondsOf, float a_restOf, float a_took)
 		{
 			if (a_letters >= 10 && a_secondsOf > 0.5F) {
 				perLetter += (std::clamp(a_secondsOf / static_cast<float>(a_letters), 0.02F, 0.2F) - perLetter) * 0.3F;
 			}
 			if (a_restOf > 1.0F) {
-				delay += (std::clamp(a_took / a_restOf, 0.1F, 4.0F) - delay) * 0.4F;
+				const float took = std::clamp(a_took / a_restOf, 0.1F, 4.0F);
+				delay += (took - delay) * 0.4F;
+				measured = measured > 0 ? measured + (took - measured) * 0.4F : took;
 			}
 		}
 		// The pace of this PC, kept from one session to the next: "0.0920 0.8500". The first line of a session is a little slower, so it starts 10% more careful.
+		// What is kept is what was measured, without that care: otherwise sessions of one line would never learn. Empty = nothing measured yet.
 		std::string Keep() const
 		{
+			if (measured <= 0) {
+				return {};
+			}
 			char t[32];
-			std::snprintf(t, sizeof(t), "%.4f %.4f", static_cast<double>(perLetter), static_cast<double>(delay));
+			std::snprintf(t, sizeof(t), "%.4f %.4f", static_cast<double>(perLetter), static_cast<double>(measured));
 			return t;
 		}
 		bool Recall(const std::string& a_text)
@@ -208,6 +215,7 @@ namespace stream
 				return false;
 			}
 			perLetter = p;
+			measured = d;
 			delay = d * 1.1F;
 			return true;
 		}
