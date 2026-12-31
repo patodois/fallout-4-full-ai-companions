@@ -6,8 +6,10 @@
 #include <atomic>
 #include <cmath>
 #include <cstdint>
+#include <cstdio>
 #include <cstring>
 #include <mutex>
+#include <string>
 #include <vector>
 
 namespace stream
@@ -191,6 +193,23 @@ namespace stream
 			if (a_restOf > 1.0F) {
 				delay += (std::clamp(a_took / a_restOf, 0.1F, 4.0F) - delay) * 0.4F;
 			}
+		}
+		// The pace of this PC, kept from one session to the next: "0.0920 0.8500". The first line of a session is a little slower, so it starts 10% more careful.
+		std::string Keep() const
+		{
+			char t[32];
+			std::snprintf(t, sizeof(t), "%.4f %.4f", static_cast<double>(perLetter), static_cast<double>(delay));
+			return t;
+		}
+		bool Recall(const std::string& a_text)
+		{
+			float p = 0, d = 0;
+			if (sscanf_s(a_text.c_str(), "%f %f", &p, &d) != 2 || !(p >= 0.02F && p <= 0.2F) || !(d >= 0.1F && d <= 4.0F)) {
+				return false;
+			}
+			perLetter = p;
+			delay = d * 1.1F;
+			return true;
 		}
 		float Total(std::size_t a_letters) const { return (std::max)(1.0F, static_cast<float>(a_letters) * perLetter); }
 		// How much to have in hand to start and not run out in the middle. a_has = seconds already prepared.

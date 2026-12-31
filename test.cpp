@@ -290,6 +290,9 @@ int main(int c, char** v)
 			}
 		}
 		stream::Pace r; assert(r.Can(20, 0.85F) && !r.Can(20, 0.75F)); r.delay = 2; assert(!r.Can(200, 3)); r.Learn(100, 5, 4, 2); assert(r.delay < 2 && r.perLetter < 0.08F); r.Learn(3, 0, 0, 0);
+		// the pace of the last session: the first line starts sooner on a quick PC, waits on a slow one, and a broken file changes nothing
+		stream::Pace k; k.delay = 0.85F; k.perLetter = 0.09F; stream::Pace n; assert(!n.Can(104, 1.5F) && n.Recall(k.Keep()) && n.Can(104, 1.0F) && std::abs(n.delay - 0.935F) < 0.001F);
+		k.delay = 2; assert(n.Recall(k.Keep()) && !n.Can(104, 4)); for (const auto x : { "", "abc", "0.09", "9 9", "nan nan", "0.09 -1" }) { stream::Pace z; assert(!z.Recall(x) && z.delay == 1.15F && z.perLetter == 0.08F); }
 	}
 	{
 		std::string p; std::map<std::string, std::uint32_t> m;

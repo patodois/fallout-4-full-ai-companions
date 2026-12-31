@@ -1093,6 +1093,7 @@ namespace
 		}
 	}
 
+	fs::path Personal();
 	void ListenTo(HANDLE a_comeBack)
 	{
 		std::vector<std::pair<std::string, float>> gestures;  // those of the next line
@@ -1221,8 +1222,15 @@ namespace
 					g_queueOf.push_back({ q.id, std::move(q.text), {}, 0, std::exchange(gestures, {}), come });
 				}
 				if (finishAt) {
-					std::scoped_lock l(g_paceGuard);
-					g_pace.Learn(letters, come->SecondsOf(), come->SecondsOf() - firstOf, static_cast<float>(GetTickCount64() - come->since) / 1000.0F);
+					std::string pace;
+					{
+						std::scoped_lock l(g_paceGuard);
+						g_pace.Learn(letters, come->SecondsOf(), come->SecondsOf() - firstOf, static_cast<float>(GetTickCount64() - come->since) / 1000.0F);
+						pace = g_pace.Keep();
+					}
+					if (const auto p = Personal(); !p.empty()) {
+						std::ofstream(p / "pace.txt", std::ios::trunc) << pace;
+					}
 					letGo();
 				}
 				continue;
@@ -1317,6 +1325,13 @@ namespace
 		g_openMic = 0;  // the new program knows nothing of the old one's microphone
 		channel::SendTo(g_outbound, game::Hello());
 		channel::SendTo(g_outbound, { channel::kPreferences, 0, ProgramSettings(), {} });
+		if (static bool first = true; std::exchange(first, false)) {
+			std::ifstream f(Personal() / "pace.txt");
+			std::string pace;
+			std::getline(f, pace);
+			std::scoped_lock l(g_paceGuard);
+			g_pace.Recall(pace);
+		}
 		std::thread(ListenTo, comeBack).detach();
 		logger::info("program beside started");
 		return true;
