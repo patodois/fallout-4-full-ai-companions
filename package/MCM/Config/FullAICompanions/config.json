@@ -58,7 +58,16 @@
 			"type": "switcher",
 			"id": "bTalkOption:General",
 			"text": "Talk Option on Screen",
-			"help": "Adds \"Talk (AI)\" beside the game's own Talk or Command when you look at a companion. Not shown in combat.",
+			"help": "Adds \"Talk (AI)\" beside the game's own Talk or Command when you look at a companion.",
+			"valueOptions": {
+				"sourceType": "ModSettingBool"
+			}
+		},
+		{
+			"type": "switcher",
+			"id": "bHideTalkInCombat:General",
+			"text": "Hide Talk Option in Combat",
+			"help": "\"Talk (AI)\" leaves the screen while you or the companion are fighting, and comes back when the fight ends. The Talk Key, the controller shortcut and the microphone still work.",
 			"valueOptions": {
 				"sourceType": "ModSettingBool"
 			}

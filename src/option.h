@@ -30,6 +30,34 @@ public:
 		return poweredOn = true;
 	}
 
+	// The game only asks again when the target changes, and a fight can begin or end with the companion already marked. Then it is told of the same
+	// target once more (MultiActivateManager::ProcessEvent), and the buttons are made again. On the main thread, a few times a second.
+	static void Refresh()
+	{
+		const auto g = *reinterpret_cast<std::byte**>(world::Rva(0x5A65B00));
+		const auto r = Target();
+		if (!poweredOn || !g || !r || !serve || r->GetFormID() != asked || serve(r.get()) == served) {
+			return;
+		}
+		struct Marked
+		{
+			RE::ObjectRefHandle handle;
+			std::uint32_t rest[3]{};
+		} same{ RE::ObjectRefHandle(r.get()) };
+		static_assert(sizeof(RE::ObjectRefHandle) == 4 && sizeof(Marked) == 0x10);
+		using Told = std::uint32_t(void*, const Marked*, void*);
+		const auto told = (*reinterpret_cast<Told***>(g + 8))[1];
+		if (reinterpret_cast<std::uintptr_t>(told) == world::Rva(0xB7AC70)) {  // someone else's there: the buttons wait for the next target
+			const bool before = served;
+			told(g + 8, &same, nullptr);
+			if (served != before) {  // with the buttons locked by the game nobody is asked, and it is tried again
+				logger::info("option to talk: {} on {:08X}", served ? "back" : "hidden", asked);
+			}
+		} else {
+			served = !served;
+		}
+	}
+
 private:
 	using Text = RE::BSStringT<char>;
 	struct Button
@@ -46,7 +74,9 @@ private:
 	{
 		ours = firstOne = false;
 		const auto r = Target();
-		if (!r || !serve || !serve(r.get())) {
+		asked = r ? r->GetFormID() : 0;
+		served = r && serve && serve(r.get());
+		if (!served) {
 			return;
 		}
 		// In command mode the four buttons belong to the game.
@@ -119,5 +149,6 @@ private:
 	long usages{ 1000 };  // 08
 	bool ours{ false }, firstOne{ false };
 	std::string verb;
-	static inline bool poweredOn{ false };
+	static inline bool poweredOn{ false }, served{ false };
+	static inline std::uint32_t asked{ 0 };  // the last target the game asked about, and what we answered
 };

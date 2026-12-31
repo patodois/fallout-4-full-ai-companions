@@ -155,7 +155,7 @@ namespace
 	std::atomic<std::uint64_t> g_silenceMs{ 8000 };
 	std::atomic<int> g_afterTalk{ 50 };                // out of every 100 talks of the player with somebody else, how many bring a remark
 	std::atomic<int> g_playerChose{ 0 }, g_theyAnswered{ 0 };  // lines of the game's own conversations, since the game opened
-	std::atomic<bool> g_option{ true }, g_come{ true }, g_askJoin{ true }, g_joinAtOnce{ false };
+	std::atomic<bool> g_option{ true }, g_notInFight{ true }, g_come{ true }, g_askJoin{ true }, g_joinAtOnce{ false };
 	Meeting g_meeting;                         // only the main thread touches it
 
 	std::uintptr_t RVA(std::uintptr_t a_r) { return REL::Module::get().base() + a_r; }
@@ -392,6 +392,7 @@ namespace
 		g_hear = a.active && read("bHearGame", 1) != 0;
 		g_store = read("bMemory", 1) != 0;
 		g_option = a.active && read("bTalkOption", 1) != 0;
+		g_notInFight = read("bHideTalkInCombat", 1) != 0;
 		g_come = read("bCome", 1) != 0;
 		g_meeting.stop = read("bStopToTalk", 1) != 0;
 		g_askJoin = read("bAskToJoin", 1) != 0;
@@ -2044,7 +2045,7 @@ namespace
 		for (int i = 0; g_option && g_inGame && j && i < static_cast<int>(g_everyone.size()); ++i) {
 			if (g_everyone[static_cast<std::size_t>(i)].form == a_r->GetFormID()) {
 				const auto a = Actor(i);
-				return IsNearby(a) && !world::InCombat(a) && !world::Hostile(a, j);
+				return IsNearby(a) && !(g_notInFight && (world::InCombat(j) || world::InCombat(a))) && !world::Hostile(a, j);
 			}
 		}
 		return false;
@@ -2854,6 +2855,13 @@ namespace
 		for (std::uint32_t n = 0;; ++n) {
 			Sleep(20);
 			CoverEars();
+			if (n % 10 == 0 && g_inGame) {
+				OnGameThread([] {
+					if (const auto ui = RE::UI::GetSingleton(); ui && !ui->menuMode) {
+						Option::Refresh();
+					}
+				});
+			}
 			if (n % 25 == 0 && (g_openMic || ((g_answerToName || g_hearEverything) && g_inGame))) {
 				OnGameThread(KeepMicrophone);
 			}
