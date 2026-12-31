@@ -205,14 +205,14 @@ namespace remarks
 	}
 
 	// The file as it is in the game, loose or inside an archive. Empty = it does not exist.
-	inline std::string File(const std::string& a_p)
+	inline std::string File(const std::string& a_p, std::uint32_t a_most = 4 * 1024 * 1024)
 	{
 		alignas(16) std::byte b[0x40]{};
 		reinterpret_cast<void* (*)(void*, const char*, bool, void*, bool)>(world::Rva(0x1B93740))(b, a_p.c_str(), false, nullptr, true);
 		std::string r;
 		if (const auto s = *reinterpret_cast<std::byte**>(b + 0x10)) {
 			const auto n = *reinterpret_cast<std::uint32_t*>(s + 8);
-			if (n > 44 && n < 4 * 1024 * 1024) {
+			if (n > 44 && n < a_most) {
 				r.resize(n);
 				const auto read = (*reinterpret_cast<std::uint64_t (***)(void*, void*, std::uint64_t)>(b))[5];
 				r.resize(std::min<std::uint64_t>(read(b, r.data(), n), n));

@@ -23,6 +23,7 @@
 #include "world.h"
 #include "sound.h"
 #include "taste.h"
+#include "lips.h"
 #include "recordings.h"
 #include "hands.h"
 #include "option.h"
@@ -317,6 +318,7 @@ namespace
 		const auto n = static_cast<std::size_t>(std::atoi(MenuValue("iSpeechModel", "0").c_str()));
 		const auto words = (g_dataFolder / "F4SE" / "Plugins" / MOD / "everyday-words.txt").u8string();
 		return "\nMicrophone.enabled="s + (MenuValue("bMicrophone", "0") == "1" ? "1" : "0") + "\nMicrophone.engine=" + whom[n < std::size(whom) ? n : 0] + "\nMicrophone.words=" + std::string(words.begin(), words.end()) + "\nMicrophone.device=" + (MenuValue("iSpeechDevice", "0") == "1" ? "gpu" : "cpu") +
+		       "\nMicrophone.tone=" + (std::array{ "off", "gpu", "cpu" })[static_cast<std::size_t>(std::clamp(std::atoi(MenuValue("iTone", "1").c_str()), 0, 2))] +
 		       "\nMicrophone.silence=" + (MenuValue("bSilence", "1") == "0" ? "0" : MenuValue("fSilence", "1.5")) + "\nMicrophone.giveUp=" + MenuValue("fGiveUp", "8") + "\nMicrophone.longest=" + MenuValue("fLongestLine", "30") + "\nMicrophone.sensitivity=" + MenuValue("fSensitivity", "5");
 	}
 
@@ -404,6 +406,7 @@ namespace
 		g_standingOnes = read("bStandingOnes", 0) != 0;
 		g_body = read("bGestures", 1) != 0;
 		g_chunks = read("bStream", 1) != 0;
+		lips::g_on = read("bLipSync", 1) != 0;
 		g_lockables = read("bLocks", 1) != 0;
 		g_remark = a.active && read("bRemarks", 1) != 0;
 		remarks::g_places = read("bRemarkPlaces", 1) != 0;
@@ -585,7 +588,7 @@ namespace
 	// Or the box or the symbol is open, and they may be about to say something.
 	bool PlayerTalks() { return Box::isOpen || VoiceHeard(); }
 
-	void Speech(const Preferences& a_settings, std::uint32_t a_turn, const std::string& a_file, const std::string& a_content, float a_seconds, const std::shared_ptr<stream::Speech>& a_come = {}, bool a_goingOn = false)
+	void Speech(const Preferences& a_settings, std::uint32_t a_turn, const std::string& a_file, const std::string& a_content, float a_seconds, const std::shared_ptr<stream::Speech>& a_come = {}, bool a_goingOn = false, const std::shared_ptr<const util::Wav>& a_whole = {})
 	{
 		const int whom = g_whom;
 		const auto a = Actor(whom);
@@ -620,6 +623,7 @@ namespace
 			if (a_come) {
 				sound::Begin(a_come, exitNow.id);
 			}
+			lips::Begin(a, exitNow.id, a_come, a_whole);
 			const auto proc = reinterpret_cast<std::byte*>(a->currentProcess);
 			reinterpret_cast<void (*)(void*, bool)>(RVA(0xE3B320))(proc, true);
 			reinterpret_cast<void (*)(void*, float)>(RVA(0xE3B360))(proc, a_seconds);
@@ -1329,6 +1333,7 @@ namespace
 		}
 		std::thread([settings = g_settings] {
 			std::error_code ec;
+			std::map<std::string, std::string> texts;  // by plugin, for as long as this takes
 			const auto personal = Personal();
 			wchar_t engine[16]{};  // without the voice engine there is no use for it
 			GetPrivateProfileStringW(L"Voice", L"engine", L"", engine, 16, (personal / "settings.ini").c_str());
@@ -1351,6 +1356,7 @@ namespace
 				const auto beginning = GetTickCount64();
 				const auto howMany = std::max<std::size_t>(1, r.voices.size());
 				std::map<std::pair<std::uint32_t, int>, std::vector<Recipe::Speech>> speeches;
+				std::vector<plugin_text::Key> notLoaded;
 				std::atomic<std::uint64_t> worst{ 0 };  // the longest stop of the game, in microseconds
 				bool came = true;
 				for (const auto& o : r.occasions) {
@@ -1381,6 +1387,9 @@ namespace
 						}
 						worst = std::max(worst.load(), p->took);
 						f.resize(howMany);
+						if (p->rawOne.sounds.empty()) {
+							notLoaded.emplace_back(l.ref, l.number);
+						}
 						for (std::size_t v = 0; v < p->rawOne.sounds.size(); ++v) {
 							f[v] = { p->rawOne.sounds[v].empty() ? util::Wav{} : xwm::Read(p->rawOne.sounds[v]), p->rawOne.spoken };
 							Recipe::Gain(f[v].sound);
@@ -1389,6 +1398,50 @@ namespace
 							}
 						}
 					}
+				}
+				if (came && !notLoaded.empty()) {
+					const auto ask = [&](auto a_what) {  // on the game's thread, one thing at a time
+						struct Answer
+						{
+							decltype(a_what()) r;
+							std::atomic<bool> readyNow{ false };
+						};
+						const auto p = std::make_shared<Answer>();
+						OnGameThread([p, a_what] {
+							p->r = a_what();
+							p->readyNow = true;
+						});
+						for (int k = 0; k < 6000 && !p->readyNow; ++k) {
+							Sleep(5);
+						}
+						return p->readyNow ? p->r : decltype(p->r){};
+					};
+					auto& words = texts[r.file];
+					const plugin_text::Mapped plugin(g_dataFolder / r.file);
+					const auto spoken = plugin_text::Read(plugin.All(), notLoaded, [&] {
+						if (words.empty()) {
+							words = ask([file = r.file] { return recordings::Texts(file); });
+						}
+						return words;
+					});
+					std::size_t found = 0;
+					for (const auto& k : notLoaded) {
+						const auto itsWords = spoken.find(k);
+						const auto line = itsWords == spoken.end() ? std::string{} : Recipe::Text(itsWords->second);
+						const auto sounds = line.empty() ? std::vector<std::string>{} : ask([r, l = Recipe::Line{ k.first, k.second }] { return recordings::SoundsOnly(l, r); });
+						bool any = false;
+						for (std::size_t v = 0; v < sounds.size() && v < howMany; ++v) {
+							auto& s = speeches[k][v];
+							s = { sounds[v].empty() ? util::Wav{} : xwm::Read(sounds[v]), line };
+							Recipe::Gain(s.sound);
+							any |= s.Suits();
+						}
+						found += any;
+						if (!any) {
+							logger::warn("companion '{}': line {:06X}_{} was not found in the game ({})", c.id, k.first, k.second, line.empty() ? "no words" : "no usable sound");
+						}
+					}
+					logger::info("companion '{}': {} of {} lines of quests not running came from the files", c.id, found, notLoaded.size());
 				}
 				const auto newOne = personal / "voices" / (c.id + ".part");
 				fs::remove_all(newOne, ec);
@@ -1902,7 +1955,7 @@ namespace
 	// Everything that hooks the game's code, once, on loading.
 	void InstallHooks()
 	{
-		F4SE::AllocTrampoline(14 * (SPEECHES.size() + ROUTINES.size()) + 192);
+		F4SE::AllocTrampoline(14 * (SPEECHES.size() + ROUTINES.size() + 1) + 192);
 		logger::info("talk: {} of {} points hooked", HoldRoutines(), ROUTINES.size());
 		Photo::actor = [](std::uint32_t a_q) { return Actor(a_q); };
 		Photo::onExit = [](std::uint32_t a_id, std::string a_b) {
@@ -1919,6 +1972,7 @@ namespace
 		}
 		logger::info("story: {}", events::StartHistory() ? "on" : "another mod already touched it; crimes only by the counts");
 		logger::info("idiot savant: {}", g_experience ? "on" : "place not found");
+		logger::info("lip sync: {}", lips::Install(util::Read(g_dataFolder / "F4SE" / "Plugins" / MOD / "mouth.bin").value_or("")) ? "ready" : "mouth.bin is missing or another mod already touched it; mouths stay closed");
 	}
 
 	// Places, people and things of this world: speech-names.txt, read once. The lines go as they are; those with ; are notes.
@@ -2654,7 +2708,7 @@ namespace
 				}
 			}
 			g_answer = 0;
-			OnGameThread([settings = g_settings, id = p.id, file, text = p.text, spokenSeconds, come = bitByBit && !file.empty() ? p.come : nullptr, goingOn = p.goingOn] { Speech(settings, id, file, text, spokenSeconds, come, goingOn); });
+			OnGameThread([settings = g_settings, id = p.id, file, text = p.text, spokenSeconds, come = bitByBit && !file.empty() ? p.come : nullptr, whole = bitByBit || file.empty() ? nullptr : std::make_shared<const util::Wav>(p.sound), goingOn = p.goingOn] { Speech(settings, id, file, text, spokenSeconds, come, goingOn, whole); });
 			for (int i = 0; i < 250 && !g_answer; ++i) {
 				Sleep(10);
 			}

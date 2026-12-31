@@ -6,6 +6,10 @@ Both are optional. Without them, companions answer in subtitles and you type.
 
 A line starts to play while the rest of it is still being made, so the wait is shorter. If your PC is slow at it, the start waits just long enough to avoid gaps. To always hear whole sentences instead, turn off **Start Speaking Sooner** in the menu.
 
+The game may stutter, or freeze for a moment, while a voice is being made. How much depends on your PC.
+
+Lips follow the voice while it is being made. **Lip Sync** turns it off. Robots have no mouth to move.
+
 There are two downloads of the mod, with voice and without, and you need only one. With the first, there is nothing else to install.
 
 **The companion's own voice comes from your game.** The first time you load a save, the mod copies the few recordings it needs out of your own Fallout 4, a matter of seconds, and keeps them in the `voices` folder on your PC. There is nothing to prepare. It only happens once, and **Take Voices From My Game** in the menu turns it off. If you put recordings of your own there, they are left alone: see [Voice](../package/F4SE/Plugins/FullAICompanions/HOW-TO-ADD-A-COMPANION.md#voice).
@@ -39,7 +43,24 @@ In `Documents\My Games\Fallout4\FullAICompanions`, make a folder `engine\speech`
 | [`fluid-speech-pro-q8_0.gguf`](https://huggingface.co/Etherll/Fluid-Speech-Pro-GGUF) | 0.9 GB | The one to start with: about twice as fast on the processor |
 | [`cohere-transcribe-2.0-nano-q8_0.gguf`](https://huggingface.co/audio-cpp/audio.cpp-gguf/tree/main) | 0.5 GB | Smaller, and a little better with names. Also Chinese, Japanese and Korean |
 
-Then turn on **Speak with the Microphone** in the menu. From there, the talk button opens the text box already listening, and the microphone drawn in it shows what is going on:
+### Hearing your tone
+
+A second model tells the companion **how** you said it: a whisper, a laugh, a shout, a sigh, a mood. The words still come from the first one. It is optional, and there is no ready-made file yet: you convert it once.
+
+| | |
+|---|---|
+| Model | [Kitten ASR Small Enhanced](https://huggingface.co/KittenML/kitten-asr-small-enhanced) |
+| License | Apache 2.0 |
+| File you end up with | `kitten-asr-small-q8_0.gguf`, 1.0 GB, in `engine\speech` |
+| Graphics card | 1.3 GB of its memory, 0.3 to 0.5 seconds per line on a Radeon RX 6700 XT |
+| Processor | 1.8 GB of memory, about 3 seconds per line on a Core i5-13400F |
+| In the menu | **Hear Your Tone**: Off, Graphics Card or Processor. Without the file, nothing changes |
+
+How to convert it: [MODELS.md of the framework](https://github.com/patodois/ai-companion-framework/blob/main/docs/MODELS.md#the-tone-of-the-voice).
+
+### Using it
+
+Turn on **Speak with the Microphone** in the menu. From there, the talk button opens the text box already listening, and the microphone drawn in it shows what is going on:
 
 | The microphone shows | Meaning |
 |---|---|

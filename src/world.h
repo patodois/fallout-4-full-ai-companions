@@ -476,6 +476,24 @@ namespace world
 		return t.data() ? QuestText(t.data()) : "";
 	}
 
+	// A text of a quest with the name of whom or of the place put in by the game itself.
+	inline std::string Filled(const std::string& a_t, RE::TESQuest* a_q)
+	{
+		RE::BSStringT<char> b;
+		reinterpret_cast<void (*)(RE::BSStringT<char>*, const char*, std::uint32_t)>(Rva(0x44040))(&b, a_t.c_str(), 0);
+		reinterpret_cast<void (*)(RE::BSStringT<char>*, RE::TESQuest*, std::uint32_t)>(Rva(0x575430))(&b, a_q, a_q->currentInstanceID);
+		return b.data() ? b.data() : "";
+	}
+	// Empty when the game does not know yet what goes in the blank.
+	inline std::string QuestName(RE::TESQuest* a_q)
+	{
+		std::string t(a_q ? RE::TESFullName::GetFullName(*a_q) : ""sv);
+		if (t.find("<Alias") != t.npos) {
+			t = Filled(t, a_q);
+		}
+		return t.find("<Alias") != t.npos ? std::string{} : Cleaned(t);
+	}
+
 	// It is among the quests the player has on the screen or has had: the game's internal ones stay out.
 	inline bool InTheJournal(const RE::PlayerCharacter* a_j, const RE::TESQuest* a_q)
 	{
@@ -532,14 +550,11 @@ namespace world
 			const auto q = reinterpret_cast<const Goal*>(o.objective);
 			auto t = std::string(static_cast<std::string_view>(q->text));
 			if (t.find("<Alias") != t.npos && q->quest) {  // the name of whom or of the place, put there by the game itself (0x575430)
-				RE::BSStringT<char> b;
-				reinterpret_cast<void (*)(RE::BSStringT<char>*, const char*, std::uint32_t)>(Rva(0x44040))(&b, t.c_str(), 0);
-				reinterpret_cast<void (*)(RE::BSStringT<char>*, RE::TESQuest*, std::uint32_t)>(Rva(0x575430))(&b, q->quest, q->quest->currentInstanceID);
-				t = b.data() ? b.data() : "";
+				t = Filled(t, q->quest);
 			}
 			t = QuestText(t);
 			if (!t.empty() && t.size() < 160) {
-				s += (n++ ? "; " : " The player's current goals: ") + (q->quest && !Name(q->quest).empty() ? Name(q->quest) + ": " : ""s) + t;
+				s += (n++ ? "; " : " The player's current goals: ") + (q->quest && !QuestName(q->quest).empty() ? QuestName(q->quest) + ": " : ""s) + t;
 				if (g_journal && q->quest && std::find(views.begin(), views.end(), q->quest) == views.end()) {
 					views.push_back(q->quest);
 					if (const auto d = Journal(q->quest); !d.empty()) {

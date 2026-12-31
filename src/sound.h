@@ -9,6 +9,9 @@ namespace sound
 	inline std::mutex g_guard;
 	inline std::shared_ptr<stream::Speech> g_currentOne;  // guarded by g_guard
 	inline std::atomic<std::uint32_t> g_id{ 0xFFFFFFFF };
+	// The sound the mouth goes with (lips.h): which one, the sample going out now, and when that was seen.
+	inline std::atomic<std::uint32_t> g_mouthId{ 0xFFFFFFFF }, g_mouthAt{ 0 };
+	inline std::atomic<std::uint64_t> g_mouthSeen{ 0 };
 	inline std::array<std::array<std::uint32_t, 3>, 16> g_fileList{};  // ours, as the game numbers them
 	inline std::atomic<int> g_howManyOf{ 0 };
 
@@ -38,6 +41,10 @@ namespace sound
 	// BSXAudio2GameSound::Update, every few thousandths of a second.
 	inline bool OnWalk(void* a_s)
 	{
+		if (In<std::uint32_t>(a_s, 0x90) == g_mouthId.load(std::memory_order_relaxed) && In<void*>(a_s, 0x68) && In<void*>(a_s, 0x220) && ((In<std::uint32_t>(a_s, 0x98) >> 7) & 1)) {
+			g_mouthAt = reinterpret_cast<std::uint32_t (*)(const void*)>(world::Rva(0x1AFC0C0))(a_s);
+			g_mouthSeen = GetTickCount64();
+		}
 		if (In<std::uint32_t>(a_s, 0x90) == g_id.load(std::memory_order_relaxed)) {
 			std::scoped_lock l(g_guard);
 			if (const auto f = g_currentOne; f && f->id == In<std::uint32_t>(a_s, 0x90) && !f->doesNotFit) {

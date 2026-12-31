@@ -42,7 +42,8 @@ Codsworth, Curie and Dogmeat are the ones played the most so far. The others are
 | **Ask what they see** | They look at you, ahead, at the sky or behind you, and tell you about it |
 | **Be remembered** | Each playthrough has its own memory. Load an older save and they only know what they knew then |
 | **Be noticed** | Fights, places, the weather, your wounds. They speak up on their own, and tell you why they like or dislike what you do. They know when a fight started and ended, and whisper when you are hidden with enemies close |
-| **Hear them** | An optional voice runs on your PC, with gestures and expressions to go with the words |
+| **Hear them** | An optional voice runs on your PC, with gestures, expressions and lips that follow the words |
+| **Be heard** | With a second speech model, they notice how you say it: a whisper, a laugh, a shout, a sigh |
 | **A normal conversation** | Short replies, a second try when you leave a question unanswered, and a word of their own after you talk to somebody else |
 
 Everything has a switch in the Mod Configuration Menu. Turn a companion off there and you get the original one back.
@@ -72,6 +73,8 @@ Times we measured, with the game open:
 | **Voice**, 4.8 seconds of speech | Radeon RX 6700 XT | **4.2 seconds** |
 
 The voice starts to play while the rest of the line is still being made, so nobody waits for the whole of it.
+
+> **The game may stutter, or freeze for a moment, while a voice is being made.** How much depends on your PC. In the menu, **Smoother Game** lets the game go first on the graphics card, and it is the default.
 
 ## Installing
 

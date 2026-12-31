@@ -119,7 +119,7 @@ struct Recipe
 			return "calm is missing";
 		}
 		char m[24]{};
-		std::snprintf(m, sizeof(m), "%016llx", static_cast<unsigned long long>(h));
+		std::snprintf(m, sizeof(m), "%016llx", static_cast<unsigned long long>(h ^ 2));
 		a_r.mark = m;
 		return {};
 	}

@@ -16,6 +16,8 @@
 #include "src/pointing.h"
 #include "src/called.h"
 #include "src/after.h"
+#include "src/plugin_text.h"
+#include "src/mouth.h"
 #include <cassert>
 #include <cstdio>
 #undef NDEBUG
@@ -40,6 +42,43 @@ int main(int c, char** v)
 	if (c == 4 && std::string_view(v[1]) == "/wav") {  // same: the game's recording as the program receives it
 		const auto w = xwm::Read(*util::Read(v[2]));
 		std::ofstream(v[3], std::ios::binary) << (w.samples.empty() ? std::string{} : util::MakeWav(w));
+		return 0;
+	}
+	if (c == 6 && std::string_view(v[1]) == "/lines") {  // same: plugin, its table of texts, file with one "ref number" per line, destination
+		std::vector<plugin_text::Key> wanted;
+		std::ifstream f(v[4]);
+		for (std::uint32_t ref = 0, number = 0; f >> std::hex >> ref >> number;) wanted.emplace_back(ref, static_cast<int>(number));
+		const plugin_text::Mapped plugin(v[2]);
+		std::ofstream o(v[5], std::ios::binary);
+		for (const auto& [k, s] : plugin_text::Read(plugin.All(), wanted, [&] { return util::Read(v[3]).value_or(""); })) o << std::hex << k.first << ' ' << k.second << ' ' << s << '\n';
+		return 0;
+	}
+	if (c == 5 && std::string_view(v[1]) == "/mouth") {  // same: mouth.bin, the game's recording as .wav, its mouth (43 numbers, 30 times a second, 8 steps early)
+		mouth::Net net;
+		assert(net.Load(*util::Read(v[2])));
+		const auto w = *util::ReadWav(*util::Read(v[3]));
+		const auto l = *util::Read(v[4]);
+		std::vector<float> real(l.size() / 4);
+		std::memcpy(real.data(), l.data(), l.size());
+		mouth::Follower e(w.rate);
+		double xy = 0, xx = 0, yy = 0, x1 = 0, y1 = 0, n = 0;
+		const auto start = std::chrono::steady_clock::now();
+		for (std::size_t i = 8; i < real.size() / mouth::SHAPES; ++i) {
+			const auto r = e.At(net, static_cast<double>(i - 8) / 30.0 + 1e-6, w.samples.size(), true, [&](std::ptrdiff_t a, std::vector<float>& o) {
+				float top = 0;
+				for (std::size_t k = 0; k < o.size(); ++k) {
+					const auto j = a + static_cast<std::ptrdiff_t>(k);
+					o[k] = j >= 0 && j < static_cast<std::ptrdiff_t>(w.samples.size()) ? static_cast<float>(w.samples[static_cast<std::size_t>(j)]) / 32768.0F : 0.0F;
+					top = std::max(top, std::abs(o[k]));
+				}
+				return top;
+			});
+			for (std::size_t k = 0; k < mouth::SHAPES; ++k) {
+				const double x = r[k], y = real[i * mouth::SHAPES + k];
+				xy += x * y, xx += x * x, yy += y * y, x1 += x, y1 += y, ++n;
+			}
+		}
+		std::printf("like the game's mouth: %.3f, %.0f microseconds per step\n", (n * xy - x1 * y1) / std::sqrt((n * xx - x1 * x1) * (n * yy - y1 * y1)), std::chrono::duration<double, std::micro>(std::chrono::steady_clock::now() - start).count() / (n / mouth::SHAPES));
 		return 0;
 	}
 	if (c == 7 && std::string_view(v[1]) == "/voice") {  // same: recipe, folders with the sound of each voice, folder with the texts, destination
@@ -90,6 +129,40 @@ int main(int c, char** v)
 			}
 		}
 		assert(speakers == 15);
+	}
+	{  // a plugin of two lines, one with two sentences: the texts are in the table, by number
+		const auto u4 = [](std::uint32_t x) { return std::string(reinterpret_cast<const char*>(&x), 4); };
+		const auto field = [](const char* k, const std::string& d) { const auto n = static_cast<std::uint16_t>(d.size()); return std::string(k) + std::string(reinterpret_cast<const char*>(&n), 2) + d; };
+		const auto record = [&](const char* k, std::uint32_t flags, std::uint32_t id, const std::string& d) { return std::string(k) + u4(static_cast<std::uint32_t>(d.size())) + u4(flags) + u4(id) + std::string(8, '\0') + d; };
+		const auto group = [&](const std::string& label, std::uint32_t kind, const std::string& d) { return "GRUP" + u4(static_cast<std::uint32_t>(d.size() + 24)) + label + u4(kind) + std::string(8, '\0') + d; };
+		const auto said = [&](char number, const std::string& text) { return field("TRDA", std::string(4, '\0') + number + std::string(7, '\0')) + field("NAM1", text); };
+		const auto build = [&](bool table) {
+			const auto t = [&](std::uint32_t n, const char* s) { return table ? u4(n) : std::string(s) + '\0'; };
+			return record("TES4", table ? 0x80 : 0, 0, field("HEDR", std::string(12, '\0')) + field("MAST", std::string("Fallout4.esm\0", 13))) + group("NPC_", 0, record("NPC_", 0, 0x01000005, "")) +
+			       group("QUST", 0, record("QUST", 0, 0x01000001, "") + group(u4(0x01000001), 10, record("DIAL", 0, 0x01000002, "") + group(u4(0x01000002), 7, record("INFO", 0, 0x01000005, said(1, t(7, "one")) + said(2, t(9, "two"))) + record("INFO", 0, 0x00000006, said(1, t(7, "other"))))));
+		};
+		const std::vector<plugin_text::Key> wanted{ { 5, 2 }, { 5, 1 }, { 6, 1 }, { 8, 1 } };
+		const auto none = [] { return std::string{}; };
+		assert((plugin_text::Read(build(false), wanted, none) == std::map<plugin_text::Key, std::string>{ { { 5, 1 }, "one" }, { { 5, 2 }, "two" } }));
+		const auto table = u4(2) + u4(16) + u4(7) + u4(0) + u4(9) + u4(8) + u4(4) + std::string("uno\0", 4) + u4(4) + std::string("due\0", 4);
+		assert((plugin_text::Read(build(true), wanted, [&] { return table; }) == std::map<plugin_text::Key, std::string>{ { { 5, 1 }, "uno" }, { { 5, 2 }, "due" } }));
+		assert(plugin_text::Read(build(true), wanted, none).empty() && plugin_text::Read("", wanted, none).empty() && plugin_text::Read(build(true).substr(0, 150), wanted, none).empty());
+	}
+	{  // the mouth: closed in silence, the same whether the voice comes whole or bit by bit
+		mouth::Net net;
+		assert(!net.Load("") && net.Load(*util::Read("../package/F4SE/Plugins/FullAICompanions/mouth.bin")) && !mouth::Follower(0).Works() && !mouth::Follower(96000).Works());
+		std::vector<std::int16_t> s(48000);
+		for (std::size_t i = 12000; i < 36000; ++i) s[i] = static_cast<std::int16_t>((i / 400 % 2 ? 9000 : 15000) * std::sin(static_cast<double>(i) * 0.03) * std::sin(static_cast<double>(i) * 0.31));
+		const auto from = [&](std::size_t has) { return [&s, has](std::ptrdiff_t a, std::vector<float>& o) { float top = 0; for (std::size_t k = 0; k < o.size(); ++k) { const auto j = a + static_cast<std::ptrdiff_t>(k); o[k] = j >= 0 && j < static_cast<std::ptrdiff_t>(has) ? static_cast<float>(s[static_cast<std::size_t>(j)]) / 32768.0F : 0.0F; top = std::max(top, std::abs(o[k])); } return top; }; };
+		mouth::Follower whole(48000), bits(48000);
+		assert(whole.Works());
+		for (double t = 0; t < 1.1; t += 0.011) {
+			const auto has = std::min(s.size(), static_cast<std::size_t>((t + 0.35) * 48000));
+			const auto a = whole.At(net, t, s.size(), true, from(s.size())), b2 = bits.At(net, t, has, has == s.size(), from(has));
+			float sum = 0;
+			for (std::size_t k = 0; k < a.size(); ++k) sum += a[k], assert(std::abs(a[k] - b2[k]) < 0.001F);
+			assert(std::abs(sum - 1) < 0.001F && (t > 0.05 || a[mouth::SILENCE] > 0.5F));
+		}
 	}
 	{
 		using namespace pointTo;

@@ -380,6 +380,20 @@
 					}
 				},
 				{
+					"id": "iTone:General",
+					"text": "Hear Your Tone",
+					"type": "dropdown",
+					"help": "A second model hears how you said it: whispering, laughing, shouting, a sigh, a mood. The companion is told along with your words. Needs the file of Kitten ASR Small in the speech folder; without it, nothing changes. The graphics card uses 1.5 GB of its memory and adds about half a second to the answer. The processor takes about 3 seconds.",
+					"valueOptions": {
+						"options": [
+							"Off",
+							"Graphics Card",
+							"Processor"
+						],
+						"sourceType": "ModSettingInt"
+					}
+				},
+				{
 					"type": "section",
 					"text": "When You Stop Talking"
 				},
@@ -910,6 +924,15 @@
 					"id": "bGestures:General",
 					"text": "Looks and Gestures",
 					"help": "The companion glances, gestures and changes expression at the right word. Each kind of body has its own set. In combat only the eyes and head move, so the aim is not affected.",
+					"valueOptions": {
+						"sourceType": "ModSettingBool"
+					}
+				},
+				{
+					"type": "switcher",
+					"id": "bLipSync:General",
+					"text": "Lip Sync",
+					"help": "The mouth follows the new voice while it is being made. People, ghouls, synths and super mutants; robots have no mouth to move.",
 					"valueOptions": {
 						"sourceType": "ModSettingBool"
 					}

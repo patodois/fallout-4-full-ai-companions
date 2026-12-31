@@ -35,6 +35,8 @@ The project is called Fallout 4 Full AI Companions. Files, folders and settings 
 | `src/controller.h`, `option.h` | The controller shortcut, and "Talk (AI)" on screen |
 | `src/companion.h` | Reading a character's folder |
 | `src/xwm.h` | The game's recordings into WAV |
+| `src/lips.h`, `mouth.h` | The mouth that follows a voice still being made. `mouth.h` turns sound into the game's 43 mouth shapes with a small network, `mouth.bin`, and has the tests; `lips.h` hands them to the game's own face code. The file holds only learned numbers, no recording. The game's mouth leads the sound by 0.1 s |
+| `src/plugin_text.h` | The words of lines whose quest is not running: the game does not keep those in memory, so they are read from the plugin and its table of texts |
 | `src/recipe.h`, `recordings.h` | The voice from the player's own game: `voice.txt`, the player's folder, and asking the game for one line's words and sound |
 | `src/util.h` | Small pieces that do not need the game |
 | `package/` | What is installed: menu, characters, gestures |

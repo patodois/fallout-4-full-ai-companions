@@ -3,6 +3,7 @@
 // to say the line; nothing is said. Main thread only. Addresses: Fallout 4 1.10.163.
 #include "remarks.h"
 #include "recipe.h"
+#include "plugin_text.h"
 
 namespace recordings
 {
@@ -11,6 +12,32 @@ namespace recordings
 		std::string spoken;
 		std::vector<std::string> sounds;  // one per voice of the recipe; empty = the game does not have it
 	};
+
+	// The table with the texts of a plugin, in the language of the game. Empty = the plugin carries its own.
+	inline std::string Texts(const std::string& a_file)
+	{
+		std::string language = "en";
+		if (const auto all = RE::INISettingCollection::GetSingleton()) {
+			for (const auto s : all->settings) {
+				if (s && Recipe::Lowercase(std::string(s->GetKey())) == "slanguage:general") {
+					language = s->GetString();
+				}
+			}
+		}
+		return remarks::File("Strings\\" + a_file.substr(0, a_file.rfind('.')) + "_" + language + ".ilstrings", 64 * 1024 * 1024);
+	}
+
+	// The game only has in memory the lines of the quests that are running. The sound of any other is asked for by its path, and the words come
+	// from the plugin file (plugin_text.h).
+	inline std::vector<std::string> SoundsOnly(const Recipe::Line& a_l, const Recipe& a_r)
+	{
+		std::vector<std::string> r;
+		for (const auto& v : a_r.voices) {
+			const auto p = Recipe::PathTo(a_r.file, v, a_l);
+			r.push_back(p.empty() ? std::string{} : remarks::Recording(p));
+		}
+		return r;
+	}
 
 	inline RawOne PickUp(std::uint32_t a_form, const Recipe::Line& a_l, const Recipe& a_r, RE::Actor* a_whom)
 	{

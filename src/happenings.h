@@ -359,7 +359,7 @@ namespace events
 			return together ? std::optional(Spoken{ "the player waited around" + hours(), {}, false }) : std::nullopt;
 		case Kind::Quest: {
 			const auto q = world::Form<RE::TESQuest>(a_c.form);
-			const auto name = world::Name(q);
+			const auto name = world::QuestName(q);
 			if (name.empty() || !world::Travels(a_me) || !world::InTheJournal(a_j, q)) {
 				return {};
 			}
